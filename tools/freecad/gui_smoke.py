@@ -1,0 +1,117 @@
+"""GUI smoke test: run inside the FreeCAD GUI (offscreen is fine) against a running `apex run`.
+
+    APEX_SMOKE_PORT=8765 APEX_PLUGIN_PATH=plugins/freecad/Cangi FreeCAD tools/freecad/gui_smoke.py
+
+Starts the plugin, opens a sketch in edit mode, draws the defect fixture step by step, waits for
+the brain's hint to be drawn in the 3D view and the dock, then resizes, undoes, leaves edit mode
+and writes a JSON report to APEX_SMOKE_REPORT. Does not save any document.
+"""
+import json
+import os
+import sys
+import time
+import traceback
+
+report = {"ok": False, "steps": []}
+
+
+def log(step, **kw):
+    report["steps"].append(dict(kw, step=step, t=time.monotonic()))
+
+
+def main():
+    sys.path.insert(0, os.environ["APEX_PLUGIN_PATH"])
+    import FreeCAD
+    import FreeCADGui as Gui
+    import Part
+    import Sketcher
+    from PySide import QtCore, QtWidgets
+    import cangi_freecad
+    V = FreeCAD.Vector
+    app = QtWidgets.QApplication.instance()
+
+    def pump(seconds, until=None):
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            app.processEvents(QtCore.QEventLoop.AllEvents, 50)
+            if until and until():
+                return True
+            time.sleep(0.02)
+        return bool(until and until())
+
+    cangi_freecad.start(port=int(os.environ["APEX_SMOKE_PORT"]))
+    hud = cangi_freecad._running["hud"]
+    pump(1.5)
+    doc = FreeCAD.newDocument("SmokePart")
+    sk = doc.addObject("Sketcher::SketchObject", "Sketch")
+    doc.recompute()
+    Gui.ActiveDocument.setEdit(sk.Name)
+    pump(1.0)
+    log("edit", in_edit=bool(Gui.ActiveDocument.getInEdit()))
+
+    def tx(name, fn):
+        doc.openTransaction(name)
+        fn()
+        doc.commitTransaction()
+        doc.recompute()
+        pump(0.8)
+
+    pts = [V(0, 0, 0), V(80, 0, 0), V(80, 50, 0), V(0, 50, 0)]
+
+    def rect():
+        for i in range(4):
+            sk.addGeometry(Part.LineSegment(pts[i], pts[(i + 1) % 4]))
+        for i in range(4):
+            sk.addConstraint(Sketcher.Constraint("Coincident", i, 2, (i + 1) % 4, 1))
+        for i, t in ((0, "Horizontal"), (2, "Horizontal"), (1, "Vertical"), (3, "Vertical")):
+            sk.addConstraint(Sketcher.Constraint(t, i))
+        sk.addConstraint(Sketcher.Constraint("Coincident", 0, 1, -1, 1))
+        sk.renameConstraint(sk.addConstraint(Sketcher.Constraint("DistanceX", 0, 1, 0, 2, 80.0)), "Width")
+        sk.addConstraint(Sketcher.Constraint("DistanceY", 1, 1, 1, 2, 50.0))
+    tx("rectangle", rect)
+
+    def hole():
+        sk.addGeometry(Part.Circle(V(40, 25, 0), V(0, 0, 1), 5))
+        sk.renameConstraint(sk.addConstraint(Sketcher.Constraint("DistanceX", 0, 1, 4, 3, 40.0)), "HoleX")
+        sk.addConstraint(Sketcher.Constraint("DistanceY", 0, 1, 4, 3, 25.0))
+        sk.addConstraint(Sketcher.Constraint("Radius", 4, 5.0))
+    tx("hole", hole)
+
+    # Declare intent from the dock, exactly as a learner would.
+    hud.diagnostics._relation.setCurrentIndex(1)
+    hud.diagnostics._set.click()
+    t0 = time.monotonic()
+    drawn = pump(6.0, until=lambda: hud._drawn_finding is not None and hud.scene._root is not None)
+    log("hint drawn", drawn=drawn, seconds=round(time.monotonic() - t0, 3),
+        dock_text=hud.panel._text.text()[:200], dismiss_enabled=hud.diagnostics._dismiss.isEnabled())
+
+    tx("fix with expression", lambda: sk.setExpression("Constraints.HoleX", ".Constraints.Width / 2"))
+    cleared = pump(4.0, until=lambda: hud._drawn_finding is None and hud.scene._root is None)
+    log("fixed -> cleared", cleared=cleared)
+
+    doc.undo()
+    doc.recompute()
+    back = pump(5.0, until=lambda: hud._drawn_finding is not None)
+    log("undo -> hint back", drawn=back)
+
+    hud.diagnostics._dismiss.click()
+    dismissed = pump(4.0, until=lambda: hud._drawn_finding is None)
+    log("dismissed", cleared=dismissed)
+
+    Gui.ActiveDocument.resetEdit()
+    pump(1.0)
+    log("left edit", in_edit=bool(Gui.ActiveDocument.getInEdit()))
+    cangi_freecad.stop()
+    FreeCAD.closeDocument(doc.Name)
+    report["ok"] = all([drawn, cleared, back, dismissed])
+
+
+try:
+    main()
+except Exception:
+    report["error"] = traceback.format_exc()
+finally:
+    with open(os.environ["APEX_SMOKE_REPORT"], "w") as f:
+        json.dump(report, f, indent=1)
+    import FreeCADGui
+    FreeCADGui.getMainWindow().close()

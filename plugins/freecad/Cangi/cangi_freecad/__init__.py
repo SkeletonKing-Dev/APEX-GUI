@@ -34,9 +34,12 @@ def start(host=None, port=None):
     hud = Hud(Gui.getMainWindow(),
               on_action=lambda action, text: client.send({"op": "guide", "action": action, "text": text}),
               on_diagnostic=lambda message: _diagnostic(client, watcher, message),
-              scope=lambda: _active_scope(tracker))
+              scope=lambda: _active_scope(tracker),
+              on_rendered=lambda finding_id: client.send(
+                  {"op": "rendered", "finding_id": finding_id, "t_ns": time.monotonic_ns()}))
     bridge.frame.connect(hud.apply)
     bridge.connected.connect(watcher.reconnected)
+    watcher.on_focus = hud.rerender
 
     def emit(kind, entity_id, entity_type, props=None):
         client.send({"ts": time.time_ns(), "kind": kind, "id": entity_id,
@@ -116,7 +119,8 @@ def _active_scope(tracker):
     target = _in_edit()
     if not target:
         return None
-    return {"epoch": tracker.epoch, "document": target[0], "sketch": target[1]}
+    return {"epoch": tracker.epoch, "document": target[0], "sketch": target[1],
+            "revision": tracker.revision_of(*target)}
 
 
 def _diagnostic(client, watcher, message):
@@ -126,5 +130,6 @@ def _diagnostic(client, watcher, message):
         watcher.request_check()
     scope = _active_scope(watcher.tracker)
     if scope:
+        scope.pop("revision", None)
         message.setdefault("scope", scope)
     client.send(dict(message, op="diagnostic"))

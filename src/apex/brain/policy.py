@@ -61,7 +61,10 @@ class InterventionPolicy:
     # ----- decisions -------------------------------------------------------------------------
 
     def decide(self, diagnosis: Diagnosis, on_request: bool = False) -> Tuple[InterventionDecision, Optional[Finding]]:
+        """on_request: a learner-requested check (ignores dismissal and cooldown)."""
         snap = diagnosis.snapshot
+        # Undo and redo deliberately restore a state; they are not flapping.
+        deliberate = on_request or snap.cause in ("undo", "redo")
         scope, rev = snap.scope, snap.revision
         with self._lock:
             st = self._state(scope)
@@ -102,7 +105,7 @@ class InterventionPolicy:
                 eq = f.equivalence
                 if not on_request and eq in st.dismissed:
                     continue
-                if (not on_request and previous is None and eq in st.cleared
+                if (not deliberate and previous is None and eq in st.cleared
                         and now - st.cleared[eq] < self.config.cooldown_s):
                     continue
                 candidates.append((ev, f))
@@ -179,14 +182,16 @@ class InterventionPolicy:
                                         None, f.id)
 
     def invalidate(self, scope: Scope, reason: str) -> Optional[InterventionDecision]:
-        """Scope closed, document switched or identity lost: drop the active finding."""
+        """Scope closed, reconnected or identity lost: drop the active finding.
+
+        This is lifecycle, not changed evidence, so it does not start the flapping cooldown.
+        """
         with self._lock:
             st = self._scopes.get(self._key(scope))
             if st is None or st.active is None:
                 return None
             f = st.active
             st.active = None
-            st.cleared[f.equivalence] = self._clock()
             return InterventionDecision(scope, f.revision, "clear", reason, f.target, None, f.id)
 
     def reset(self) -> None:

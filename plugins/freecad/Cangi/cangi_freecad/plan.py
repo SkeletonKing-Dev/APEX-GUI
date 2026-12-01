@@ -3,15 +3,38 @@ import math
 IDLE = {"state": "idle", "text": ""}
 
 
-def plan(steps):
-    """Reduce wire steps to what the HUD draws. Pure function."""
+def in_scope(payload, active):
+    """Render-time check for routed steps (payload["scope"]).
+
+    A routed step draws only in its own document and sketch, and only while its revision is not
+    older than the plugin's latest revision of that sketch. Unrouted steps always draw.
+    """
+    route = payload.get("scope")
+    if not route:
+        return True
+    if not active or route.get("document") != active.get("document") or route.get("sketch") != active.get("sketch"):
+        return False
+    have, want = active.get("revision"), route.get("revision")
+    return have is None or want is None or want >= have
+
+
+def plan(steps, active=None):
+    """Reduce wire steps to what the HUD draws. Pure function.
+
+    active is the edited sketch {"document", "sketch", "revision"} or None.
+    """
     tool = None
     markers = []
     regions = []
     lines = []
+    finding = None
     for s in sorted(steps, key=lambda s: -s.get("priority", 0)):
         p = s.get("payload", {})
         kind = s.get("kind")
+        if not in_scope(p, active):
+            continue
+        if p.get("finding_id") and finding is None:
+            finding = p["finding_id"]
         if kind == "highlight" and tool is None and p.get("tool"):
             tool = (p["tool"], bool(p.get("subtle")))
         elif kind == "arrow" and p.get("world"):
@@ -21,7 +44,7 @@ def plan(steps):
                             "radius": float(p["radius"]), "text": p.get("text", "")})
         elif kind == "panel":
             lines.extend(p.get("lines", []))
-    return {"tool": tool, "markers": markers, "regions": regions, "lines": lines}
+    return {"tool": tool, "markers": markers, "regions": regions, "lines": lines, "finding": finding}
 
 
 def circle_points(center, radius, n=48):

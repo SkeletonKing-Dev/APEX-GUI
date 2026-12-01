@@ -26,16 +26,41 @@ def _wait_for_signal() -> None:
     stop.wait()
 
 
+def brain_config(args):
+    from .brain.policy import PolicyConfig
+    from .brain.service import ServiceConfig
+    return ServiceConfig(backend=args.backend, feedback_level=args.level,
+                         policy=PolicyConfig(allow_inferred_warnings=getattr(args, "allow_inferred_warnings", False)))
+
+
 def _run(args) -> None:
     app = ApexApp(
         host=args.host, port=args.port, qcad_in=args.qcad_in, qcad_out=args.qcad_out,
         chat=_chat_client() if args.guide else None, demo=args.demo,
-        on_event=(lambda e: print(e.to_json(), flush=True)) if args.echo else None)
+        on_event=(lambda e: print(e.to_json(), flush=True)) if args.echo else None,
+        brain=not args.no_brain, brain_config=brain_config(args), record=args.record)
+    if app.brain and args.exercise:
+        from .brain import exercises
+        decl = app.brain.declare(exercises.load(args.exercise))
+        log.info("exercise %s: holes should %s", decl.exercise or args.exercise, decl.relation)
     app.start()
     host, port = app.hub_address
-    log.info("plugins connect to %s:%d", host, port)
+    log.info("plugins connect to %s:%d%s", host, port, "" if app.brain else " (brain off)")
+    if args.record:
+        log.info("recording inputs and decisions to %s", args.record)
     _wait_for_signal()
     app.stop()
+
+
+def _replay(args) -> int:
+    from .brain.replay import read, replay
+    result = replay(read(args.recording))
+    print("%d recorded decisions, %d replayed, %d stale results were dropped live" % (
+        len(result["recorded"]), len(result["replayed"]), result["stale_recorded"]))
+    for key in result["missing"]:
+        print("NOT REPRODUCED: %s" % (key,))
+    print("reproducible" if result["match"] else "NOT reproducible")
+    return 0 if result["match"] else 1
 
 
 INTENTS = {"centered": "centered_between_sides", "centred": "centered_between_sides",
@@ -137,6 +162,13 @@ def build_parser() -> argparse.ArgumentParser:
                    help="enable the temporary LLM guide (online; needs CANGI_LLM_API_KEY)")
     r.add_argument("--demo", action="store_true", help="cangi's fixed demo overlay on every change")
     r.add_argument("--echo", action="store_true", help="print normalized events")
+    r.add_argument("--no-brain", action="store_true", help="telemetry only, no diagnostics")
+    r.add_argument("--exercise", help="declare an exercise at start (name or JSON file)")
+    r.add_argument("--backend", choices=["analytic", "freecad"], default="analytic",
+                   help="probe backend for live checks (freecad is slow; use it for verification)")
+    r.add_argument("--level", choices=["instructional", "socratic", "confirmatory"],
+                   default="instructional", help="hint detail")
+    r.add_argument("--record", help="append inputs and decisions to this JSONL file (opt-in replay)")
     r.add_argument("--log-level", default="INFO")
     r.set_defaults(func=_run)
 
@@ -159,6 +191,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     v = sub.add_parser("verify", help="cross-check analytic probe results against FreeCAD")
     v.set_defaults(func=_verify)
+
+    rp = sub.add_parser("replay", help="replay a recording and check its decisions reproduce")
+    rp.add_argument("recording")
+    rp.set_defaults(func=_replay)
     return p
 
 
