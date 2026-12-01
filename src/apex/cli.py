@@ -38,7 +38,8 @@ def _run(args) -> None:
         host=args.host, port=args.port, qcad_in=args.qcad_in, qcad_out=args.qcad_out,
         chat=_chat_client() if args.guide else None, demo=args.demo,
         on_event=(lambda e: print(e.to_json(), flush=True)) if args.echo else None,
-        brain=not args.no_brain, brain_config=brain_config(args), record=args.record)
+        brain=not args.no_brain, brain_config=brain_config(args), record=args.record,
+        inferrer=None if args.no_brain else load_inferrer(args))
     if app.brain and args.exercise:
         from .brain import exercises
         decl = app.brain.declare(exercises.load(args.exercise))
@@ -50,6 +51,34 @@ def _run(args) -> None:
         log.info("recording inputs and decisions to %s", args.record)
     _wait_for_signal()
     app.stop()
+
+
+def _train_intent(args) -> int:
+    from pathlib import Path
+    from .brain.intent.train import DEFAULT_ARTIFACT, save, summary, train
+    artifact = train(args.participants, args.sessions, args.seed, args.iterations)
+    path = save(artifact, args.out or DEFAULT_ARTIFACT)
+    text = summary(artifact)
+    print(text)
+    print("\nartifact: %s" % path)
+    if args.report:
+        Path(args.report).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.report).write_text(text + "\n")
+        print("report: %s" % args.report)
+    return 0
+
+
+def load_inferrer(args):
+    if getattr(args, "no_inferred", False):
+        return None
+    from .brain.intent.learned import LearnedInferrer
+    inferrer = LearnedInferrer.load(variant=getattr(args, "intent_variant", "temporal"))
+    if inferrer is None:
+        log.info("no trained intent model found; run `apex train-intent` (declared intent still works)")
+    else:
+        log.info("learned intent %s (%s), shown on request only%s", inferrer.version, inferrer.variant,
+                 "; inferred warnings ENABLED" if getattr(args, "allow_inferred_warnings", False) else "")
+    return inferrer
 
 
 def _replay(args) -> int:
@@ -169,6 +198,10 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--level", choices=["instructional", "socratic", "confirmatory"],
                    default="instructional", help="hint detail")
     r.add_argument("--record", help="append inputs and decisions to this JSONL file (opt-in replay)")
+    r.add_argument("--no-inferred", action="store_true", help="do not load the learned intent model")
+    r.add_argument("--intent-variant", choices=["temporal", "static"], default="temporal")
+    r.add_argument("--allow-inferred-warnings", action="store_true",
+                   help="EXPERIMENTAL: let calibrated inferred intent raise warnings (off by default)")
     r.add_argument("--log-level", default="INFO")
     r.set_defaults(func=_run)
 
@@ -191,6 +224,15 @@ def build_parser() -> argparse.ArgumentParser:
 
     v = sub.add_parser("verify", help="cross-check analytic probe results against FreeCAD")
     v.set_defaults(func=_verify)
+
+    t = sub.add_parser("train-intent", help="train and evaluate the learned intent model (synthetic data)")
+    t.add_argument("--participants", type=int, default=60)
+    t.add_argument("--sessions", type=int, default=10, help="sessions per participant")
+    t.add_argument("--seed", type=int, default=7)
+    t.add_argument("--iterations", type=int, default=300)
+    t.add_argument("--out", help="artifact path (default: the packaged model)")
+    t.add_argument("--report", help="also write the text report here")
+    t.set_defaults(func=_train_intent)
 
     rp = sub.add_parser("replay", help="replay a recording and check its decisions reproduce")
     rp.add_argument("recording")

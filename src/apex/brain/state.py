@@ -37,6 +37,20 @@ class ScopeState:
     continuity_from: int = 0   # revision since which the action history is continuous
 
 
+def _moved(a, b, tol: float = 1e-6) -> bool:
+    for key in set(a) | set(b):
+        va, vb = a.get(key), b.get(key)
+        if isinstance(va, (list, tuple)) and isinstance(vb, (list, tuple)):
+            if any(abs(float(x) - float(y)) > tol for x, y in zip(va, vb)):
+                return True
+        elif isinstance(va, (int, float)) and isinstance(vb, (int, float)):
+            if abs(va - vb) > tol:
+                return True
+        elif va != vb:
+            return True
+    return False
+
+
 class StateStore:
     def __init__(self):
         self._lock = threading.Lock()
@@ -97,6 +111,10 @@ class StateStore:
         for k in old_g.keys() - new_g.keys():
             g = old_g[k]
             out.append(self._action(st, "geometry_removed", new, [g.key], {"kind": g.kind}))
+        for k in old_g.keys() & new_g.keys():
+            a, b = old_g[k], new_g[k]
+            if a.kind == b.kind and _moved(a.params, b.params):
+                out.append(self._action(st, "geometry_changed", new, [b.key], {"kind": b.kind}))
 
         def sig(c: Constraint):
             return (c.native_type, tuple((r.geometry, r.role) for r in c.refs))

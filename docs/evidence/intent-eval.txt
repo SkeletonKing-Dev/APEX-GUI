@@ -1,0 +1,25 @@
+intent-0.1.0-synthetic (synthetic (apex.brain.intent.synth); NOT evidence about real learners)
+
+test split:
+  static   acc 0.735  macroF1 0.701  NLL 0.595  Brier 0.360  ECE 0.067  | gate coverage 0.33 risk 0.023  | ambiguous n=40 abstain 1.00
+  temporal acc 0.769  macroF1 0.734  NLL 0.494  Brier 0.304  ECE 0.036  | gate coverage 0.34 risk 0.000  | ambiguous n=40 abstain 0.93
+unfamiliar split:
+  static   acc 0.737  macroF1 0.728  NLL 0.610  Brier 0.361  ECE 0.068  | gate coverage 0.33 risk 0.056  | ambiguous n=43 abstain 1.00
+  temporal acc 0.749  macroF1 0.735  NLL 0.521  Brier 0.322  ECE 0.053  | gate coverage 0.34 risk 0.035  | ambiguous n=43 abstain 0.84
+
+weights (centred / fixed-left / free):
+  bias                  +0.65   +0.35   -1.00
+  geo_centered          +1.23   -0.23   -1.00
+  geo_off_center        -1.44   +0.49   +0.95
+  geo_round_offset      +0.33   +0.20   -0.53
+  con_x_from_left       -0.06   +0.91   -0.85
+  con_x_from_right      +0.00   +0.00   +0.00
+  con_x_value_is_half   -0.15   +0.30   -0.15
+  con_x_tracks_width    +0.67   -0.44   -0.23
+  con_x_free            -0.62   -0.46   +1.08
+  hist_mask             +0.00   +0.00   -0.00
+  hist_recentered       +0.65   -0.56   -0.09
+  hist_kept_offset      +0.12   -0.24   +0.12
+  hist_x_edits          +0.29   -0.23   -0.05
+  hist_dragged          -0.61   -0.67   +1.28
+  hist_x_removed        -0.31   -0.29   +0.60
