@@ -1,0 +1,11 @@
+# apex verify — analytic probe vs detached FreeCAD 1.1.3 (recorded 2026-12-01)
+
+AGREE  genuine_defect       analytic violated x=40.0 (6.3 ms) | FreeCAD 1.1.3 violated x=40.0 (2651 ms)
+AGREE  valid_alternative    analytic preserved x=40.0 (5.9 ms) | FreeCAD 1.1.3 preserved x=40.0 (2675 ms)
+AGREE  robust_alternative   analytic preserved x=50.0 (5.7 ms) | FreeCAD 1.1.3 preserved x=50.0 (2672 ms)
+AGREE  robust_symmetric     analytic preserved x=50.0 (5.8 ms) | FreeCAD 1.1.3 preserved x=50.0 (2809 ms)
+AGREE  unintended_freedom   analytic possible_violation x=40.0 (5.7 ms) | FreeCAD 1.1.3 possible_violation x=40.0 (5561 ms)
+AGREE  intentionally_free   no probe
+AGREE  unknown_intent       no probe
+AGREE  in_progress          no probe
+8/8 fixtures agree
