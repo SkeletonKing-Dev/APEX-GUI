@@ -22,7 +22,7 @@ class ApexApp:
                  on_event: Optional[Callable[[Event], None]] = None,
                  tick_s: float = 0.1, brain: bool = True,
                  brain_config: Optional[ServiceConfig] = None, inferrer=None,
-                 record: Optional[str] = None):
+                 record: Optional[str] = None, dashboard_port: Optional[int] = None):
         diagnoser = None
         if demo:
             from cangi.demo import demo_diagnoser
@@ -38,6 +38,11 @@ class ApexApp:
             self.brain = DiagnosticService(self._publish_diagnostics, brain_config, inferrer,
                                            recorder=self.recorder)
             self.pipeline.add_message_handler(self.brain.handle_message)
+        self.dashboard = None
+        if dashboard_port is not None and self.brain is not None:
+            from .brain.api import BrainAPI
+            from .dashboard.server import Dashboard
+            self.dashboard = Dashboard(BrainAPI(self.brain), port=dashboard_port)
         self.guide = None
         if chat is not None:
             from .guide import GuideService
@@ -73,8 +78,12 @@ class ApexApp:
         if self.brain:
             self.brain.start()
         self.pipeline.start()
+        if self.dashboard:
+            self.dashboard.start()
 
     def stop(self) -> None:
+        if self.dashboard:
+            self.dashboard.stop()
         self.pipeline.stop()
         if self.brain:
             self.brain.stop()

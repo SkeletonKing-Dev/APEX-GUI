@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>APEX Diagnostic Brain</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">◎</span>
+    <div><strong>APEX GUI</strong><span class="muted"> · diagnostic brain</span></div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="live" class="active">Live</button>
+    <button role="tab" data-tab="fixtures">Demo fixtures</button>
+    <button role="tab" data-tab="model">Intent model</button>
+    <button role="tab" data-tab="how">How it works</button>
+  </nav>
+  <div class="status">
+    <label class="field">Sketch <select id="scope-select"></select></label>
+    <label class="field">Hints
+      <select id="level-select">
+        <option value="instructional">Instructional</option>
+        <option value="socratic">Socratic</option>
+        <option value="confirmatory">Confirmatory</option>
+      </select>
+    </label>
+    <span id="source-pill" class="pill">no sketch</span>
+    <span id="conn" class="pill conn" title="Connection to the brain">connecting</span>
+    <button id="theme-toggle" class="icon-btn" title="Toggle theme" aria-label="Toggle theme">◐</button>
+  </div>
+</header>
+
+<main>
+  <!-- LIVE -------------------------------------------------------------------------------- -->
+  <section id="tab-live" class="tab active">
+    <div class="grid">
+      <div class="col col-sketch">
+        <article class="card">
+          <header class="card-head">
+            <h2>Sketch</h2>
+            <span id="sketch-meta" class="muted small"></span>
+          </header>
+          <svg id="sketch" class="sketch" viewBox="0 0 600 380" role="img" aria-label="Sketch view"></svg>
+          <div class="whatif">
+            <label class="switch"><input type="checkbox" id="whatif-toggle" checked> Show the tested change</label>
+            <input type="range" id="whatif-scrub" min="0" max="100" value="100" aria-label="Animate the tested change">
+            <button id="whatif-play" class="btn small">▶ Play</button>
+            <span id="whatif-label" class="muted small"></span>
+          </div>
+          <div class="legend-row small" id="sketch-legend"></div>
+        </article>
+
+        <article class="card" id="sim-card">
+          <header class="card-head">
+            <h2>Simulated CAD host</h2>
+            <span class="muted small">same protocol as the FreeCAD plugin</span>
+          </header>
+          <div class="chips" id="fixture-chips"></div>
+          <div class="sim-row">
+            <label class="field">Hole is constrained by
+              <select id="sim-mode"></select>
+            </label>
+            <label class="field">Hole x <input type="number" id="sim-x" step="1" style="width:5.5em"> mm
+              <button class="btn small" id="sim-move">Move</button></label>
+          </div>
+          <div class="sim-row">
+            <label class="field">Width <input type="number" id="sim-width" step="5" style="width:5.5em"> mm
+              <button class="btn small" id="sim-resize">Resize</button></label>
+            <button class="btn small" id="sim-undo">Undo</button>
+            <button class="btn small" id="sim-finish">Finish editing</button>
+            <button class="btn small" id="sim-focus">Focus simulator</button>
+          </div>
+        </article>
+      </div>
+
+      <div class="col">
+        <article class="card">
+          <header class="card-head"><h2>Pipeline</h2><span id="pipe-meta" class="muted small"></span></header>
+          <ol class="pipeline" id="pipeline"></ol>
+        </article>
+
+        <article class="card">
+          <header class="card-head"><h2>Design intent</h2><span id="intent-meta" class="muted small"></span></header>
+          <div class="intent-declare">
+            <span class="muted small">Declared (authoritative):</span>
+            <div class="seg">
+              <button class="btn" data-intent="centered_between_sides">Stay centred</button>
+              <button class="btn" data-intent="fixed_offset_from_left">From left
+                <input type="number" id="intent-distance" value="40" step="1" aria-label="distance in mm"> mm</button>
+              <button class="btn" data-intent="free_position">Free</button>
+              <button class="btn ghost" data-intent="clear">Clear</button>
+            </div>
+            <div id="intent-declared" class="declared"></div>
+          </div>
+          <div class="intent-learned">
+            <div class="row-between">
+              <span class="muted small">Learned (experimental, synthetic training data):</span>
+              <label class="switch small"><input type="checkbox" id="use-inferred" checked> use when nothing is declared</label>
+            </div>
+            <div id="belief-bars" class="bars"></div>
+            <div id="belief-verdict" class="verdict"></div>
+            <svg id="belief-timeline" class="timeline" viewBox="0 0 420 120" role="img" aria-label="Belief over revisions"></svg>
+          </div>
+        </article>
+
+        <article class="card">
+          <header class="card-head"><h2>Counterfactual probe</h2><span id="probe-meta" class="muted small"></span></header>
+          <div id="probe"></div>
+        </article>
+      </div>
+
+      <div class="col">
+        <article class="card hud">
+          <header class="card-head"><h2>In-CAD hint</h2><span class="muted small">what the FreeCAD dock shows</span></header>
+          <div class="dock">
+            <div class="dock-title">APEX · Design intent</div>
+            <div id="hud-body" class="dock-body"></div>
+            <div class="dock-actions">
+              <button class="btn small" id="hud-check">Check now</button>
+              <button class="btn small" id="hud-dismiss">Dismiss hint</button>
+            </div>
+          </div>
+          <div id="decision" class="decision"></div>
+        </article>
+
+        <article class="card">
+          <header class="card-head"><h2>Constraint graph</h2><span class="muted small">what the model enforces</span></header>
+          <svg id="graph" class="graph" viewBox="0 0 420 260" role="img" aria-label="Constraint graph"></svg>
+          <div id="facts" class="facts small"></div>
+        </article>
+
+        <article class="card">
+          <header class="card-head"><h2>Decision log</h2><span class="muted small">click a row to inspect</span></header>
+          <div class="log-wrap"><table class="log" id="log"><thead><tr>
+            <th>rev</th><th>trigger</th><th>decision</th><th>reason</th><th class="num">ms</th></tr></thead><tbody></tbody></table></div>
+          <pre id="inspect" class="inspect" hidden></pre>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- FIXTURES ----------------------------------------------------------------------------- -->
+  <section id="tab-fixtures" class="tab">
+    <article class="card">
+      <header class="card-head">
+        <h2>First-demo fixtures</h2>
+        <div><button class="btn primary" id="run-fixtures">Run all fixtures</button></div>
+      </header>
+      <p class="muted">Rectangle 80 mm wide, hole at x = 40 mm, trial width 100 mm. The first two fixtures are the
+        identifiability pair: identical CAD observations, different declared intent.</p>
+      <div class="table-wrap"><table class="fixtures" id="fixtures-table"><thead><tr>
+        <th>Fixture</th><th>Story</th><th>Expected</th><th>Probe outcome</th><th>On commit</th><th>On request</th><th>Result</th><th></th>
+      </tr></thead><tbody></tbody></table></div>
+      <div id="fixtures-summary" class="summary"></div>
+    </article>
+  </section>
+
+  <!-- MODEL -------------------------------------------------------------------------------- -->
+  <section id="tab-model" class="tab">
+    <div class="banner warn"><span aria-hidden="true">⚠</span> <strong>Prototype.</strong> Trained and evaluated on
+      simulated learner sessions only. These numbers check the pipeline and the protocol; they are not evidence
+      about real learners. Warnings from inferred intent are off by default.</div>
+    <div class="grid two">
+      <article class="card">
+        <header class="card-head"><h2>Held-out results</h2><span id="model-version" class="muted small"></span></header>
+        <div class="table-wrap"><table class="metrics" id="metrics-table"></table></div>
+      </article>
+      <article class="card">
+        <header class="card-head"><h2>Risk versus coverage (test)</h2><span class="muted small">lower is better</span></header>
+        <svg id="risk-chart" class="chart" viewBox="0 0 760 360" role="img" aria-label="Risk coverage chart"></svg>
+        <div class="legend-row small" id="risk-legend"></div>
+      </article>
+      <article class="card span2">
+        <header class="card-head"><h2>Feature weights</h2><span class="muted small">interpretable scorer, per hypothesis</span></header>
+        <div class="table-wrap"><table class="weights" id="weights-table"></table></div>
+      </article>
+    </div>
+  </section>
+
+  <!-- HOW -------------------------------------------------------------------------------- -->
+  <section id="tab-how" class="tab">
+    <article class="card">
+      <header class="card-head"><h2>How the brain decides</h2></header>
+      <div class="flow">
+        <div class="node obs">CAD adapter<small>read-only snapshot of geometry, constraints, solver state</small></div>
+        <div class="arrow">→</div>
+        <div class="node obs">State reducer<small>scope, revision, edit phase, committed actions</small></div>
+        <div class="arrow">→</div>
+        <div class="stack">
+          <div class="node neuro">Intent<small>declared task, or learned scorer + temporal filter with abstention</small></div>
+          <div class="node sym">Constraint graph + rule<small>what is enforced; which edit to test</small></div>
+        </div>
+        <div class="arrow">→</div>
+        <div class="node sym">Detached probe<small>re-solve the edit off the live model; find a witness</small></div>
+        <div class="arrow">→</div>
+        <div class="node dec">Policy<small>warn · clarify · on request · silent · clear</small></div>
+        <div class="arrow">→</div>
+        <div class="node dec">Scoped HUD<small>right sketch, current revision only</small></div>
+      </div>
+      <div class="how-text">
+        <p><strong>The learned part proposes intent. The symbolic part checks CAD behaviour. The policy combines both
+          with the quality of the evidence.</strong> A warning needs an applicable relationship and a verified
+          violation, or a feasible witness that the hole can move.</p>
+        <p>Two learners can build exactly the same sketch, a hole dimensioned 40 mm from the left edge of an 80 mm
+          plate. One wants it centred, the other wants it 40 mm from the edge. The geometry cannot tell them apart,
+          so the brain asks or stays quiet rather than guessing from the picture.</p>
+        <p>The live document is never modified. Every probe runs on a detached copy: an analytic solver for speed,
+          cross-checked against a separate FreeCAD process (<code>apex verify</code>).</p>
+      </div>
+    </article>
+  </section>
+</main>
+
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
