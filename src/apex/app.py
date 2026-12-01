@@ -4,6 +4,9 @@ from typing import Callable, Optional
 
 from cangi.app import Pipeline
 from cangi.schema import Event
+from cangi.walkthrough import Step
+
+from .brain.service import STEP_PREFIX, DiagnosticService, ServiceConfig
 
 log = logging.getLogger("apex.app")
 
@@ -17,13 +20,24 @@ class ApexApp:
                  qcad_in: Optional[str] = None, qcad_out: Optional[str] = None,
                  chat=None, demo: bool = False,
                  on_event: Optional[Callable[[Event], None]] = None,
-                 tick_s: float = 0.1):
+                 tick_s: float = 0.1, brain: bool = True,
+                 brain_config: Optional[ServiceConfig] = None, inferrer=None,
+                 record: Optional[str] = None):
         diagnoser = None
         if demo:
             from cangi.demo import demo_diagnoser
             diagnoser = demo_diagnoser
         self.pipeline = Pipeline(host=host, port=port, qcad_in=qcad_in, qcad_out=qcad_out,
                                  diagnoser=diagnoser, on_event=on_event, tick_s=tick_s)
+        self.recorder = None
+        self.brain = None
+        if brain:
+            if record:
+                from .brain.replay import Recorder
+                self.recorder = Recorder(record)
+            self.brain = DiagnosticService(self._publish_diagnostics, brain_config, inferrer,
+                                           recorder=self.recorder)
+            self.pipeline.add_message_handler(self.brain.handle_message)
         self.guide = None
         if chat is not None:
             from .guide import GuideService
@@ -46,12 +60,23 @@ class ApexApp:
             self.pipeline.presenter.refresh({"state": "error", "text": GUIDE_OFF_TEXT})
         return True
 
+    def _publish_diagnostics(self, steps) -> None:
+        objs = [Step(s["id"], s["kind"], s["priority"], s["lifetime_s"], s["payload"]) for s in steps]
+        self.pipeline.controller.queue.replace_prefix(STEP_PREFIX, objs)
+        self.pipeline.presenter.refresh()
+
     @property
     def hub_address(self):
         return self.pipeline.hub.address
 
     def start(self) -> None:
+        if self.brain:
+            self.brain.start()
         self.pipeline.start()
 
     def stop(self) -> None:
         self.pipeline.stop()
+        if self.brain:
+            self.brain.stop()
+        if self.recorder:
+            self.recorder.close()

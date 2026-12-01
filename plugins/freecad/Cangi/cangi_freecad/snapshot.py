@@ -188,6 +188,9 @@ class SnapshotTracker:
     def epoch(self):
         return "%s.%d" % (self.prefix, self.connection)
 
+    def revision_of(self, document, sketch_name):
+        return self._revision.get((document, sketch_name))
+
     def reconnected(self):
         self.connection += 1
         self._digest.clear()
