@@ -25,4 +25,7 @@ packages = ["src/cangi", "src/apex"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src", "plugins/freecad/Cangi"]
-markers = ["integration: tests that open sockets or files"]
+markers = [
+    "integration: tests that open sockets or files",
+    "freecad: tests that run a detached FreeCAD process (skipped when FreeCAD is missing)",
+]

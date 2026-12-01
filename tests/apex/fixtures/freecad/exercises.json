@@ -1,0 +1,2402 @@
+{
+ "expression_half": {
+  "action_seq": 1,
+  "capabilities": [
+   "geometry",
+   "constraints",
+   "expressions",
+   "dof",
+   "solver_flags",
+   "tags"
+  ],
+  "captured_ns": 0,
+  "cause": "check",
+  "complete": true,
+  "constraints": [
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c0",
+    "kind": "coincident",
+    "name": "",
+    "native_type": "Coincident",
+    "refs": [
+     {
+      "geometry": "g0",
+      "role": "end"
+     },
+     {
+      "geometry": "g1",
+      "role": "start"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c1",
+    "kind": "coincident",
+    "name": "",
+    "native_type": "Coincident",
+    "refs": [
+     {
+      "geometry": "g1",
+      "role": "end"
+     },
+     {
+      "geometry": "g2",
+      "role": "start"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c2",
+    "kind": "coincident",
+    "name": "",
+    "native_type": "Coincident",
+    "refs": [
+     {
+      "geometry": "g2",
+      "role": "end"
+     },
+     {
+      "geometry": "g3",
+      "role": "start"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c3",
+    "kind": "coincident",
+    "name": "",
+    "native_type": "Coincident",
+    "refs": [
+     {
+      "geometry": "g3",
+      "role": "end"
+     },
+     {
+      "geometry": "g0",
+      "role": "start"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c4",
+    "kind": "horizontal",
+    "name": "",
+    "native_type": "Horizontal",
+    "refs": [
+     {
+      "geometry": "g0",
+      "role": "edge"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c5",
+    "kind": "horizontal",
+    "name": "",
+    "native_type": "Horizontal",
+    "refs": [
+     {
+      "geometry": "g2",
+      "role": "edge"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c6",
+    "kind": "vertical",
+    "name": "",
+    "native_type": "Vertical",
+    "refs": [
+     {
+      "geometry": "g1",
+      "role": "edge"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c7",
+    "kind": "vertical",
+    "name": "",
+    "native_type": "Vertical",
+    "refs": [
+     {
+      "geometry": "g3",
+      "role": "edge"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c8",
+    "kind": "coincident",
+    "name": "",
+    "native_type": "Coincident",
+    "refs": [
+     {
+      "geometry": "g0",
+      "role": "start"
+     },
+     {
+      "geometry": "origin",
+      "role": "point"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c9",
+    "kind": "distance_x",
+    "name": "Width",
+    "native_type": "DistanceX",
+    "refs": [
+     {
+      "geometry": "g0",
+      "role": "start"
+     },
+     {
+      "geometry": "g0",
+      "role": "end"
+     }
+    ],
+    "unit": "mm",
+    "value": 80.0
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c10",
+    "kind": "distance_y",
+    "name": "Height",
+    "native_type": "DistanceY",
+    "refs": [
+     {
+      "geometry": "g1",
+      "role": "start"
+     },
+     {
+      "geometry": "g1",
+      "role": "end"
+     }
+    ],
+    "unit": "mm",
+    "value": 50.0
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": ".Constraints.Width / 2",
+    "key": "c11",
+    "kind": "distance_x",
+    "name": "HoleX",
+    "native_type": "DistanceX",
+    "refs": [
+     {
+      "geometry": "g0",
+      "role": "start"
+     },
+     {
+      "geometry": "g4",
+      "role": "center"
+     }
+    ],
+    "unit": "mm",
+    "value": 40.0
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c12",
+    "kind": "distance_y",
+    "name": "HoleY",
+    "native_type": "DistanceY",
+    "refs": [
+     {
+      "geometry": "g0",
+      "role": "start"
+     },
+     {
+      "geometry": "g4",
+      "role": "center"
+     }
+    ],
+    "unit": "mm",
+    "value": 25.0
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c13",
+    "kind": "radius",
+    "name": "HoleR",
+    "native_type": "Radius",
+    "refs": [
+     {
+      "geometry": "g4",
+      "role": "edge"
+     }
+    ],
+    "unit": "mm",
+    "value": 5.0
+   }
+  ],
+  "geometry": [
+   {
+    "construction": false,
+    "key": "g0",
+    "kind": "line",
+    "params": {
+     "end": [
+      80.0,
+      0.0
+     ],
+     "start": [
+      0.0,
+      0.0
+     ]
+    },
+    "tag": "85b912ad-160d-4287-8b6a-e41c0a581850"
+   },
+   {
+    "construction": false,
+    "key": "g1",
+    "kind": "line",
+    "params": {
+     "end": [
+      80.0,
+      50.0
+     ],
+     "start": [
+      80.0,
+      0.0
+     ]
+    },
+    "tag": "bf2ce309-09cc-4cd2-ad53-cb4b4b5de348"
+   },
+   {
+    "construction": false,
+    "key": "g2",
+    "kind": "line",
+    "params": {
+     "end": [
+      0.0,
+      50.0
+     ],
+     "start": [
+      80.0,
+      50.0
+     ]
+    },
+    "tag": "df811741-bc13-4b83-8215-79835adee1bc"
+   },
+   {
+    "construction": false,
+    "key": "g3",
+    "kind": "line",
+    "params": {
+     "end": [
+      0.0,
+      0.0
+     ],
+     "start": [
+      0.0,
+      50.0
+     ]
+    },
+    "tag": "a05fc983-8dad-4813-94be-548e4af949b5"
+   },
+   {
+    "construction": false,
+    "key": "g4",
+    "kind": "circle",
+    "params": {
+     "center": [
+      40.0,
+      25.0
+     ],
+     "radius": 5.0
+    },
+    "tag": "d484cb3c-b321-4717-b907-73e96035d0fe"
+   }
+  ],
+  "host_version": "1.1.3",
+  "label": "Sketch",
+  "missing": [],
+  "phase": "committed",
+  "placement": [
+   1.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   1.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   1.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   1.0
+  ],
+  "platform": "freecad",
+  "revision": 1,
+  "schema": "apex.sketch/1",
+  "scope": {
+   "document": "ApexCapture3",
+   "epoch": "detached",
+   "sketch": "Sketch"
+  },
+  "solver": {
+   "conflicting": [],
+   "dof": 0,
+   "fully_constrained": true,
+   "malformed": [],
+   "redundant": []
+  },
+  "units": "mm"
+ },
+ "fixed_left": {
+  "action_seq": 1,
+  "capabilities": [
+   "geometry",
+   "constraints",
+   "expressions",
+   "dof",
+   "solver_flags",
+   "tags"
+  ],
+  "captured_ns": 0,
+  "cause": "check",
+  "complete": true,
+  "constraints": [
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c0",
+    "kind": "coincident",
+    "name": "",
+    "native_type": "Coincident",
+    "refs": [
+     {
+      "geometry": "g0",
+      "role": "end"
+     },
+     {
+      "geometry": "g1",
+      "role": "start"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c1",
+    "kind": "coincident",
+    "name": "",
+    "native_type": "Coincident",
+    "refs": [
+     {
+      "geometry": "g1",
+      "role": "end"
+     },
+     {
+      "geometry": "g2",
+      "role": "start"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c2",
+    "kind": "coincident",
+    "name": "",
+    "native_type": "Coincident",
+    "refs": [
+     {
+      "geometry": "g2",
+      "role": "end"
+     },
+     {
+      "geometry": "g3",
+      "role": "start"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c3",
+    "kind": "coincident",
+    "name": "",
+    "native_type": "Coincident",
+    "refs": [
+     {
+      "geometry": "g3",
+      "role": "end"
+     },
+     {
+      "geometry": "g0",
+      "role": "start"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c4",
+    "kind": "horizontal",
+    "name": "",
+    "native_type": "Horizontal",
+    "refs": [
+     {
+      "geometry": "g0",
+      "role": "edge"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c5",
+    "kind": "horizontal",
+    "name": "",
+    "native_type": "Horizontal",
+    "refs": [
+     {
+      "geometry": "g2",
+      "role": "edge"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c6",
+    "kind": "vertical",
+    "name": "",
+    "native_type": "Vertical",
+    "refs": [
+     {
+      "geometry": "g1",
+      "role": "edge"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c7",
+    "kind": "vertical",
+    "name": "",
+    "native_type": "Vertical",
+    "refs": [
+     {
+      "geometry": "g3",
+      "role": "edge"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c8",
+    "kind": "coincident",
+    "name": "",
+    "native_type": "Coincident",
+    "refs": [
+     {
+      "geometry": "g0",
+      "role": "start"
+     },
+     {
+      "geometry": "origin",
+      "role": "point"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c9",
+    "kind": "distance_x",
+    "name": "Width",
+    "native_type": "DistanceX",
+    "refs": [
+     {
+      "geometry": "g0",
+      "role": "start"
+     },
+     {
+      "geometry": "g0",
+      "role": "end"
+     }
+    ],
+    "unit": "mm",
+    "value": 80.0
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c10",
+    "kind": "distance_y",
+    "name": "Height",
+    "native_type": "DistanceY",
+    "refs": [
+     {
+      "geometry": "g1",
+      "role": "start"
+     },
+     {
+      "geometry": "g1",
+      "role": "end"
+     }
+    ],
+    "unit": "mm",
+    "value": 50.0
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c11",
+    "kind": "distance_x",
+    "name": "HoleX",
+    "native_type": "DistanceX",
+    "refs": [
+     {
+      "geometry": "g0",
+      "role": "start"
+     },
+     {
+      "geometry": "g4",
+      "role": "center"
+     }
+    ],
+    "unit": "mm",
+    "value": 40.0
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c12",
+    "kind": "distance_y",
+    "name": "HoleY",
+    "native_type": "DistanceY",
+    "refs": [
+     {
+      "geometry": "g0",
+      "role": "start"
+     },
+     {
+      "geometry": "g4",
+      "role": "center"
+     }
+    ],
+    "unit": "mm",
+    "value": 25.0
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c13",
+    "kind": "radius",
+    "name": "HoleR",
+    "native_type": "Radius",
+    "refs": [
+     {
+      "geometry": "g4",
+      "role": "edge"
+     }
+    ],
+    "unit": "mm",
+    "value": 5.0
+   }
+  ],
+  "geometry": [
+   {
+    "construction": false,
+    "key": "g0",
+    "kind": "line",
+    "params": {
+     "end": [
+      80.0,
+      0.0
+     ],
+     "start": [
+      0.0,
+      0.0
+     ]
+    },
+    "tag": "316b1a56-5d2c-4bc4-9d78-8e1fa4b6de2a"
+   },
+   {
+    "construction": false,
+    "key": "g1",
+    "kind": "line",
+    "params": {
+     "end": [
+      80.0,
+      50.0
+     ],
+     "start": [
+      80.0,
+      0.0
+     ]
+    },
+    "tag": "f3447057-3b0c-4ced-86fd-fff461bec2f9"
+   },
+   {
+    "construction": false,
+    "key": "g2",
+    "kind": "line",
+    "params": {
+     "end": [
+      0.0,
+      50.0
+     ],
+     "start": [
+      80.0,
+      50.0
+     ]
+    },
+    "tag": "b46ea9c3-1920-4f20-9036-72c371557b6a"
+   },
+   {
+    "construction": false,
+    "key": "g3",
+    "kind": "line",
+    "params": {
+     "end": [
+      0.0,
+      0.0
+     ],
+     "start": [
+      0.0,
+      50.0
+     ]
+    },
+    "tag": "04de3af5-5821-480c-9ebf-be34bb66785e"
+   },
+   {
+    "construction": false,
+    "key": "g4",
+    "kind": "circle",
+    "params": {
+     "center": [
+      40.0,
+      25.0
+     ],
+     "radius": 5.0
+    },
+    "tag": "81ca00a4-1e83-4cff-806e-36ef10374699"
+   }
+  ],
+  "host_version": "1.1.3",
+  "label": "Sketch",
+  "missing": [],
+  "phase": "committed",
+  "placement": [
+   1.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   1.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   1.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   1.0
+  ],
+  "platform": "freecad",
+  "revision": 1,
+  "schema": "apex.sketch/1",
+  "scope": {
+   "document": "ApexCapture0",
+   "epoch": "detached",
+   "sketch": "Sketch"
+  },
+  "solver": {
+   "conflicting": [],
+   "dof": 0,
+   "fully_constrained": true,
+   "malformed": [],
+   "redundant": []
+  },
+  "units": "mm"
+ },
+ "fixed_origin": {
+  "action_seq": 1,
+  "capabilities": [
+   "geometry",
+   "constraints",
+   "expressions",
+   "dof",
+   "solver_flags",
+   "tags"
+  ],
+  "captured_ns": 0,
+  "cause": "check",
+  "complete": true,
+  "constraints": [
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c0",
+    "kind": "coincident",
+    "name": "",
+    "native_type": "Coincident",
+    "refs": [
+     {
+      "geometry": "g0",
+      "role": "end"
+     },
+     {
+      "geometry": "g1",
+      "role": "start"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c1",
+    "kind": "coincident",
+    "name": "",
+    "native_type": "Coincident",
+    "refs": [
+     {
+      "geometry": "g1",
+      "role": "end"
+     },
+     {
+      "geometry": "g2",
+      "role": "start"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c2",
+    "kind": "coincident",
+    "name": "",
+    "native_type": "Coincident",
+    "refs": [
+     {
+      "geometry": "g2",
+      "role": "end"
+     },
+     {
+      "geometry": "g3",
+      "role": "start"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c3",
+    "kind": "coincident",
+    "name": "",
+    "native_type": "Coincident",
+    "refs": [
+     {
+      "geometry": "g3",
+      "role": "end"
+     },
+     {
+      "geometry": "g0",
+      "role": "start"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c4",
+    "kind": "horizontal",
+    "name": "",
+    "native_type": "Horizontal",
+    "refs": [
+     {
+      "geometry": "g0",
+      "role": "edge"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c5",
+    "kind": "horizontal",
+    "name": "",
+    "native_type": "Horizontal",
+    "refs": [
+     {
+      "geometry": "g2",
+      "role": "edge"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c6",
+    "kind": "vertical",
+    "name": "",
+    "native_type": "Vertical",
+    "refs": [
+     {
+      "geometry": "g1",
+      "role": "edge"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c7",
+    "kind": "vertical",
+    "name": "",
+    "native_type": "Vertical",
+    "refs": [
+     {
+      "geometry": "g3",
+      "role": "edge"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c8",
+    "kind": "coincident",
+    "name": "",
+    "native_type": "Coincident",
+    "refs": [
+     {
+      "geometry": "g0",
+      "role": "start"
+     },
+     {
+      "geometry": "origin",
+      "role": "point"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c9",
+    "kind": "distance_x",
+    "name": "Width",
+    "native_type": "DistanceX",
+    "refs": [
+     {
+      "geometry": "g0",
+      "role": "start"
+     },
+     {
+      "geometry": "g0",
+      "role": "end"
+     }
+    ],
+    "unit": "mm",
+    "value": 80.0
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c10",
+    "kind": "distance_y",
+    "name": "Height",
+    "native_type": "DistanceY",
+    "refs": [
+     {
+      "geometry": "g1",
+      "role": "start"
+     },
+     {
+      "geometry": "g1",
+      "role": "end"
+     }
+    ],
+    "unit": "mm",
+    "value": 50.0
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c11",
+    "kind": "distance_x",
+    "name": "HoleX",
+    "native_type": "DistanceX",
+    "refs": [
+     {
+      "geometry": "g4",
+      "role": "center"
+     }
+    ],
+    "unit": "mm",
+    "value": 40.0
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c12",
+    "kind": "distance_y",
+    "name": "HoleY",
+    "native_type": "DistanceY",
+    "refs": [
+     {
+      "geometry": "g0",
+      "role": "start"
+     },
+     {
+      "geometry": "g4",
+      "role": "center"
+     }
+    ],
+    "unit": "mm",
+    "value": 25.0
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c13",
+    "kind": "radius",
+    "name": "HoleR",
+    "native_type": "Radius",
+    "refs": [
+     {
+      "geometry": "g4",
+      "role": "edge"
+     }
+    ],
+    "unit": "mm",
+    "value": 5.0
+   }
+  ],
+  "geometry": [
+   {
+    "construction": false,
+    "key": "g0",
+    "kind": "line",
+    "params": {
+     "end": [
+      80.0,
+      0.0
+     ],
+     "start": [
+      0.0,
+      0.0
+     ]
+    },
+    "tag": "655cc210-e0f4-46be-a874-26d0647ccd2e"
+   },
+   {
+    "construction": false,
+    "key": "g1",
+    "kind": "line",
+    "params": {
+     "end": [
+      80.0,
+      50.0
+     ],
+     "start": [
+      80.0,
+      0.0
+     ]
+    },
+    "tag": "560ee322-72fb-4075-acb1-6102aa4c8525"
+   },
+   {
+    "construction": false,
+    "key": "g2",
+    "kind": "line",
+    "params": {
+     "end": [
+      0.0,
+      50.0
+     ],
+     "start": [
+      80.0,
+      50.0
+     ]
+    },
+    "tag": "e8a6158a-2eff-413e-bc5a-6b106ba17864"
+   },
+   {
+    "construction": false,
+    "key": "g3",
+    "kind": "line",
+    "params": {
+     "end": [
+      0.0,
+      0.0
+     ],
+     "start": [
+      0.0,
+      50.0
+     ]
+    },
+    "tag": "92256f3b-e26e-4b43-8a97-247d283340b9"
+   },
+   {
+    "construction": false,
+    "key": "g4",
+    "kind": "circle",
+    "params": {
+     "center": [
+      40.0,
+      25.0
+     ],
+     "radius": 5.0
+    },
+    "tag": "051bf14e-acd7-4bd4-86b3-954ea5eba55d"
+   }
+  ],
+  "host_version": "1.1.3",
+  "label": "Sketch",
+  "missing": [],
+  "phase": "committed",
+  "placement": [
+   1.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   1.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   1.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   1.0
+  ],
+  "platform": "freecad",
+  "revision": 1,
+  "schema": "apex.sketch/1",
+  "scope": {
+   "document": "ApexCapture1",
+   "epoch": "detached",
+   "sketch": "Sketch"
+  },
+  "solver": {
+   "conflicting": [],
+   "dof": 0,
+   "fully_constrained": true,
+   "malformed": [],
+   "redundant": []
+  },
+  "units": "mm"
+ },
+ "fixed_right": {
+  "action_seq": 1,
+  "capabilities": [
+   "geometry",
+   "constraints",
+   "expressions",
+   "dof",
+   "solver_flags",
+   "tags"
+  ],
+  "captured_ns": 0,
+  "cause": "check",
+  "complete": true,
+  "constraints": [
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c0",
+    "kind": "coincident",
+    "name": "",
+    "native_type": "Coincident",
+    "refs": [
+     {
+      "geometry": "g0",
+      "role": "end"
+     },
+     {
+      "geometry": "g1",
+      "role": "start"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c1",
+    "kind": "coincident",
+    "name": "",
+    "native_type": "Coincident",
+    "refs": [
+     {
+      "geometry": "g1",
+      "role": "end"
+     },
+     {
+      "geometry": "g2",
+      "role": "start"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c2",
+    "kind": "coincident",
+    "name": "",
+    "native_type": "Coincident",
+    "refs": [
+     {
+      "geometry": "g2",
+      "role": "end"
+     },
+     {
+      "geometry": "g3",
+      "role": "start"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c3",
+    "kind": "coincident",
+    "name": "",
+    "native_type": "Coincident",
+    "refs": [
+     {
+      "geometry": "g3",
+      "role": "end"
+     },
+     {
+      "geometry": "g0",
+      "role": "start"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c4",
+    "kind": "horizontal",
+    "name": "",
+    "native_type": "Horizontal",
+    "refs": [
+     {
+      "geometry": "g0",
+      "role": "edge"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c5",
+    "kind": "horizontal",
+    "name": "",
+    "native_type": "Horizontal",
+    "refs": [
+     {
+      "geometry": "g2",
+      "role": "edge"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c6",
+    "kind": "vertical",
+    "name": "",
+    "native_type": "Vertical",
+    "refs": [
+     {
+      "geometry": "g1",
+      "role": "edge"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c7",
+    "kind": "vertical",
+    "name": "",
+    "native_type": "Vertical",
+    "refs": [
+     {
+      "geometry": "g3",
+      "role": "edge"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c8",
+    "kind": "coincident",
+    "name": "",
+    "native_type": "Coincident",
+    "refs": [
+     {
+      "geometry": "g0",
+      "role": "start"
+     },
+     {
+      "geometry": "origin",
+      "role": "point"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c9",
+    "kind": "distance_x",
+    "name": "Width",
+    "native_type": "DistanceX",
+    "refs": [
+     {
+      "geometry": "g0",
+      "role": "start"
+     },
+     {
+      "geometry": "g0",
+      "role": "end"
+     }
+    ],
+    "unit": "mm",
+    "value": 80.0
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c10",
+    "kind": "distance_y",
+    "name": "Height",
+    "native_type": "DistanceY",
+    "refs": [
+     {
+      "geometry": "g1",
+      "role": "start"
+     },
+     {
+      "geometry": "g1",
+      "role": "end"
+     }
+    ],
+    "unit": "mm",
+    "value": 50.0
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c11",
+    "kind": "distance_x",
+    "name": "HoleX",
+    "native_type": "DistanceX",
+    "refs": [
+     {
+      "geometry": "g4",
+      "role": "center"
+     },
+     {
+      "geometry": "g0",
+      "role": "end"
+     }
+    ],
+    "unit": "mm",
+    "value": 40.0
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c12",
+    "kind": "distance_y",
+    "name": "HoleY",
+    "native_type": "DistanceY",
+    "refs": [
+     {
+      "geometry": "g0",
+      "role": "start"
+     },
+     {
+      "geometry": "g4",
+      "role": "center"
+     }
+    ],
+    "unit": "mm",
+    "value": 25.0
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c13",
+    "kind": "radius",
+    "name": "HoleR",
+    "native_type": "Radius",
+    "refs": [
+     {
+      "geometry": "g4",
+      "role": "edge"
+     }
+    ],
+    "unit": "mm",
+    "value": 5.0
+   }
+  ],
+  "geometry": [
+   {
+    "construction": false,
+    "key": "g0",
+    "kind": "line",
+    "params": {
+     "end": [
+      80.0,
+      0.0
+     ],
+     "start": [
+      0.0,
+      0.0
+     ]
+    },
+    "tag": "8e493165-fcd2-421c-a04b-3a0e1b06f35c"
+   },
+   {
+    "construction": false,
+    "key": "g1",
+    "kind": "line",
+    "params": {
+     "end": [
+      80.0,
+      50.0
+     ],
+     "start": [
+      80.0,
+      0.0
+     ]
+    },
+    "tag": "2cf0c950-7f4e-42cd-93eb-8f2646e69616"
+   },
+   {
+    "construction": false,
+    "key": "g2",
+    "kind": "line",
+    "params": {
+     "end": [
+      0.0,
+      50.0
+     ],
+     "start": [
+      80.0,
+      50.0
+     ]
+    },
+    "tag": "831f3671-d7a8-4818-aeef-a88701b9e5a0"
+   },
+   {
+    "construction": false,
+    "key": "g3",
+    "kind": "line",
+    "params": {
+     "end": [
+      0.0,
+      0.0
+     ],
+     "start": [
+      0.0,
+      50.0
+     ]
+    },
+    "tag": "5bbcc47f-5343-4cb2-bcf4-723e02fa2984"
+   },
+   {
+    "construction": false,
+    "key": "g4",
+    "kind": "circle",
+    "params": {
+     "center": [
+      40.0,
+      25.0
+     ],
+     "radius": 5.0
+    },
+    "tag": "f28f25fa-d462-475b-a0a9-7c73d47dedfc"
+   }
+  ],
+  "host_version": "1.1.3",
+  "label": "Sketch",
+  "missing": [],
+  "phase": "committed",
+  "placement": [
+   1.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   1.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   1.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   1.0
+  ],
+  "platform": "freecad",
+  "revision": 1,
+  "schema": "apex.sketch/1",
+  "scope": {
+   "document": "ApexCapture2",
+   "epoch": "detached",
+   "sketch": "Sketch"
+  },
+  "solver": {
+   "conflicting": [],
+   "dof": 0,
+   "fully_constrained": true,
+   "malformed": [],
+   "redundant": []
+  },
+  "units": "mm"
+ },
+ "free": {
+  "action_seq": 1,
+  "capabilities": [
+   "geometry",
+   "constraints",
+   "expressions",
+   "dof",
+   "solver_flags",
+   "tags"
+  ],
+  "captured_ns": 0,
+  "cause": "check",
+  "complete": true,
+  "constraints": [
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c0",
+    "kind": "coincident",
+    "name": "",
+    "native_type": "Coincident",
+    "refs": [
+     {
+      "geometry": "g0",
+      "role": "end"
+     },
+     {
+      "geometry": "g1",
+      "role": "start"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c1",
+    "kind": "coincident",
+    "name": "",
+    "native_type": "Coincident",
+    "refs": [
+     {
+      "geometry": "g1",
+      "role": "end"
+     },
+     {
+      "geometry": "g2",
+      "role": "start"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c2",
+    "kind": "coincident",
+    "name": "",
+    "native_type": "Coincident",
+    "refs": [
+     {
+      "geometry": "g2",
+      "role": "end"
+     },
+     {
+      "geometry": "g3",
+      "role": "start"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c3",
+    "kind": "coincident",
+    "name": "",
+    "native_type": "Coincident",
+    "refs": [
+     {
+      "geometry": "g3",
+      "role": "end"
+     },
+     {
+      "geometry": "g0",
+      "role": "start"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c4",
+    "kind": "horizontal",
+    "name": "",
+    "native_type": "Horizontal",
+    "refs": [
+     {
+      "geometry": "g0",
+      "role": "edge"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c5",
+    "kind": "horizontal",
+    "name": "",
+    "native_type": "Horizontal",
+    "refs": [
+     {
+      "geometry": "g2",
+      "role": "edge"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c6",
+    "kind": "vertical",
+    "name": "",
+    "native_type": "Vertical",
+    "refs": [
+     {
+      "geometry": "g1",
+      "role": "edge"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c7",
+    "kind": "vertical",
+    "name": "",
+    "native_type": "Vertical",
+    "refs": [
+     {
+      "geometry": "g3",
+      "role": "edge"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c8",
+    "kind": "coincident",
+    "name": "",
+    "native_type": "Coincident",
+    "refs": [
+     {
+      "geometry": "g0",
+      "role": "start"
+     },
+     {
+      "geometry": "origin",
+      "role": "point"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c9",
+    "kind": "distance_x",
+    "name": "Width",
+    "native_type": "DistanceX",
+    "refs": [
+     {
+      "geometry": "g0",
+      "role": "start"
+     },
+     {
+      "geometry": "g0",
+      "role": "end"
+     }
+    ],
+    "unit": "mm",
+    "value": 80.0
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c10",
+    "kind": "distance_y",
+    "name": "Height",
+    "native_type": "DistanceY",
+    "refs": [
+     {
+      "geometry": "g1",
+      "role": "start"
+     },
+     {
+      "geometry": "g1",
+      "role": "end"
+     }
+    ],
+    "unit": "mm",
+    "value": 50.0
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c11",
+    "kind": "distance_y",
+    "name": "HoleY",
+    "native_type": "DistanceY",
+    "refs": [
+     {
+      "geometry": "g0",
+      "role": "start"
+     },
+     {
+      "geometry": "g4",
+      "role": "center"
+     }
+    ],
+    "unit": "mm",
+    "value": 25.0
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c12",
+    "kind": "radius",
+    "name": "HoleR",
+    "native_type": "Radius",
+    "refs": [
+     {
+      "geometry": "g4",
+      "role": "edge"
+     }
+    ],
+    "unit": "mm",
+    "value": 5.0
+   }
+  ],
+  "geometry": [
+   {
+    "construction": false,
+    "key": "g0",
+    "kind": "line",
+    "params": {
+     "end": [
+      80.0,
+      0.0
+     ],
+     "start": [
+      0.0,
+      0.0
+     ]
+    },
+    "tag": "bddbd97f-9eb9-4ef3-a93c-e5fb3126d8b5"
+   },
+   {
+    "construction": false,
+    "key": "g1",
+    "kind": "line",
+    "params": {
+     "end": [
+      80.0,
+      50.0
+     ],
+     "start": [
+      80.0,
+      0.0
+     ]
+    },
+    "tag": "430e6b36-b57d-4eaf-b40f-1edc5a7927f0"
+   },
+   {
+    "construction": false,
+    "key": "g2",
+    "kind": "line",
+    "params": {
+     "end": [
+      0.0,
+      50.0
+     ],
+     "start": [
+      80.0,
+      50.0
+     ]
+    },
+    "tag": "96d13af6-f90d-44e7-890c-a30bdc3c2c47"
+   },
+   {
+    "construction": false,
+    "key": "g3",
+    "kind": "line",
+    "params": {
+     "end": [
+      0.0,
+      0.0
+     ],
+     "start": [
+      0.0,
+      50.0
+     ]
+    },
+    "tag": "5a792f47-a9a1-4655-b5a2-4acb733b84dd"
+   },
+   {
+    "construction": false,
+    "key": "g4",
+    "kind": "circle",
+    "params": {
+     "center": [
+      40.0,
+      25.0
+     ],
+     "radius": 5.0
+    },
+    "tag": "603239b8-abe0-4acc-ba67-5cbf5a864a9e"
+   }
+  ],
+  "host_version": "1.1.3",
+  "label": "Sketch",
+  "missing": [],
+  "phase": "committed",
+  "placement": [
+   1.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   1.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   1.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   1.0
+  ],
+  "platform": "freecad",
+  "revision": 1,
+  "schema": "apex.sketch/1",
+  "scope": {
+   "document": "ApexCapture5",
+   "epoch": "detached",
+   "sketch": "Sketch"
+  },
+  "solver": {
+   "conflicting": [],
+   "dof": 1,
+   "fully_constrained": false,
+   "malformed": [],
+   "redundant": []
+  },
+  "units": "mm"
+ },
+ "symmetric": {
+  "action_seq": 1,
+  "capabilities": [
+   "geometry",
+   "constraints",
+   "expressions",
+   "dof",
+   "solver_flags",
+   "tags"
+  ],
+  "captured_ns": 0,
+  "cause": "check",
+  "complete": true,
+  "constraints": [
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c0",
+    "kind": "coincident",
+    "name": "",
+    "native_type": "Coincident",
+    "refs": [
+     {
+      "geometry": "g0",
+      "role": "end"
+     },
+     {
+      "geometry": "g1",
+      "role": "start"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c1",
+    "kind": "coincident",
+    "name": "",
+    "native_type": "Coincident",
+    "refs": [
+     {
+      "geometry": "g1",
+      "role": "end"
+     },
+     {
+      "geometry": "g2",
+      "role": "start"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c2",
+    "kind": "coincident",
+    "name": "",
+    "native_type": "Coincident",
+    "refs": [
+     {
+      "geometry": "g2",
+      "role": "end"
+     },
+     {
+      "geometry": "g3",
+      "role": "start"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c3",
+    "kind": "coincident",
+    "name": "",
+    "native_type": "Coincident",
+    "refs": [
+     {
+      "geometry": "g3",
+      "role": "end"
+     },
+     {
+      "geometry": "g0",
+      "role": "start"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c4",
+    "kind": "horizontal",
+    "name": "",
+    "native_type": "Horizontal",
+    "refs": [
+     {
+      "geometry": "g0",
+      "role": "edge"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c5",
+    "kind": "horizontal",
+    "name": "",
+    "native_type": "Horizontal",
+    "refs": [
+     {
+      "geometry": "g2",
+      "role": "edge"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c6",
+    "kind": "vertical",
+    "name": "",
+    "native_type": "Vertical",
+    "refs": [
+     {
+      "geometry": "g1",
+      "role": "edge"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c7",
+    "kind": "vertical",
+    "name": "",
+    "native_type": "Vertical",
+    "refs": [
+     {
+      "geometry": "g3",
+      "role": "edge"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c8",
+    "kind": "coincident",
+    "name": "",
+    "native_type": "Coincident",
+    "refs": [
+     {
+      "geometry": "g0",
+      "role": "start"
+     },
+     {
+      "geometry": "origin",
+      "role": "point"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c9",
+    "kind": "distance_x",
+    "name": "Width",
+    "native_type": "DistanceX",
+    "refs": [
+     {
+      "geometry": "g0",
+      "role": "start"
+     },
+     {
+      "geometry": "g0",
+      "role": "end"
+     }
+    ],
+    "unit": "mm",
+    "value": 80.0
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c10",
+    "kind": "distance_y",
+    "name": "Height",
+    "native_type": "DistanceY",
+    "refs": [
+     {
+      "geometry": "g1",
+      "role": "start"
+     },
+     {
+      "geometry": "g1",
+      "role": "end"
+     }
+    ],
+    "unit": "mm",
+    "value": 50.0
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c11",
+    "kind": "symmetric",
+    "name": "",
+    "native_type": "Symmetric",
+    "refs": [
+     {
+      "geometry": "g0",
+      "role": "start"
+     },
+     {
+      "geometry": "g1",
+      "role": "end"
+     },
+     {
+      "geometry": "g4",
+      "role": "center"
+     }
+    ],
+    "unit": null,
+    "value": null
+   },
+   {
+    "active": true,
+    "driving": true,
+    "expression": null,
+    "key": "c12",
+    "kind": "radius",
+    "name": "HoleR",
+    "native_type": "Radius",
+    "refs": [
+     {
+      "geometry": "g4",
+      "role": "edge"
+     }
+    ],
+    "unit": "mm",
+    "value": 5.0
+   }
+  ],
+  "geometry": [
+   {
+    "construction": false,
+    "key": "g0",
+    "kind": "line",
+    "params": {
+     "end": [
+      80.0,
+      0.0
+     ],
+     "start": [
+      0.0,
+      0.0
+     ]
+    },
+    "tag": "ba9e1aee-f0f0-48de-ae20-579d72630e5e"
+   },
+   {
+    "construction": false,
+    "key": "g1",
+    "kind": "line",
+    "params": {
+     "end": [
+      80.0,
+      50.0
+     ],
+     "start": [
+      80.0,
+      0.0
+     ]
+    },
+    "tag": "c1c73a91-c13f-417b-bf8a-dfbe709f6ab5"
+   },
+   {
+    "construction": false,
+    "key": "g2",
+    "kind": "line",
+    "params": {
+     "end": [
+      0.0,
+      50.0
+     ],
+     "start": [
+      80.0,
+      50.0
+     ]
+    },
+    "tag": "5cf33b00-04d6-4038-b26a-0f65d967a706"
+   },
+   {
+    "construction": false,
+    "key": "g3",
+    "kind": "line",
+    "params": {
+     "end": [
+      0.0,
+      0.0
+     ],
+     "start": [
+      0.0,
+      50.0
+     ]
+    },
+    "tag": "9b641980-da07-4b13-92ee-91657b305b77"
+   },
+   {
+    "construction": false,
+    "key": "g4",
+    "kind": "circle",
+    "params": {
+     "center": [
+      40.0,
+      25.0
+     ],
+     "radius": 5.0
+    },
+    "tag": "2b6ccb63-e0bf-4870-abf4-39bc6d6544c0"
+   }
+  ],
+  "host_version": "1.1.3",
+  "label": "Sketch",
+  "missing": [],
+  "phase": "committed",
+  "placement": [
+   1.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   1.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   1.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   1.0
+  ],
+  "platform": "freecad",
+  "revision": 1,
+  "schema": "apex.sketch/1",
+  "scope": {
+   "document": "ApexCapture4",
+   "epoch": "detached",
+   "sketch": "Sketch"
+  },
+  "solver": {
+   "conflicting": [],
+   "dof": 0,
+   "fully_constrained": true,
+   "malformed": [],
+   "redundant": []
+  },
+  "units": "mm"
+ }
+}

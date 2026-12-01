@@ -1,5 +1,6 @@
 SKETCH = "Sketcher::SketchObject"
 SKETCH_PROPS = ("Constraints", "Geometry")
+WATCHED_PROPS = ("Constraints", "Geometry", "ExpressionEngine", "Placement")
 
 
 def plain(v, depth=0):
@@ -39,23 +40,47 @@ def context():
 
 
 class DocObserver:
-    """emit(kind, entity_id, entity_type, props=None)"""
+    """emit(kind, entity_id, entity_type, props=None)
 
-    def __init__(self, emit, on_activate=None):
+    Optional diagnostic hooks: watcher.mark(sketch, cause), watcher.mark_document(doc, cause),
+    watcher.closed(document_name, sketch_name_or_None), watcher.activated(doc).
+    """
+
+    def __init__(self, emit, on_activate=None, watcher=None):
         self.emit = emit
         self.on_activate = on_activate
+        self.watcher = watcher
         self._last = {}
+
+    def _watch(self, method, *args):
+        if self.watcher is not None:
+            try:
+                getattr(self.watcher, method)(*args)
+            except Exception:
+                pass
 
     def slotCreatedDocument(self, doc):
         self.emit("slotCreatedDocument", doc.Name, "document")
 
     def slotDeletedDocument(self, doc):
         self.emit("slotDeletedDocument", doc.Name, "document")
+        self._watch("closed", doc.Name, None)
 
     def slotActivatedDocument(self, doc):
         self.emit("slotActivatedDocument", doc.Name, "document")
+        self._watch("activated", doc)
         if self.on_activate:
             self.on_activate()
+
+    def slotUndoDocument(self, doc):
+        self._watch("mark_document", doc, "undo")
+
+    def slotRedoDocument(self, doc):
+        self._watch("mark_document", doc, "redo")
+
+    def slotRecomputedObject(self, obj):
+        if obj.TypeId == SKETCH:
+            self._watch("mark", obj, "commit")
 
     def slotCreatedObject(self, obj):
         self.emit("slotCreatedObject", obj.Name, obj.TypeId)
@@ -64,6 +89,9 @@ class DocObserver:
         for key in [k for k in self._last if k[0] == obj.Name]:
             del self._last[key]
         self.emit("slotDeletedObject", obj.Name, obj.TypeId)
+        doc = getattr(obj, "Document", None)
+        if obj.TypeId == SKETCH and self.watcher is not None and doc is not None:
+            self._watch("closed", doc.Name, obj.Name)
 
     def slotChangedObject(self, obj, prop):
         try:
@@ -80,6 +108,25 @@ class DocObserver:
             except Exception:
                 pass
         self.emit("slotChangedObject", obj.Name, obj.TypeId, props)
+        if obj.TypeId == SKETCH and prop in WATCHED_PROPS:
+            self._watch("mark", obj, "commit")
+
+
+class GuiDocObserver:
+    """Sketch edit mode entry and exit (FreeCADGui document observer)."""
+
+    def __init__(self, watcher):
+        self.watcher = watcher
+
+    def slotInEdit(self, view_provider):
+        obj = getattr(view_provider, "Object", None)
+        if obj is not None and obj.TypeId == SKETCH:
+            self.watcher.edit_changed(obj, True)
+
+    def slotResetEdit(self, view_provider):
+        obj = getattr(view_provider, "Object", None)
+        if obj is not None and obj.TypeId == SKETCH:
+            self.watcher.edit_changed(obj, False)
 
 
 class SelObserver:
