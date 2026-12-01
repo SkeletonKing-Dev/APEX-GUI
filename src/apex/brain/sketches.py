@@ -28,7 +28,7 @@ def rect_with_hole(width: float = 80.0, height: float = 50.0, hole_x: float = 40
                    hole_value: Optional[float] = None, scope: Scope = DEFAULT_SCOPE,
                    revision: int = 1, phase: str = "committed", cause: str = "commit",
                    platform: str = "sim", label: str = "Sketch", with_solver: bool = True,
-                   drop_constraints: List[str] = ()) -> SketchSnapshot:
+                   drop_constraints: List[str] = (), with_hole: bool = True) -> SketchSnapshot:
     """A rectangle anchored at the origin with one hole, constrained according to hole_mode.
 
     hole_value overrides the datum of the hole's x dimension (defaults to the value that matches
@@ -83,6 +83,9 @@ def rect_with_hole(width: float = 80.0, height: float = 50.0, hole_x: float = 40
         add("distance_y", "DistanceY", [("g0", "start"), ("g4", "center")], hole_y, name="HoleY")
     add("radius", "Radius", [("g4", "edge")], radius, name="HoleR")
     cons = [c for c in cons if c.key not in set(drop_constraints)]
+    if not with_hole:
+        geometry = geometry[:4]
+        cons = [c for c in cons if all(r.geometry != "g4" for r in c.refs)]
 
     snap = SketchSnapshot(platform=platform, host_version="apex-sim", scope=scope, revision=revision,
                           action_seq=revision, captured_ns=time.monotonic_ns(), phase=phase,
