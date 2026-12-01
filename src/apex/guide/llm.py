@@ -7,7 +7,7 @@ from typing import List, Optional, Protocol
 
 DEFAULT_BASE_URL = "https://api.groq.com/openai/v1"
 DEFAULT_MODEL = "openai/gpt-oss-20b"
-USER_AGENT = "cangi/0.2"
+USER_AGENT = "apex-gui/0.3"
 
 
 class LLMError(Exception):

@@ -1,7 +1,7 @@
 import threading
 from typing import Dict
 
-from ..schema import Event
+from cangi.schema import Event
 
 MAX_LISTED = 30
 

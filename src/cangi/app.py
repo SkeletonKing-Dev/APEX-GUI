@@ -4,7 +4,6 @@ from typing import Callable, List, Optional
 
 from .bus import EventBus
 from .files import FileSink, FileTailIngest
-from .guide import ChatClient, GuideService
 from .hub import Hub
 from .presenter import OverlayPresenter
 from .schema import Event
@@ -13,16 +12,22 @@ from .walkthrough import Diagnosis, WalkthroughController
 log = logging.getLogger("cangi.app")
 
 Diagnoser = Callable[[Event], Optional[Diagnosis]]
+MessageHandler = Callable[[dict], bool]
+"""Receives a plugin control message ({"op": ...}). Returns True when it handled the message."""
+EventListener = Callable[[Event], None]
 
 
 class Pipeline:
-    """Plugins -> bus -> diagnoser -> walkthrough controller -> overlay frames -> plugins."""
+    """Plugins -> bus -> listeners and diagnoser -> walkthrough controller -> overlay frames -> plugins.
+
+    The pipeline only moves telemetry and overlay frames. Features built on top of it (the APEX
+    brain, the LLM guide) attach through add_message_handler and add_event_listener.
+    """
 
     def __init__(self, host: str = "127.0.0.1", port: int = 8765,
                  qcad_in: Optional[str] = None, qcad_out: Optional[str] = None,
                  diagnoser: Optional[Diagnoser] = None,
-                 chat: Optional[ChatClient] = None,
-                 on_event: Optional[Callable[[Event], None]] = None,
+                 on_event: Optional[EventListener] = None,
                  tick_s: float = 0.1):
         self.bus = EventBus()
         self.controller = WalkthroughController()
@@ -31,28 +36,36 @@ class Pipeline:
         if qcad_out:
             sinks.append(FileSink(qcad_out))
         self.presenter = OverlayPresenter(self.controller, sinks)
-        self.guide = GuideService(chat, self.controller, self.presenter) if chat else None
         self._tails: List[FileTailIngest] = []
         if qcad_in:
             self._tails.append(FileTailIngest(self.bus, "qcad", qcad_in))
         self._diagnoser = diagnoser
-        self._on_event = on_event
+        self._handlers: List[MessageHandler] = []
+        self._listeners: List[EventListener] = [on_event] if on_event else []
         self._tick_s = tick_s
         self._stop = threading.Event()
         self._ticker = None
         self.bus.subscribe(self._handle)
 
+    def add_message_handler(self, handler: MessageHandler) -> None:
+        self._handlers.append(handler)
+
+    def add_event_listener(self, listener: EventListener) -> None:
+        self._listeners.append(listener)
+
     def _on_message(self, message: dict) -> None:
-        if self.guide:
-            self.guide.handle_message(message)
-        elif message.get("op") == "guide" and message.get("action") == "ask":
-            self.presenter.refresh({"state": "error", "text": "Guide is off. Start cangi run with --guide."})
+        for handler in list(self._handlers):
+            try:
+                if handler(message):
+                    return
+            except Exception:
+                log.exception("message handler failed")
+                return
+        log.debug("unhandled message op=%r", message.get("op"))
 
     def _handle(self, event: Event) -> None:
-        if self._on_event:
-            self._on_event(event)
-        if self.guide:
-            self.guide.on_event(event)
+        for listener in list(self._listeners):
+            listener(event)
         changed = self.controller.on_event(event)
         if self._diagnoser:
             diagnosis = self._diagnoser(event)

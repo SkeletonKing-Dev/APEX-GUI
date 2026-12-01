@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-from cangi.guide.llm import LLMError
-from cangi.guide.service import GuideService
+from apex.guide.llm import LLMError
+from apex.guide.service import GuideService
 from cangi.presenter import OverlayPresenter
 from cangi.schema import Event
 from cangi.walkthrough import WalkthroughController

@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass
 from typing import Any, Collection, Optional, Tuple
 
-from ..schema import EVENT_TYPES
+from cangi.schema import EVENT_TYPES
 
 MAX_STEPS = 12
 MAX_TEXT = 400
