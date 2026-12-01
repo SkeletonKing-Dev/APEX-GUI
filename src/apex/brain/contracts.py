@@ -264,7 +264,7 @@ class SketchSnapshot:
 
 
 ACTION_CATEGORIES = (
-    "geometry_added", "geometry_removed", "constraint_added", "constraint_removed",
+    "geometry_added", "geometry_removed", "geometry_changed", "constraint_added", "constraint_removed",
     "constraint_changed", "edit_entered", "edit_exited", "undo", "redo", "check_requested",
     "resync", "gap",
 )
