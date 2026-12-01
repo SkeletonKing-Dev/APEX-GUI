@@ -1,7 +1,7 @@
 import pytest
 
-from cangi.guide.llm import LLMConfig, LLMError, OpenAICompatClient
-from tests.integration.fake_llm import FakeLLM, completion
+from apex.guide.llm import LLMConfig, LLMError, OpenAICompatClient
+from tests.apex.guide.fake_llm import FakeLLM, completion
 
 pytestmark = pytest.mark.integration
 
@@ -18,7 +18,7 @@ def test_request_shape_and_reply():
     req = fake.requests[0]
     assert req["path"] == "/v1/chat/completions"
     assert req["headers"]["Authorization"] == "Bearer k"
-    assert req["headers"]["User-Agent"].startswith("cangi")
+    assert req["headers"]["User-Agent"].startswith("apex-gui")
     assert req["body"]["model"] == "m" and req["body"]["messages"] == MESSAGES
     assert req["body"]["reasoning_effort"] == "low"
 

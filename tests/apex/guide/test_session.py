@@ -1,5 +1,5 @@
-from cangi.guide.plan import Expect, GuidePlan, GuideStep, Region
-from cangi.guide.session import GuideSession
+from apex.guide.plan import Expect, GuidePlan, GuideStep, Region
+from apex.guide.session import GuideSession
 from cangi.schema import Event
 
 

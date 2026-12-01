@@ -1,7 +1,7 @@
 from typing import List
 
-from ..schema import Event
-from ..walkthrough import Step
+from cangi.schema import Event
+from cangi.walkthrough import Step
 from .plan import GuidePlan, GuideStep
 
 FOREVER = float("inf")

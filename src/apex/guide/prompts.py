@@ -1,6 +1,6 @@
 from typing import Dict
 
-from ..schema import EVENT_TYPES
+from cangi.schema import EVENT_TYPES
 from .catalog import APP_NAMES
 
 SCHEMA = """{
