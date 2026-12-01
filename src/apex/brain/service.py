@@ -87,7 +87,7 @@ class DiagnosticService:
         self._intent_version = 0
         self._shown: Optional[Finding] = None
         self._shown_at_ns = 0
-        self._message: Optional[dict] = None
+        self.last_steps: List[dict] = []
         self.traces: Deque[dict] = deque(maxlen=self.config.max_traces)
         self.render_acks: Deque[dict] = deque(maxlen=200)
         self._stop = threading.Event()
@@ -359,6 +359,7 @@ class DiagnosticService:
                                       "action": message.action}})
         self._shown = finding
         self._shown_at_ns = time.monotonic_ns()
+        self.last_steps = steps
         self.publish(steps)
         self._emit({"type": "hud", "steps": steps, "finding_id": finding.id if finding else None,
                     "t_ns": self._shown_at_ns})
@@ -407,4 +408,5 @@ class DiagnosticService:
                 "inferrer": getattr(self.inferrer, "version", None) if self.inferrer else None,
                 "use_inferred": self.config.use_inferred,
                 "allow_inferred_warnings": self.config.policy.allow_inferred_warnings,
-                "shown_finding": self._shown.id if self._shown else None}
+                "shown_finding": self._shown.id if self._shown else None,
+                "hud_steps": list(self.last_steps)}
