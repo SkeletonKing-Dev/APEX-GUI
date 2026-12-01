@@ -1,0 +1,11 @@
+{
+  "exercise": "plate_offset_hole",
+  "title": "Bracket with a hole 40 mm from the left edge",
+  "relation": "fixed_offset_from_left",
+  "distance_mm": 40,
+  "target": "all_holes",
+  "trial_width_mm": 100,
+  "tolerance_mm": 0.01,
+  "width_constraint": "Width",
+  "source": "exercise"
+}

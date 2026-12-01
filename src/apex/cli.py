@@ -38,6 +38,92 @@ def _run(args) -> None:
     app.stop()
 
 
+INTENTS = {"centered": "centered_between_sides", "centred": "centered_between_sides",
+           "fixed-left": "fixed_offset_from_left", "fixed-right": "fixed_offset_from_right",
+           "free": "free_position", "unknown": "unknown"}
+
+
+def parse_intent(text: str):
+    """centered | fixed-left:40 | fixed-right:30 | free | unknown"""
+    from .brain.intent.declared import TaskDeclaration
+    name, _, dist = text.partition(":")
+    if name not in INTENTS:
+        raise argparse.ArgumentTypeError("intent must be one of %s" % ", ".join(INTENTS))
+    return TaskDeclaration(INTENTS[name], distance_mm=float(dist) if dist else None, source="learner")
+
+
+def _check(args) -> int:
+    import json
+    from .brain import exercises
+    from .brain.check import check_snapshot, format_report
+    from .brain.contracts import ContractError, SketchSnapshot
+    from .brain.fixtures import BY_ID
+    decl = None
+    if args.fixture:
+        fx = BY_ID.get(args.fixture)
+        if fx is None:
+            sys.exit("unknown fixture %r (choose from %s)" % (args.fixture, ", ".join(BY_ID)))
+        snap, decl = fx.snapshot(), fx.declaration()
+    else:
+        try:
+            raw = json.loads(open(args.snapshot).read())
+            snap = SketchSnapshot.from_dict(raw.get("snapshot", raw) if isinstance(raw, dict) else raw)
+        except (OSError, ValueError, ContractError) as exc:
+            print("invalid snapshot: %s" % exc, file=sys.stderr)
+            return 2
+    if args.exercise:
+        decl = exercises.load(args.exercise)
+    if args.intent:
+        decl = args.intent
+    if decl is not None and args.trial_width:
+        decl.trial_width_mm = args.trial_width
+    report = check_snapshot(snap, decl, args.backend, args.level, on_request=args.on_request)
+    print(json.dumps(report, indent=1) if args.json else format_report(report))
+    return 0
+
+
+def _fixtures(args) -> int:
+    from .brain.check import run_fixtures
+    rows = run_fixtures(args.backend)
+    width = max(len(r["fixture"]["id"]) for r in rows)
+    for r in rows:
+        fx = r["fixture"]
+        print("%s  %-*s  outcome=%-18s auto=%-7s on_request=%-15s" % (
+            "PASS" if r["pass"] else "FAIL", width, fx["id"], r["outcome"], r["auto"]["action"],
+            r["on_request"]["action"]))
+    failed = sum(not r["pass"] for r in rows)
+    print("%d/%d fixtures pass (%s backend)" % (len(rows) - failed, len(rows), args.backend))
+    return 1 if failed else 0
+
+
+def _verify(args) -> int:
+    """Cross-check the analytic probe against FreeCAD on every demo fixture (plan step 3)."""
+    from .brain.check import fixture_row
+    from .brain.fixtures import DEMO_FIXTURES
+    from .hosts.freecad.runner import find_freecadcmd
+    if not find_freecadcmd():
+        print("FreeCAD not found; set APEX_FREECAD to freecadcmd or a FreeCAD AppImage", file=sys.stderr)
+        return 2
+    bad = 0
+    for fx in DEMO_FIXTURES:
+        a, f = fixture_row(fx, "analytic"), fixture_row(fx, "freecad")
+        ea, ef = a["diagnosis"]["evaluations"], f["diagnosis"]["evaluations"]
+        ra = ea[0]["result"] if ea and ea[0]["result"] else None
+        rf = ef[0]["result"] if ef and ef[0]["result"] else None
+        same = (ra is None) == (rf is None)
+        detail = "no probe"
+        if ra and rf:
+            same = ra["outcome"] == rf["outcome"] and (
+                not ra["after"] or abs(ra["after"]["x_center"] - rf["after"]["x_center"]) <= 1e-6)
+            detail = "analytic %s x=%s (%.1f ms) | FreeCAD %s %s x=%s (%.0f ms)" % (
+                ra["outcome"], ra["after"].get("x_center"), ra["elapsed_s"] * 1000,
+                rf["backend_version"], rf["outcome"], rf["after"].get("x_center"), rf["elapsed_s"] * 1000)
+        bad += not same
+        print("%s  %-20s %s" % ("AGREE" if same else "DIFFER", fx.id, detail))
+    print("%d/%d fixtures agree" % (len(DEMO_FIXTURES) - bad, len(DEMO_FIXTURES)))
+    return 1 if bad else 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="apex", description="APEX GUI: on-device CAD tutor")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -53,6 +139,26 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--echo", action="store_true", help="print normalized events")
     r.add_argument("--log-level", default="INFO")
     r.set_defaults(func=_run)
+
+    c = sub.add_parser("check", help="check one recorded snapshot (or a demo fixture) without CAD")
+    src = c.add_mutually_exclusive_group(required=True)
+    src.add_argument("snapshot", nargs="?", help="snapshot JSON (apex.sketch/1, or a plugin snapshot message)")
+    src.add_argument("--fixture", help="a built-in demo fixture id")
+    c.add_argument("--intent", type=parse_intent, help="centered | fixed-left:40 | fixed-right:30 | free | unknown")
+    c.add_argument("--exercise", help="exercise name or JSON file (see src/apex/brain/exercises)")
+    c.add_argument("--trial-width", type=float, help="width to test, mm")
+    c.add_argument("--backend", choices=["analytic", "freecad"], default="analytic")
+    c.add_argument("--level", choices=["instructional", "socratic", "confirmatory"], default="instructional")
+    c.add_argument("--on-request", action="store_true", help="evaluate as a user-requested check")
+    c.add_argument("--json", action="store_true", help="print the full structured result")
+    c.set_defaults(func=_check)
+
+    f = sub.add_parser("fixtures", help="run the first-demo fixtures and report pass/fail")
+    f.add_argument("--backend", choices=["analytic", "freecad"], default="analytic")
+    f.set_defaults(func=_fixtures)
+
+    v = sub.add_parser("verify", help="cross-check analytic probe results against FreeCAD")
+    v.set_defaults(func=_verify)
     return p
 
 
@@ -60,4 +166,6 @@ def main(argv=None) -> None:
     args = build_parser().parse_args(argv)
     logging.basicConfig(level=getattr(args, "log_level", "INFO"),
                         format="%(levelname)s %(name)s: %(message)s")
-    args.func(args)
+    code = args.func(args)
+    if code:
+        sys.exit(code)

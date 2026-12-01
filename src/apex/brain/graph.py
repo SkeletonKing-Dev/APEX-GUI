@@ -231,7 +231,12 @@ class ConstraintGraph:
             if not touching:
                 continue
             others = [r for r in c.refs if r.geometry != target]
-            ref_kind = self.classify_reference(others[0], rect) if others else "origin"
+            if not others:
+                ref_kind = "origin" if c.kind in ("distance_x", "distance_y") else "self"
+            elif c.kind == "distance_y":
+                ref_kind = self._classify_vertical(others[0], rect)
+            else:
+                ref_kind = self.classify_reference(others[0], rect)
             if c.kind == "distance_x":
                 axis = "x"
             elif c.kind == "distance_y":
@@ -249,6 +254,17 @@ class ConstraintGraph:
             out.append(Driver(c.key, c.kind, axis, ref_kind, c.value, c.expression,
                               c.key in width_dependents, {"name": c.name}))
         return out
+
+    def _classify_vertical(self, ref: Ref, rect: Optional[Rectangle]) -> str:
+        if ref.geometry in (ORIGIN, AXIS_H, AXIS_V):
+            return "origin"
+        p = self.ref_point(ref)
+        if rect is not None and p is not None:
+            if abs(p[1] - rect.y_bottom) <= self.tol:
+                return "bottom_edge"
+            if abs(p[1] - rect.y_top) <= self.tol:
+                return "top_edge"
+        return "other"
 
     def _symmetric_spans_width(self, c: Constraint, rect: Optional[Rectangle]) -> bool:
         if rect is None or len(c.refs) != 3:
