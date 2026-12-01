@@ -2,10 +2,10 @@ import logging
 import threading
 from typing import Callable, Dict, Optional
 
-from ..presenter import OverlayPresenter
-from ..protocol import IDLE
-from ..schema import Event
-from ..walkthrough import WalkthroughController
+from cangi.presenter import OverlayPresenter
+from cangi.protocol import IDLE
+from cangi.schema import Event
+from cangi.walkthrough import WalkthroughController
 from . import prompts
 from .catalog import CATALOGS
 from .context import ContextTracker

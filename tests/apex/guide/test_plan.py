@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from cangi.guide.plan import MAX_STEPS, PlanError, extract_json, parse_plan
+from apex.guide.plan import MAX_STEPS, PlanError, extract_json, parse_plan
 
 TOOLS = {"Sketcher_CreateLine", "PartDesign_Pad"}
 

@@ -1,4 +1,19 @@
-# cangi
+# APEX GUI
+
+An on-device CAD tutor. APEX GUI watches a learner build a FreeCAD sketch, works out which design
+relationship they want to keep, tests a relevant change on a detached copy, and explains the
+consequence inside the CAD application when the evidence supports it.
+
+| Package | Role |
+|---|---|
+| `cangi` | Telemetry module: CAD plugins, shared event schema, event bus, TCP hub, overlay frames. Transport only. |
+| `apex.brain` | Neuro-symbolic diagnostic core. |
+| `apex.dashboard` | Local presentation UI. Uses only the brain's public API. |
+| `apex.guide` | Temporary LLM walkthrough from the mid-evaluation. Off by default. |
+
+The sections below describe the cangi telemetry module.
+
+## cangi
 
 Telemetry from CAD applications into one shared event schema, and walkthrough overlays drawn back
 inside the CAD application.
@@ -58,8 +73,9 @@ Set `CANGI_AUTOSTART=0` to start it manually from the Python console:
 
 The plugin uses only the standard library and FreeCAD's own Qt and pivy. It does not need the cangi package installed in FreeCAD.
 
-## Guide (LLM)
+## Guide (LLM, temporary)
 
+Lives in `src/apex/guide/`, off by default, online (do not use it in the offline diagnostic demo).
 Temporary stand-in for the analysis engine. The user asks in plain language, the model returns a
 step-by-step plan, and cangi walks the user through it inside FreeCAD.
 
@@ -73,7 +89,7 @@ step-by-step plan, and cangi walks the user through it inside FreeCAD.
 
 3. Start the server with the guide enabled:
 
-       uv run --env-file .env cangi run --guide
+       uv run --env-file .env apex run --guide
 
 4. In FreeCAD open the "Cangi" dock on the right, type a request such as `help me model a cube`
    and press Enter.
@@ -87,7 +103,7 @@ Each step shows:
 - Back, Next and Stop buttons. A step also advances by itself when the model's expected event
   happens (for example a sketch is created). Wrong or missing expectations never block Next.
 
-Plans are validated before use. Tool ids outside `src/cangi/guide/catalog.py` and malformed regions
+Plans are validated before use. Tool ids outside `src/apex/guide/catalog.py` and malformed regions
 are dropped, and a reply that is not valid JSON is retried once. Errors such as a bad key or a rate
 limit are shown in the dock.
 
@@ -131,9 +147,11 @@ Step kinds a diagnosis can produce:
       files.py                   JSONL tail and atomic frame file (QCAD)
       walkthrough.py             steps, expiry, diagnosis rules
       presenter.py, protocol.py  steps to overlay frames
-      app.py, demo.py, cli.py    pipeline wiring, demo diagnoser, `cangi` command
+      app.py, demo.py, cli.py    pipeline wiring (message/event hooks), demo diagnoser, `cangi` command
       bench.py                   `cangi bench`
-      guide/                     temporary LLM guide, delete when the engine replaces it
+    src/apex/
+      app.py, cli.py             composition root and the `apex` command
+      guide/                     temporary LLM guide, off by default
         llm.py                   OpenAI-compatible client, config from environment
         prompts.py, catalog.py   system prompt, toolbar command ids the model may use
         plan.py                  parse and validate the model reply
@@ -145,14 +163,15 @@ Step kinds a diagnosis can produce:
       autocad/                   C# project
       qcad/telemetry.js
     tests/
-      unit/                      no sockets or threads beyond the bus
-      integration/               hub, pipeline, plugin client, LLM client against a local fake endpoint
-      fixtures/                  sample plugin output per platform
+      cangi/unit/                no sockets or threads beyond the bus
+      cangi/integration/         hub, pipeline, plugin client
+      cangi/fixtures/            sample plugin output per platform
+      apex/guide/                guide unit tests and LLM client against a local fake endpoint
 
 ## Tests
 
     uv run pytest                      all
-    uv run pytest tests/unit           fast
+    uv run pytest tests/cangi/unit     fast
     uv run pytest -m integration       sockets and files
 
 The tests never call a real model. The FreeCAD HUD (Coin3D, Qt) and the AutoCAD and QCAD plugins
