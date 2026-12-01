@@ -2,9 +2,9 @@ import json
 
 import pytest
 
-from cangi.app import Pipeline
-from cangi.guide import LLMConfig, OpenAICompatClient
-from tests.integration.fake_llm import FakeLLM, completion
+from apex.app import ApexApp
+from apex.guide import LLMConfig, OpenAICompatClient
+from tests.apex.guide.fake_llm import FakeLLM, completion
 
 pytestmark = pytest.mark.integration
 
@@ -36,10 +36,10 @@ def has(frame, step_id):
 def test_ask_over_the_wire_with_http_llm(connect):
     with FakeLLM([completion(PLAN)]) as fake:
         chat = OpenAICompatClient(LLMConfig("k", fake.base_url, "m", timeout_s=3))
-        p = Pipeline(port=0, chat=chat)
+        p = ApexApp(port=0, chat=chat)
         p.start()
         try:
-            c = connect(p.hub.address)
+            c = connect(p.hub_address)
             ask(c)
             seen = frames_until(c, lambda f: has(f, "guide:panel"))
             assert seen[0]["status"]["state"] == "thinking"
@@ -55,10 +55,10 @@ def test_buttons_and_event_driven_advance(connect):
         def complete(self, messages):
             return PLAN
 
-    p = Pipeline(port=0, chat=Chat())
+    p = ApexApp(port=0, chat=Chat())
     p.start()
     try:
-        c = connect(p.hub.address)
+        c = connect(p.hub_address)
         ask(c)
         frames_until(c, lambda f: has(f, "guide:panel") and not has(f, "guide:region"))
         c.send({"platform": "freecad", "ts": 1, "kind": "slotCreatedObject", "id": "Body",
@@ -76,10 +76,10 @@ def test_buttons_and_event_driven_advance(connect):
 def test_llm_failure_reaches_the_plugin(connect):
     with FakeLLM([(429, {})]) as fake:
         chat = OpenAICompatClient(LLMConfig("k", fake.base_url, "m", timeout_s=3))
-        p = Pipeline(port=0, chat=chat)
+        p = ApexApp(port=0, chat=chat)
         p.start()
         try:
-            c = connect(p.hub.address)
+            c = connect(p.hub_address)
             ask(c)
             last = frames_until(c, lambda f: f["status"]["state"] == "error")[-1]
             assert "rate limited" in last["status"]["text"]
@@ -88,10 +88,10 @@ def test_llm_failure_reaches_the_plugin(connect):
 
 
 def test_guide_disabled_reports_how_to_enable(connect):
-    p = Pipeline(port=0)
+    p = ApexApp(port=0)
     p.start()
     try:
-        c = connect(p.hub.address)
+        c = connect(p.hub_address)
         ask(c)
         frame = c.recv()
         assert frame["status"]["state"] == "error" and "--guide" in frame["status"]["text"]
