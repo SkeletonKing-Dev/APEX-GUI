@@ -11,31 +11,49 @@ def start(host=None, port=None):
     import FreeCADGui as Gui
     from .client import Client
     from .hud import Hud
-    from .observers import DocObserver, SelObserver, context
+    from .observers import DocObserver, GuiDocObserver, SelObserver, context
     from .qt import QtCore
+    from .snapshot import SnapshotTracker
+    from .watcher import SketchWatcher
 
     class Bridge(QtCore.QObject):
         frame = QtCore.Signal(object)
+        connected = QtCore.Signal()
 
     host = host or os.environ.get("CANGI_HOST", "127.0.0.1")
     port = int(port or os.environ.get("CANGI_PORT", "8765"))
 
     bridge = Bridge()
-    client = Client("freecad", host, port, on_frame=bridge.frame.emit)
+    client = Client("freecad", host, port, on_frame=bridge.frame.emit, on_connect=bridge.connected.emit)
+    tracker = SnapshotTracker(client.send, ".".join(FreeCAD.Version()[:3]))
+    watcher = SketchWatcher(
+        tracker,
+        schedule=lambda ms, fn: QtCore.QTimer.singleShot(ms, fn),
+        resolve=_resolve, pending_transaction=_pending_transaction,
+        sketches_of=_sketches_of, in_edit=_in_edit)
     hud = Hud(Gui.getMainWindow(),
-              on_action=lambda action, text: client.send({"op": "guide", "action": action, "text": text}))
+              on_action=lambda action, text: client.send({"op": "guide", "action": action, "text": text}),
+              on_diagnostic=lambda message: _diagnostic(client, watcher, message),
+              scope=lambda: _active_scope(tracker))
     bridge.frame.connect(hud.apply)
+    bridge.connected.connect(watcher.reconnected)
 
     def emit(kind, entity_id, entity_type, props=None):
         client.send({"ts": time.time_ns(), "kind": kind, "id": entity_id,
                      "type": entity_type, "props": props or {}, "cmd": context()})
 
-    doc_obs = DocObserver(emit, on_activate=hud.rerender)
+    doc_obs = DocObserver(emit, on_activate=hud.rerender, watcher=watcher)
     sel_obs = SelObserver(emit)
+    gui_obs = GuiDocObserver(watcher)
     FreeCAD.addDocumentObserver(doc_obs)
     Gui.Selection.addObserver(sel_obs)
+    try:
+        Gui.addDocumentObserver(gui_obs)
+    except Exception:
+        gui_obs = None
     client.start()
-    _running.update(client=client, hud=hud, bridge=bridge, doc_obs=doc_obs, sel_obs=sel_obs)
+    _running.update(client=client, hud=hud, bridge=bridge, doc_obs=doc_obs, sel_obs=sel_obs,
+                    gui_obs=gui_obs, watcher=watcher)
 
 
 def stop():
@@ -46,6 +64,67 @@ def stop():
 
     FreeCAD.removeDocumentObserver(_running["doc_obs"])
     Gui.Selection.removeObserver(_running["sel_obs"])
+    if _running.get("gui_obs") is not None:
+        try:
+            Gui.removeDocumentObserver(_running["gui_obs"])
+        except Exception:
+            pass
     _running["client"].stop()
     _running["hud"].close()
     _running.clear()
+
+
+# ----- FreeCAD lookups used by the sketch watcher (GUI thread) -------------------------------
+
+def _resolve(document, name):
+    import FreeCAD
+    try:
+        doc = FreeCAD.getDocument(document)
+    except Exception:
+        return None
+    return doc.getObject(name) if doc else None
+
+
+def _pending_transaction(document):
+    import FreeCAD
+    try:
+        return bool(getattr(FreeCAD.getDocument(document), "HasPendingTransaction", False))
+    except Exception:
+        return False
+
+
+def _sketches_of(document):
+    import FreeCAD
+    from .observers import SKETCH
+    try:
+        return [o for o in FreeCAD.getDocument(document).Objects if o.TypeId == SKETCH]
+    except Exception:
+        return []
+
+
+def _in_edit():
+    import FreeCADGui as Gui
+    from .observers import SKETCH
+    gdoc = Gui.ActiveDocument
+    vp = gdoc.getInEdit() if gdoc else None
+    if vp is not None and vp.Object.TypeId == SKETCH:
+        return vp.Object.Document.Name, vp.Object.Name
+    return None
+
+
+def _active_scope(tracker):
+    target = _in_edit()
+    if not target:
+        return None
+    return {"epoch": tracker.epoch, "document": target[0], "sketch": target[1]}
+
+
+def _diagnostic(client, watcher, message):
+    """Dock actions for the brain: intent, check, dismiss, feedback level."""
+    message = dict(message)
+    if message.get("action") == "check":
+        watcher.request_check()
+    scope = _active_scope(watcher.tracker)
+    if scope:
+        message.setdefault("scope", scope)
+    client.send(dict(message, op="diagnostic"))
