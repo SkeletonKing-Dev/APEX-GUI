@@ -159,7 +159,7 @@ def test_reducer_derives_actions_from_the_recorded_freecad_trace():
     assert flat.count("geometry_added") == 5
     assert "undo" in flat and "redo" in flat and "edit_entered" in flat and "edit_exited" in flat
     resize = cats[5]
-    assert resize == ["constraint_changed"]
+    assert sorted(resize) == ["constraint_changed"] + ["geometry_changed"] * 3
     changed = [a for a in store.history(store.scopes()[0]) if a.category == "constraint_changed"]
     assert changed[0].detail["value"] == [80.0, 100.0] and changed[0].detail["name"] == "Width"
 

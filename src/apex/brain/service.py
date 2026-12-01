@@ -41,6 +41,9 @@ class Inferrer:
     """Interface for the learned intent model (see apex.brain.intent.learned)."""
     version = "none"
 
+    def observe(self, snapshot: SketchSnapshot, history: list, gap: bool = False) -> None:
+        """Called once for every accepted committed snapshot, in order."""
+
     def belief(self, snapshot: SketchSnapshot, target: str, history: list) -> IntentBelief:
         raise NotImplementedError
 
@@ -152,6 +155,11 @@ class DiagnosticService:
             return
         if result.superseded is not None:
             self._invalidate(result.superseded, "reconnected; waiting for fresh state")
+        if self.inferrer is not None:
+            try:
+                self.inferrer.observe(snap, self.state.history(snap.scope), gap=result.gap or result.resync)
+            except Exception:
+                log.exception("intent model update failed")
         if self.state.focus is None or self._same_sketch(self.state.focus, snap.scope):
             self.state.set_focus(snap.scope)
         self._submit(Job(snap.scope, snap.revision, snap.cause == "check", snap.cause, received,
