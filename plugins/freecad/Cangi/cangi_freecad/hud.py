@@ -8,8 +8,11 @@ from .toolbar import ToolbarHighlight
 class Hud:
     """Applies overlay frames: scene graphics, toolbar highlight and the guide dock."""
 
-    def __init__(self, main_window, on_action):
+    def __init__(self, main_window, on_action, on_diagnostic=None, scope=None):
+        """on_diagnostic(message) sends a brain request; scope() is the active sketch scope or None."""
         self.main_window = main_window
+        self.on_diagnostic = on_diagnostic
+        self.scope = scope or (lambda: None)
         self.panel = GuidePanel(on_action)
         self.scene = SceneOverlay()
         self.toolbar = ToolbarHighlight(main_window)
