@@ -1,0 +1,10 @@
+{
+  "exercise": "plate_centred_hole",
+  "title": "Mounting plate with a centred hole",
+  "relation": "centered_between_sides",
+  "target": "all_holes",
+  "trial_width_mm": 100,
+  "tolerance_mm": 0.01,
+  "width_constraint": "Width",
+  "source": "exercise"
+}
