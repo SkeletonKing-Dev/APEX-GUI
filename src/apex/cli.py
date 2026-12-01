@@ -39,7 +39,8 @@ def _run(args) -> None:
         chat=_chat_client() if args.guide else None, demo=args.demo,
         on_event=(lambda e: print(e.to_json(), flush=True)) if args.echo else None,
         brain=not args.no_brain, brain_config=brain_config(args), record=args.record,
-        inferrer=None if args.no_brain else load_inferrer(args))
+        inferrer=None if args.no_brain else load_inferrer(args),
+        dashboard_port=args.dashboard_port if args.dashboard else None)
     if app.brain and args.exercise:
         from .brain import exercises
         decl = app.brain.declare(exercises.load(args.exercise))
@@ -49,6 +50,11 @@ def _run(args) -> None:
     log.info("plugins connect to %s:%d%s", host, port, "" if app.brain else " (brain off)")
     if args.record:
         log.info("recording inputs and decisions to %s", args.record)
+    if app.dashboard:
+        log.info("dashboard at %s", app.dashboard.url)
+        if args.open:
+            import webbrowser
+            webbrowser.open(app.dashboard.url)
     _wait_for_signal()
     app.stop()
 
@@ -198,6 +204,9 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--level", choices=["instructional", "socratic", "confirmatory"],
                    default="instructional", help="hint detail")
     r.add_argument("--record", help="append inputs and decisions to this JSONL file (opt-in replay)")
+    r.add_argument("--dashboard", action="store_true", help="serve the local presentation dashboard")
+    r.add_argument("--dashboard-port", type=int, default=8770)
+    r.add_argument("--open", action="store_true", help="open the dashboard in a browser")
     r.add_argument("--no-inferred", action="store_true", help="do not load the learned intent model")
     r.add_argument("--intent-variant", choices=["temporal", "static"], default="temporal")
     r.add_argument("--allow-inferred-warnings", action="store_true",
