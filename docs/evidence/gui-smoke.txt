@@ -1,0 +1,13 @@
+# FreeCAD 1.1.3 GUI smoke test (offscreen), tools/run_gui_smoke.py, recorded 2026-12-01
+# Hardware: x86_64, 8 cores, Intel(R) Core(TM) i7-7700HQ CPU @ 2.80GHz
+
+edit                 {'in_edit': True}
+hint drawn           {'drawn': True, 'seconds': 0.055, 'dismiss_enabled': True}
+fixed -> cleared     {'cleared': True}
+undo -> hint back    {'drawn': True}
+dismissed            {'cleared': True}
+left edit            {'in_edit': False}
+decisions reproducible on replay: True (7)
+receive->decision ms: max 37.0, median 13.9
+publish->HUD render ms: 14.0, 13.0
+SMOKE TEST PASSED

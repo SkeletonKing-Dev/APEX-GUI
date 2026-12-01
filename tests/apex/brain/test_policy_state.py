@@ -170,3 +170,12 @@ def test_close_and_focus():
     store.accept(rect_with_hole(scope=s))
     store.set_focus(s)
     assert store.close("Doc") == [s] and store.focus is None
+
+
+def test_undo_restoring_a_defect_bypasses_the_cooldown():
+    clock = Clock()
+    policy = InterventionPolicy(PolicyConfig(cooldown_s=10), clock)
+    policy.decide(run(rect_with_hole(revision=1), DEFECT))
+    policy.decide(run(rect_with_hole(hole_mode="expression_half", revision=2), DEFECT))
+    clock.t = 1
+    assert policy.decide(run(rect_with_hole(revision=3, cause="undo"), DEFECT))[0].action == "warn"

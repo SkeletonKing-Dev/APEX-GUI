@@ -31,6 +31,7 @@ class SketchWatcher:
         self._pending = {}
         self._armed = False
         self._focus = None
+        self.on_focus = None
 
     # ----- callbacks -----------------------------------------------------------------------
 
@@ -83,6 +84,11 @@ class SketchWatcher:
         self.tracker.observe(sketch, target[0], "committed", "check")
         return True
 
+    def flushed(self):
+        """Hook for the HUD: a capture may change the latest revision used at render time."""
+        if self.on_focus:
+            self.on_focus()
+
     # ----- capture -------------------------------------------------------------------------
 
     def _arm(self):
@@ -102,6 +108,7 @@ class SketchWatcher:
                 continue
             self.tracker.observe(sketch, doc, "committed", cause)
         self._pending = waiting
+        self.flushed()
         if waiting:
             self._arm()
 
@@ -112,3 +119,5 @@ class SketchWatcher:
         if focus != self._focus:
             self._focus = focus
             self.tracker.send({"op": "focus", "scope": focus})
+            if self.on_focus:
+                self.on_focus()
