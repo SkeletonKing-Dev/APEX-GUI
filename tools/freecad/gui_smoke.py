@@ -144,5 +144,17 @@ except Exception:
 finally:
     with open(os.environ["APEX_SMOKE_REPORT"], "w") as f:
         json.dump(report, f, indent=1)
+    import FreeCAD
     import FreeCADGui
+    # Never leave a modified document behind: closing the window would ask "Save changes?".
+    try:
+        if FreeCADGui.ActiveDocument and FreeCADGui.ActiveDocument.getInEdit():
+            FreeCADGui.ActiveDocument.resetEdit()
+    except Exception:
+        pass
+    for name in list(FreeCAD.listDocuments()):
+        try:
+            FreeCAD.closeDocument(name)
+        except Exception:
+            pass
     FreeCADGui.getMainWindow().close()
