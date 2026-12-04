@@ -48,6 +48,7 @@ class Hud:
         self.toolbar.set(p["tool"])
         self.panel.show_content(p["lines"], self._status)
         self.diagnostics.set_context(active, p["finding"])
+        self.diagnostics.set_intent(p["intent"])
         if p["finding"] and p["finding"] != self._drawn_finding and self.on_rendered:
             self.on_rendered(p["finding"])
         self._drawn_finding = p["finding"]

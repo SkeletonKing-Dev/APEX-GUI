@@ -5,8 +5,10 @@ Decision table (plan, "Intervention policy and feedback"):
   intent unknown or ambiguous                            -> silent; on request offer a clarification
   declared intent + verified violation or witness       -> warn (one finding per sketch, deduplicated)
   declared intent + no verified outcome                  -> show on request only
-  inferred intent                                        -> show on request until calibrated thresholds
-                                                            allow warnings (off by default)
+  inferred intent above the confidence gate + witness   -> warn (EXPERIMENTAL, on by default since
+                                                            2026-12; set allow_inferred_warnings=False
+                                                            for the plan's declared-only behaviour)
+  inferred intent below the gate                         -> show on request
   free position, preserved, valid alternative            -> silent, clearing an earlier finding
 """
 import threading
@@ -24,7 +26,7 @@ GRADE = {"violated": 2, "possible_violation": 1}
 
 @dataclass
 class PolicyConfig:
-    allow_inferred_warnings: bool = False
+    allow_inferred_warnings: bool = True
     inferred_min_probability: float = 0.85
     inferred_min_margin: float = 0.3
     cooldown_s: float = 20.0

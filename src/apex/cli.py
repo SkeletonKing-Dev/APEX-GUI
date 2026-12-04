@@ -30,7 +30,7 @@ def brain_config(args):
     from .brain.policy import PolicyConfig
     from .brain.service import ServiceConfig
     return ServiceConfig(backend=args.backend, feedback_level=args.level,
-                         policy=PolicyConfig(allow_inferred_warnings=getattr(args, "allow_inferred_warnings", False)))
+                         policy=PolicyConfig(allow_inferred_warnings=not getattr(args, "no_inferred_warnings", False)))
 
 
 def _run(args) -> None:
@@ -82,14 +82,17 @@ def load_inferrer(args):
     if inferrer is None:
         log.info("no trained intent model found; run `apex train-intent` (declared intent still works)")
     else:
-        log.info("learned intent %s (%s), shown on request only%s", inferrer.version, inferrer.variant,
-                 "; inferred warnings ENABLED" if getattr(args, "allow_inferred_warnings", False) else "")
+        log.info("learned intent %s (%s); %s", inferrer.version, inferrer.variant,
+                 "inferred warnings off (shown on request only)" if getattr(args, "no_inferred_warnings", False)
+                 else "EXPERIMENTAL: confident inferred intent may raise warnings")
     return inferrer
 
 
 def _replay(args) -> int:
     from .brain.replay import read, replay
     result = replay(read(args.recording))
+    if result.get("warning"):
+        print("warning: " + result["warning"])
     print("%d recorded decisions, %d replayed, %d stale results were dropped live" % (
         len(result["recorded"]), len(result["replayed"]), result["stale_recorded"]))
     for key in result["missing"]:
@@ -209,8 +212,9 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--open", action="store_true", help="open the dashboard in a browser")
     r.add_argument("--no-inferred", action="store_true", help="do not load the learned intent model")
     r.add_argument("--intent-variant", choices=["temporal", "static"], default="temporal")
-    r.add_argument("--allow-inferred-warnings", action="store_true",
-                   help="EXPERIMENTAL: let calibrated inferred intent raise warnings (off by default)")
+    r.add_argument("--no-inferred-warnings", action="store_true",
+                   help="show inferred intent on request only (by default a confident inference may warn; "
+                        "experimental, the model is trained on synthetic data)")
     r.add_argument("--log-level", default="INFO")
     r.set_defaults(func=_run)
 

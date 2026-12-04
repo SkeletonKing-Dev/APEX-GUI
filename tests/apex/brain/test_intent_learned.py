@@ -9,7 +9,8 @@ from apex.brain.intent.learned import LearnedInferrer
 from apex.brain.intent.synth import CLASSES, UNFAMILIAR, generate
 from apex.brain.intent.train import DEFAULT_ARTIFACT, split, train
 from apex.brain.records import CENTERED, FIXED_LEFT, FREE
-from apex.brain.service import DiagnosticService
+from apex.brain.policy import PolicyConfig
+from apex.brain.service import DiagnosticService, ServiceConfig
 from apex.brain.sketches import rect_with_hole
 from apex.brain.state import StateStore
 
@@ -114,10 +115,16 @@ def test_packaged_model_reads_free_and_tracked_constructions():
     assert max(tracked, key=tracked.get) == CENTERED
 
 
+def intent_step(steps):
+    found = [s for s in steps if s["kind"] == "intent"]
+    return found[0]["payload"] if found else None
+
+
 @pytest.mark.skipif(not DEFAULT_ARTIFACT.exists(), reason="no packaged model")
-def test_service_uses_inferred_intent_only_on_request():
+def test_service_uses_inferred_intent_only_on_request_when_inferred_warnings_are_off():
     frames = []
-    svc = DiagnosticService(frames.append, inferrer=packaged(), synchronous=True)
+    config = ServiceConfig(policy=PolicyConfig(allow_inferred_warnings=False))
+    svc = DiagnosticService(frames.append, config, inferrer=packaged(), synchronous=True)
     records = []
     svc.subscribe(records.append)
     scope = Scope("e", "D", "S")
@@ -125,7 +132,38 @@ def test_service_uses_inferred_intent_only_on_request():
     trace = [r for r in records if r["type"] == "trace"][-1]
     assert trace["beliefs"]["g4"]["source"] == "inferred"
     assert trace["decision"]["action"] in ("silent", "clear")
-    assert all(not f for f in frames)
+    assert all(s["kind"] == "intent" for f in frames for s in f)
+
+
+@pytest.mark.skipif(not DEFAULT_ARTIFACT.exists(), reason="no packaged model")
+def test_service_publishes_the_inferred_intent_for_the_active_sketch():
+    frames = []
+    svc = DiagnosticService(frames.append, inferrer=packaged(), synchronous=True)
+    scope = Scope("e", "D", "S")
+    svc.handle_message({"op": "snapshot", "snapshot": rect_with_hole(scope=scope, hole_mode="free", hole_x=27.3).to_dict()})
+    view = intent_step(frames[-1])
+    assert view["declared"] is None and view["inferred_warnings"] is True
+    hole = view["holes"][0]
+    assert hole["source"] == "inferred" and hole["p"] is not None
+    assert hole["offset_left_mm"] == pytest.approx(27.3) and hole["offset_right_mm"] == pytest.approx(52.7)
+    assert view["headline"].startswith("Inferred:")
+    assert view["scope"]["sketch"] == "S"
+
+
+@pytest.mark.skipif(not DEFAULT_ARTIFACT.exists(), reason="no packaged model")
+def test_intent_view_says_unsure_on_the_identical_pair_and_follows_a_declaration():
+    frames = []
+    svc = DiagnosticService(frames.append, inferrer=packaged(), synchronous=True)
+    scope = Scope("e", "D", "S")
+    svc.handle_message({"op": "snapshot", "snapshot": rect_with_hole(scope=scope).to_dict()})
+    assert intent_step(frames[-1])["headline"].startswith("Inferred: unsure")
+    svc.handle_message({"op": "diagnostic", "action": "intent", "relation": CENTERED, "scope": scope.to_dict()})
+    view = intent_step(frames[-1])
+    assert view["declared"]["relation"] == CENTERED
+    assert view["holes"][0]["source"] == "declared"
+    assert view["headline"] == "Declared: holes stay centred"
+    svc.handle_message({"op": "diagnostic", "action": "clear_intent"})
+    assert intent_step(frames[-1])["declared"] is None
 
 
 def test_artifact_is_valid_json():

@@ -54,7 +54,7 @@ def test_sim_fixture_drives_the_brain_and_state(dash):
     state = json.loads(get(dash, "/api/state")[1])
     assert state["focus"]["document"] == "Studio"
     assert state["view"]["trace"]["decision"]["action"] == "warn"
-    assert {s["id"] for s in state["hud_steps"]} == {"diag:region", "diag:panel"}
+    assert {s["id"] for s in state["hud_steps"]} == {"diag:region", "diag:panel", "diag:intent"}
 
 
 def test_sim_resize_follows_the_constraints(dash):

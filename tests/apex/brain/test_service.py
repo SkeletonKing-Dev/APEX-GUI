@@ -17,7 +17,8 @@ class Hud:
         self.frames = []
 
     def __call__(self, steps):
-        self.frames.append(steps)
+        # Findings and messages only; the always-present intent step is tested separately.
+        self.frames.append([s for s in steps if s["kind"] != "intent"])
 
     @property
     def last(self):

@@ -28,10 +28,14 @@ def plan(steps, active=None):
     regions = []
     lines = []
     finding = None
+    intent = None
     for s in sorted(steps, key=lambda s: -s.get("priority", 0)):
         p = s.get("payload", {})
         kind = s.get("kind")
         if not in_scope(p, active):
+            continue
+        if kind == "intent":
+            intent = intent or p
             continue
         if p.get("finding_id") and finding is None:
             finding = p["finding_id"]
@@ -44,7 +48,8 @@ def plan(steps, active=None):
                             "radius": float(p["radius"]), "text": p.get("text", "")})
         elif kind == "panel":
             lines.extend(p.get("lines", []))
-    return {"tool": tool, "markers": markers, "regions": regions, "lines": lines, "finding": finding}
+    return {"tool": tool, "markers": markers, "regions": regions, "lines": lines, "finding": finding,
+            "intent": intent}
 
 
 def circle_points(center, radius, n=48):
