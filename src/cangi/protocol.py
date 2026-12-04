@@ -2,10 +2,12 @@
 
 plugin -> core, event:  {"platform", "ts", "kind", "id", "type", "props", "cmd"}
 plugin -> core, guide:  {"platform", "op": "guide", "action": "ask" | "next" | "back" | "stop", "text": str}
+plugin -> core, voice:  {"platform": "freecad", "op": "guide", "action": "ask_audio", "audio": base64 PCM}
+Voice payloads contain up to 20 seconds of mono signed 16-bit little-endian PCM at 16 kHz.
 core -> plugin:         {"op": "overlay", "seq": int, "steps": [step, ...], "status": status}
 
 An overlay frame always carries the full set of active steps. An empty list clears the overlay.
-status is {"state": "idle" | "thinking" | "error" | "done", "text": str}.
+status is {"state": "idle" | "transcribing" | "thinking" | "answer" | "error" | "done", "text": str}.
 Step kinds and payloads:
   highlight  {"tool": <platform command id>, "subtle": bool}
   arrow      {"world": [x, y, z], "text": str}

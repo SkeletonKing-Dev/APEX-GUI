@@ -25,6 +25,10 @@ def start(host=None, port=None):
 
     bridge = Bridge()
     client = Client("freecad", host, port, on_frame=bridge.frame.emit, on_connect=bridge.connected.emit)
+
+    def send_voice(audio):
+        return client.send({"op": "guide", "action": "ask_audio", "audio": audio}, transient=True)
+
     tracker = SnapshotTracker(client.send, ".".join(FreeCAD.Version()[:3]))
     watcher = SketchWatcher(
         tracker,
@@ -36,7 +40,8 @@ def start(host=None, port=None):
               on_diagnostic=lambda message: _diagnostic(client, watcher, message),
               scope=lambda: _active_scope(tracker),
               on_rendered=lambda finding_id: client.send(
-                  {"op": "rendered", "finding_id": finding_id, "t_ns": time.monotonic_ns()}))
+                  {"op": "rendered", "finding_id": finding_id, "t_ns": time.monotonic_ns()}),
+              on_voice=send_voice if host in ("127.0.0.1", "localhost") else None)
     bridge.frame.connect(hud.apply)
     bridge.connected.connect(watcher.reconnected)
     watcher.on_focus = hud.rerender

@@ -25,16 +25,22 @@ class LLMConfig:
     max_tokens: int = 4096
     temperature: float = 0.2
     reasoning_effort: Optional[str] = "low"
+    compact_walkthroughs: bool = False
 
     @classmethod
     def from_env(cls) -> "LLMConfig":
         key = os.environ.get("CANGI_LLM_API_KEY") or os.environ.get("GROQ_API_KEY")
         if not key:
             raise LLMError("no API key: set CANGI_LLM_API_KEY (or GROQ_API_KEY)")
+        compact = os.environ.get("CANGI_LLM_COMPACT") == "1"
         return cls(
             api_key=key,
             base_url=os.environ.get("CANGI_LLM_BASE_URL", DEFAULT_BASE_URL),
-            model=os.environ.get("CANGI_LLM_MODEL", DEFAULT_MODEL))
+            model=os.environ.get("CANGI_LLM_MODEL", DEFAULT_MODEL),
+            timeout_s=25.0 if compact else 60.0,
+            max_tokens=256 if compact else 4096,
+            reasoning_effort=None if compact else "low",
+            compact_walkthroughs=compact)
 
 
 class ChatClient(Protocol):

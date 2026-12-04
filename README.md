@@ -60,7 +60,21 @@ Other commands:
 
 Useful `apex run` flags: `--backend freecad` (live probes in a detached FreeCAD process; slow),
 `--level socratic|confirmatory`, `--no-inferred`, `--allow-inferred-warnings` (experimental, off by
-default), `--no-brain` (telemetry only), `--guide` (temporary LLM guide; online, needs `.env`).
+default), `--no-brain` (telemetry only), `--guide` (LLM guide using the endpoint in `.env`),
+and `--voice` (local Whisper transcription for the guide).
+
+### Ask by voice in FreeCAD
+
+1. Install the FreeCAD Mod from this checkout and make sure `parec` is available on Linux.
+2. Install the speech extra with `uv sync --extra voice` and configure your guide endpoint in `.env`.
+3. Start the guide with `uv run --extra voice --env-file .env apex run --guide --voice`.
+4. In FreeCAD, hold **Ctrl+Shift+F9** while speaking, then release **F9** to submit. The shortcut
+   opens the APEX dock if it is hidden. **Hold to Ask** in the dock works too.
+
+Whisper runs locally and downloads its model on first use. Set `CANGI_WHISPER_MODEL` to a cached
+model directory to use it offline. The guide endpoint receives the transcript and the same CAD
+context as a typed question. The walkthrough displays steps and highlights tools for you to use.
+For a small local answer model, set `CANGI_LLM_COMPACT=1` in `.env` for shorter walkthrough replies.
 
 ## What the brain does (first release)
 

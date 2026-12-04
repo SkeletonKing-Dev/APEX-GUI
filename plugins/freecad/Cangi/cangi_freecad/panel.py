@@ -1,11 +1,13 @@
+from .mic import Microphone
 from .plan import status_text
-from .qt import QtWidgets
+from .qt import QtCore, QtWidgets
+from .voice_shortcut import SHORTCUT_LABEL
 
 
 class GuidePanel(QtWidgets.QWidget):
     """Ask box, status line, current instruction and navigation buttons."""
 
-    def __init__(self, on_action):
+    def __init__(self, on_action, on_voice=None):
         super().__init__()
         self._on_action = on_action
         self._input = QtWidgets.QLineEdit()
@@ -15,6 +17,7 @@ class GuidePanel(QtWidgets.QWidget):
         self._text = QtWidgets.QLabel()
         for label in (self._status, self._text):
             label.setWordWrap(True)
+            label.setTextFormat(QtCore.Qt.PlainText)
         self._back = QtWidgets.QPushButton("Back")
         self._next = QtWidgets.QPushButton("Next")
         self._stop = QtWidgets.QPushButton("Stop")
@@ -22,6 +25,16 @@ class GuidePanel(QtWidgets.QWidget):
         top = QtWidgets.QHBoxLayout()
         top.addWidget(self._input)
         top.addWidget(ask)
+        self._mic = None
+        if on_voice is not None:
+            self._mic = Microphone(self, on_voice, self._status.setText)
+            speak = QtWidgets.QPushButton("Hold to Ask")
+            speak.setToolTip(f"Hold this button or {SHORTCUT_LABEL}, then release to ask."
+                             if self._mic.available else "Voice recording requires parec on Linux.")
+            speak.setEnabled(self._mic.available)
+            speak.pressed.connect(self._mic.press)
+            speak.released.connect(self._mic.release)
+            top.addWidget(speak)
         nav = QtWidgets.QHBoxLayout()
         for b in (self._back, self._next, self._stop):
             nav.addWidget(b)
@@ -39,6 +52,14 @@ class GuidePanel(QtWidgets.QWidget):
         self._stop.clicked.connect(lambda *_: on_action("stop", ""))
         self.show_content([], {})
 
+    def voice_recorder(self):
+        return self._mic if self._mic is not None and self._mic.available else None
+
+    def hideEvent(self, event):
+        if self._mic is not None:
+            self._mic.cancel()
+        super().hideEvent(event)
+
     def _submit(self):
         text = self._input.text().strip()
         if text:
@@ -47,8 +68,9 @@ class GuidePanel(QtWidgets.QWidget):
     def show_content(self, lines, status):
         self._text.setText("\n".join(lines))
         self._status.setText(status_text(status))
-        for b in (self._back, self._next, self._stop):
+        for b in (self._back, self._next):
             b.setEnabled(bool(lines))
+        self._stop.setEnabled(bool(lines) or status.get("state") in ("thinking", "transcribing", "answer"))
 
 
 RELATIONS = [("Not set", None), ("Stay centred", "centered_between_sides"),
