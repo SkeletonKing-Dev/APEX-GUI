@@ -86,8 +86,11 @@ def main() -> int:
         if not args.show:
             env["QT_QPA_PLATFORM"] = "offscreen"
         try:
-            subprocess.run(cmd + [str(ROOT / "tools" / "freecad" / "gui_smoke.py")], env=env,
-                           capture_output=True, timeout=180)
+            try:
+                subprocess.run(cmd + [str(ROOT / "tools" / "freecad" / "gui_smoke.py")], env=env,
+                               capture_output=True, timeout=180)
+            except subprocess.TimeoutExpired:
+                print("FreeCAD did not exit in time and was stopped", file=sys.stderr)
         finally:
             app.stop()
         report = json.loads(Path(env["APEX_SMOKE_REPORT"]).read_text())
