@@ -1,3 +1,4 @@
+import base64
 import json
 
 import pytest
@@ -97,3 +98,28 @@ def test_guide_disabled_reports_how_to_enable(connect):
         assert frame["status"]["state"] == "error" and "--guide" in frame["status"]["text"]
     finally:
         p.stop()
+
+
+def test_voice_uses_the_same_walkthrough_and_only_sends_text_to_the_model(connect):
+    pcm = bytes(16000)
+    encoded = base64.b64encode(pcm).decode()
+
+    def transcribe(captured):
+        assert captured == pcm
+        return "Make a cube."
+
+    with FakeLLM([completion("1. Open a new document.\n2. Use Part_Box.")]) as fake:
+        chat = OpenAICompatClient(LLMConfig("k", fake.base_url, "m", timeout_s=3,
+                                           compact_walkthroughs=True))
+        app = ApexApp(port=0, chat=chat, transcribe=transcribe)
+        app.start()
+        try:
+            client = connect(app.hub_address)
+            client.send({"platform": "freecad", "op": "guide", "action": "ask_audio", "audio": encoded})
+            frames = frames_until(client, lambda f: has(f, "guide:tool"))
+            assert [f["status"]["state"] for f in frames] == ["transcribing", "thinking", "idle"]
+            assert has(frames[-1], "guide:panel")
+            assert "Make a cube." in fake.requests[0]["body"]["messages"][1]["content"]
+            assert encoded not in json.dumps(fake.requests)
+        finally:
+            app.stop()

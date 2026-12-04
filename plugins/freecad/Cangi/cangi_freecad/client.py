@@ -21,14 +21,19 @@ class Client:
         self._pending = None
         self._stop = threading.Event()
         self._thread = None
+        self._connection = None
 
-    def send(self, raw):
+    def send(self, raw, *, transient=False):
+        connection = self._connection if transient else None
+        if transient and connection is None:
+            return False
         data = dict(raw, platform=self.platform)
         line = (json.dumps(data, separators=(",", ":")) + "\n").encode("utf-8")
         try:
-            self._outbox.put_nowait(line)
+            self._outbox.put_nowait((line, connection))
         except queue.Full:
-            pass
+            return False
+        return True
 
     def start(self):
         self._stop.clear()
@@ -49,12 +54,14 @@ class Client:
                 self._stop.wait(self.retry_s)
                 continue
             sock.settimeout(None)
+            self._connection = sock
             if self.on_connect:
                 try:
                     self.on_connect()
                 except Exception:
                     log.exception("connect handler failed")
             self._session(sock)
+            self._connection = None
             self._stop.wait(self.retry_s)
 
     def _session(self, sock):
@@ -67,9 +74,15 @@ class Client:
                     self._pending = self._outbox.get(timeout=0.2)
                 except queue.Empty:
                     continue
+            line, connection = self._pending
+            if connection is not None and connection is not sock:
+                self._pending = None
+                continue
             try:
-                sock.sendall(self._pending)
+                sock.sendall(line)
             except OSError:
+                if connection is not None:
+                    self._pending = None
                 break
             self._pending = None
         closed.set()

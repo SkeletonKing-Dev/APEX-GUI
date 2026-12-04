@@ -1,5 +1,7 @@
 import argparse
+import importlib.util
 import logging
+import os
 import signal
 import sys
 import threading
@@ -34,13 +36,23 @@ def brain_config(args):
 
 
 def _run(args) -> None:
+    transcribe = None
+    if args.voice:
+        if not args.guide or args.host not in ("127.0.0.1", "localhost"):
+            sys.exit("error: --voice requires --guide and a loopback host")
+        if importlib.util.find_spec("faster_whisper") is None:
+            sys.exit("error: install the voice extra with uv sync --extra voice")
+        from .guide.voice import WhisperTranscriber
+        transcribe = WhisperTranscriber(os.getenv("CANGI_WHISPER_MODEL") or "base",
+                                        os.getenv("CANGI_WHISPER_LANGUAGE") or "")
     app = ApexApp(
         host=args.host, port=args.port, qcad_in=args.qcad_in, qcad_out=args.qcad_out,
         chat=_chat_client() if args.guide else None, demo=args.demo,
         on_event=(lambda e: print(e.to_json(), flush=True)) if args.echo else None,
         brain=not args.no_brain, brain_config=brain_config(args), record=args.record,
         inferrer=None if args.no_brain else load_inferrer(args),
-        dashboard_port=args.dashboard_port if args.dashboard else None)
+        dashboard_port=args.dashboard_port if args.dashboard else None,
+        transcribe=transcribe)
     if app.brain and args.exercise:
         from .brain import exercises
         decl = app.brain.declare(exercises.load(args.exercise))
@@ -194,7 +206,8 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--qcad-in", help="JSONL file written by the QCAD plugin")
     r.add_argument("--qcad-out", help="frame file read by the QCAD plugin")
     r.add_argument("--guide", action="store_true",
-                   help="enable the temporary LLM guide (online; needs CANGI_LLM_API_KEY)")
+                   help="enable the LLM guide (needs a configured model endpoint)")
+    r.add_argument("--voice", action="store_true", help="enable local Whisper capture for the FreeCAD guide")
     r.add_argument("--demo", action="store_true", help="cangi's fixed demo overlay on every change")
     r.add_argument("--echo", action="store_true", help="print normalized events")
     r.add_argument("--no-brain", action="store_true", help="telemetry only, no diagnostics")

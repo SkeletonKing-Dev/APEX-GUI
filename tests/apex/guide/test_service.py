@@ -118,7 +118,7 @@ def test_expected_event_advances():
 def test_bad_json_is_retried_once_with_error_feedback():
     chat = FakeChat("nonsense", PLAN)
     service, rec = build(chat)
-    ask(service)
+    ask(service, "What is a sketch?")
     assert len(chat.calls) == 2
     assert chat.calls[1][-1]["role"] == "user" and "not usable" in chat.calls[1][-1]["content"]
     assert "guide:panel" in ids(rec.last)

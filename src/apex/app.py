@@ -22,7 +22,8 @@ class ApexApp:
                  on_event: Optional[Callable[[Event], None]] = None,
                  tick_s: float = 0.1, brain: bool = True,
                  brain_config: Optional[ServiceConfig] = None, inferrer=None,
-                 record: Optional[str] = None, dashboard_port: Optional[int] = None):
+                 record: Optional[str] = None, dashboard_port: Optional[int] = None,
+                 transcribe: Optional[Callable[[bytes], str]] = None):
         diagnoser = None
         if demo:
             from cangi.demo import demo_diagnoser
@@ -46,7 +47,8 @@ class ApexApp:
         self.guide = None
         if chat is not None:
             from .guide import GuideService
-            self.guide = GuideService(chat, self.pipeline.controller, self.pipeline.presenter)
+            self.guide = GuideService(chat, self.pipeline.controller, self.pipeline.presenter,
+                                      transcribe=transcribe)
             self.pipeline.add_event_listener(self.guide.on_event)
             self.pipeline.add_message_handler(self._guide_message)
         else:
@@ -61,7 +63,7 @@ class ApexApp:
     def _guide_off(self, message: dict) -> bool:
         if message.get("op") != "guide":
             return False
-        if message.get("action") == "ask":
+        if message.get("action") in ("ask", "ask_audio"):
             self.pipeline.presenter.refresh({"state": "error", "text": GUIDE_OFF_TEXT})
         return True
 
