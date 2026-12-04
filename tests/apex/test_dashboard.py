@@ -99,3 +99,46 @@ def test_event_stream_delivers_traces(dash):
     t.join(5)
     sock.close()
     assert received and b"event: hello" in received[0] and b"event: trace" in received[0]
+
+
+def test_chat_is_off_without_a_guide(dash):
+    _, body = get(dash, "/api/chat")
+    state = json.loads(body)
+    assert state["enabled"] is False and "--guide" in state["reason"]
+    assert post(dash, "/api/chat", {"action": "ask", "text": "hi"})["handled"] is False
+
+
+def test_chat_from_the_dashboard_drives_the_same_guide_the_plugin_sees():
+    from apex.guide.api import GuideAPI
+    from apex.guide.service import GuideService
+    from cangi.presenter import OverlayPresenter
+    from cangi.walkthrough import WalkthroughController
+
+    class Chat:
+        def complete(self, messages):
+            return json.dumps({"title": "Plate", "steps": [{"instruction": "Make a sketch"},
+                                                            {"instruction": "Draw a rectangle"}]})
+
+    frames = []
+
+    class Sink:
+        def send(self, frame):
+            frames.append(frame)
+
+    controller = WalkthroughController()
+    guide = GuideService(Chat(), controller, OverlayPresenter(controller, [Sink()]), executor=lambda fn: fn())
+    d = Dashboard(BrainAPI(DiagnosticService(lambda s: None, synchronous=True)), port=0, guide=GuideAPI(guide))
+    d.start()
+    try:
+        state = post(d, "/api/chat", {"action": "ask", "text": "make a plate"})["state"]
+        assert state["turns"][0] == {"role": "user", "text": "make a plate", "platform": "freecad",
+                                     "origin": "dashboard", "id": 1}
+        assert state["active"]["index"] == 0
+        post(d, "/api/chat", {"action": "next"})
+        chat = [s for s in frames[-1]["steps"] if s["kind"] == "chat"][0]["payload"]
+        assert chat["active"]["index"] == 1                       # what the FreeCAD dock receives
+        guide.handle_message({"op": "guide", "action": "back"})   # a click in the dock
+        _, body = get(d, "/api/chat")
+        assert json.loads(body)["active"]["index"] == 0
+    finally:
+        d.stop()

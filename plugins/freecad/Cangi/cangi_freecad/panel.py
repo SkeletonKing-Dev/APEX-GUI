@@ -1,61 +1,110 @@
+"""APEX dock sections: the current hint, design intent, and the guide chat (Qt widgets only;
+the logic they show lives in intent.py, chatview.py and plan.py, which are unit-tested)."""
 import time
 
+from . import chatview
 from .intent import FIXED, LEVELS, RELATIONS, Echo, describe, intent_message, measured_offset, selection
 from .plan import status_text
 from .qt import QtCore, QtWidgets
+from .style import repolish
 
 
-class GuidePanel(QtWidgets.QWidget):
-    """Ask box, status line, current instruction and navigation buttons."""
+class _blocked:
+    """Change a widget without emitting its signals (programmatic updates are not learner input)."""
 
-    def __init__(self, on_action):
+    def __init__(self, widget):
+        self.widget = widget
+
+    def __enter__(self):
+        self._old = self.widget.blockSignals(True)
+
+    def __exit__(self, *exc):
+        self.widget.blockSignals(self._old)
+
+
+def _esc(text):
+    return str(text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def _label(text="", name=None, wrap=True):
+    label = QtWidgets.QLabel(text)
+    label.setWordWrap(wrap)
+    label.setMinimumWidth(10)
+    if name:
+        label.setObjectName(name)
+    return label
+
+
+def _combo(items):
+    """A dropdown that may shrink with the dock instead of forcing it wider."""
+    combo = QtWidgets.QComboBox()
+    combo.setSizeAdjustPolicy(QtWidgets.QComboBox.AdjustToMinimumContentsLengthWithIcon)
+    combo.setMinimumContentsLength(8)
+    for label, value in items:
+        combo.addItem(label, value)
+    return combo
+
+
+class HintCard(QtWidgets.QFrame):
+    """The brain's current hint (red: will break, amber: can move) or a short message (blue)."""
+
+    def __init__(self, on_dismiss):
         super().__init__()
-        self._on_action = on_action
-        self._input = QtWidgets.QLineEdit()
-        self._input.setPlaceholderText("Ask for help, e.g. model a cube")
-        ask = QtWidgets.QPushButton("Ask")
-        self._status = QtWidgets.QLabel()
-        self._text = QtWidgets.QLabel()
-        for label in (self._status, self._text):
-            label.setWordWrap(True)
-        self._back = QtWidgets.QPushButton("Back")
-        self._next = QtWidgets.QPushButton("Next")
-        self._stop = QtWidgets.QPushButton("Stop")
-
-        top = QtWidgets.QHBoxLayout()
-        top.addWidget(self._input)
-        top.addWidget(ask)
-        nav = QtWidgets.QHBoxLayout()
-        for b in (self._back, self._next, self._stop):
-            nav.addWidget(b)
+        self.setObjectName("ApexHint")
+        self._finding = None
+        self._title = _label(name="ApexHintTitle")
+        self._text = _label()
+        self._dismiss = QtWidgets.QPushButton("Dismiss")
+        self._dismiss.clicked.connect(lambda *_: on_dismiss(self._finding))
+        row = QtWidgets.QHBoxLayout()
+        row.addWidget(self._title, 1)
+        row.addWidget(self._dismiss, 0, QtCore.Qt.AlignTop)
         layout = QtWidgets.QVBoxLayout(self)
-        layout.addLayout(top)
-        layout.addWidget(self._status)
+        layout.setContentsMargins(6, 4, 6, 4)
+        layout.addLayout(row)
         layout.addWidget(self._text)
-        layout.addLayout(nav)
-        layout.addStretch(1)
+        self.show_hint(None, None)
 
-        self._input.returnPressed.connect(self._submit)
-        ask.clicked.connect(lambda *_: self._submit())
-        self._back.clicked.connect(lambda *_: on_action("back", ""))
-        self._next.clicked.connect(lambda *_: on_action("next", ""))
-        self._stop.clicked.connect(lambda *_: on_action("stop", ""))
-        self.show_content([], {})
+    def show_hint(self, hint, message):
+        if hint:
+            self._finding = hint["finding_id"]
+            icon = "!" if hint.get("status") == "possible_violation" else "✕"
+            self._title.setText("%s  %s" % (icon, hint["title"]))
+            self._text.setText(hint["text"])
+            self._text.setVisible(True)
+            self._dismiss.setVisible(True)
+            status = hint.get("status", "violated")
+        elif message:
+            self._finding = None
+            self._title.setText("Clarify" if message.get("action") == "clarify" else "APEX")
+            self._text.setText(message["text"])
+            self._dismiss.setVisible(False)
+            status = "message"
+        else:
+            self._finding = None
+            self.setVisible(False)
+            return
+        self.setProperty("status", status)
+        repolish(self)
+        self.setVisible(True)
 
-    def _submit(self):
-        text = self._input.text().strip()
-        if text:
-            self._on_action("ask", text)
 
-    def show_content(self, lines, status):
-        self._text.setText("\n".join(lines))
-        self._status.setText(status_text(status))
-        for b in (self._back, self._next, self._stop):
-            b.setEnabled(bool(lines))
+class Card(QtWidgets.QFrame):
+    """A framed section with a bold header; body() is the layout to fill."""
+
+    def __init__(self, title):
+        super().__init__()
+        self.setObjectName("ApexCard")
+        self._layout = QtWidgets.QVBoxLayout(self)
+        self._layout.setContentsMargins(8, 6, 8, 8)
+        self._layout.addWidget(_label(title, "ApexSection"))
+
+    def body(self):
+        return self._layout
 
 
-class DiagnosticPanel(QtWidgets.QGroupBox):
-    """Design intent for the holes of the edited sketch, an on-demand check, and dismissal.
+class DiagnosticPanel(Card):
+    """Design intent for the holes of the edited sketch, and an on-demand check.
 
     Choosing an intent applies it at once. "Auto" leaves the intent to the brain, and the panel
     shows what it inferred. The dropdown mirrors the brain, so a change from the dashboard shows here.
@@ -64,40 +113,31 @@ class DiagnosticPanel(QtWidgets.QGroupBox):
     def __init__(self, on_diagnostic):
         super().__init__("Design intent")
         self._send = on_diagnostic
-        self._finding = None
         self._view = None
         self._echo = Echo(time.monotonic)
-        self._scope = QtWidgets.QLabel("Open a sketch to check it.")
-        self._scope.setWordWrap(True)
-        self._relation = QtWidgets.QComboBox()
-        for label, value in RELATIONS:
-            self._relation.addItem(label, value)
+        self._scope = _label("Open a sketch to check it.", "ApexMuted")
+        self._relation = _combo(RELATIONS)
         self._distance = QtWidgets.QDoubleSpinBox()
         self._distance.setRange(0.0, 100000.0)
         self._distance.setDecimals(2)
         self._distance.setSuffix(" mm")
         self._distance.setValue(40.0)
-        self._headline = QtWidgets.QLabel()
-        self._headline.setWordWrap(True)
-        self._holes = QtWidgets.QLabel()
-        self._holes.setWordWrap(True)
+        self._distance.setMaximumWidth(110)
+        self._headline = _label(name="ApexHeadline")
+        self._holes = _label()
         self._holes.setTextFormat(QtCore.Qt.RichText)
         self._check = QtWidgets.QPushButton("Check now")
-        self._dismiss = QtWidgets.QPushButton("Dismiss hint")
-        self._level = QtWidgets.QComboBox()
-        for label, value in LEVELS:
-            self._level.addItem(label, value)
+        self._level = _combo(LEVELS)
 
         row = QtWidgets.QHBoxLayout()
         row.addWidget(self._relation, 1)
         row.addWidget(self._distance)
         actions = QtWidgets.QHBoxLayout()
         actions.addWidget(self._check)
-        actions.addWidget(self._dismiss)
         actions.addStretch(1)
         actions.addWidget(QtWidgets.QLabel("Hints:"))
         actions.addWidget(self._level)
-        layout = QtWidgets.QVBoxLayout(self)
+        layout = self.body()
         layout.addWidget(self._scope)
         layout.addWidget(QtWidgets.QLabel("When the width changes, holes should"))
         layout.addLayout(row)
@@ -108,11 +148,10 @@ class DiagnosticPanel(QtWidgets.QGroupBox):
         self._relation.currentIndexChanged.connect(lambda *_: self._relation_chosen())
         self._distance.editingFinished.connect(self._distance_changed)
         self._check.clicked.connect(lambda *_: self._send({"action": "check"}))
-        self._dismiss.clicked.connect(lambda *_: self._send({"action": "dismiss", "finding_id": self._finding}))
         self._level.currentIndexChanged.connect(
             lambda *_: self._send({"action": "feedback", "level": self._level.currentData()}))
         self._sync_distance()
-        self.set_context(None, None)
+        self.set_context(None)
         self.set_intent(None)
 
     # ----- learner input: applied immediately --------------------------------------------------
@@ -153,35 +192,105 @@ class DiagnosticPanel(QtWidgets.QGroupBox):
                     self._distance.setValue(float(distance))
             self._sync_distance()
         head, rows = describe(view)
-        self._headline.setText("<b>%s</b>" % _esc(head[0]))
+        self._headline.setText(head[0])
         self._holes.setText("<br>".join(
             "%s: %s <span style='color:gray'>(%s)</span>" % (_esc(r["label"]), _esc(r["text"]), _esc(r["detail"]))
             for r in rows))
         self._holes.setVisible(bool(rows))
 
-    def set_context(self, active, finding_id):
-        self._finding = finding_id
+    def set_context(self, active):
         if active:
-            self._scope.setText("Sketch %s in %s (revision %s)" % (
+            self._scope.setText("Sketch %s in %s · revision %s" % (
                 active.get("sketch"), active.get("document"), active.get("revision")))
         else:
-            self._scope.setText("Open a sketch to check it.")
+            self._scope.setText("Open a sketch (double-click it) to check it.")
         self._check.setEnabled(bool(active))
-        self._dismiss.setEnabled(bool(finding_id))
 
 
-class _blocked:
-    """Change a widget without emitting its signals (programmatic updates are not learner input)."""
+class ChatPanel(Card):
+    """The guide conversation, mirrored with the dashboard: ask, step, jump to a step, clear."""
 
-    def __init__(self, widget):
-        self.widget = widget
+    def __init__(self, on_guide):
+        super().__init__("Guide")
+        self._send = on_guide
+        self._log = QtWidgets.QTextBrowser()
+        self._log.setOpenLinks(False)
+        self._log.setMinimumHeight(140)
+        self._log.anchorClicked.connect(self._clicked)
+        self._step = QtWidgets.QFrame()
+        self._step.setObjectName("ApexStep")
+        self._step_head = _label(name="ApexStepHead")
+        self._step_text = _label(name="ApexStepText")
+        step_layout = QtWidgets.QVBoxLayout(self._step)
+        step_layout.setContentsMargins(6, 4, 6, 4)
+        step_layout.addWidget(self._step_head)
+        step_layout.addWidget(self._step_text)
+        self._status = _label(name="ApexMuted")
+        self._back = QtWidgets.QPushButton("Back")
+        self._next = QtWidgets.QPushButton("Next")
+        self._next.setObjectName("ApexPrimary")
+        self._stop = QtWidgets.QPushButton("Stop")
+        self._clear = QtWidgets.QPushButton("Clear")
+        self._input = QtWidgets.QLineEdit()
+        self._input.setMinimumWidth(60)
+        self._input.setPlaceholderText("Ask for help, e.g. make a plate with a centred hole")
+        ask = QtWidgets.QPushButton("Ask")
+        ask.setObjectName("ApexPrimary")
 
-    def __enter__(self):
-        self._old = self.widget.blockSignals(True)
+        nav = QtWidgets.QHBoxLayout()
+        for b in (self._back, self._next, self._stop, self._clear):
+            b.setSizePolicy(QtWidgets.QSizePolicy.Preferred, QtWidgets.QSizePolicy.Fixed)
+            b.setMinimumWidth(40)
+        for b in (self._back, self._next, self._stop):
+            nav.addWidget(b)
+        nav.addStretch(1)
+        nav.addWidget(self._clear)
+        top = QtWidgets.QHBoxLayout()
+        top.addWidget(self._input, 1)
+        top.addWidget(ask)
+        layout = self.body()
+        layout.addWidget(self._log, 1)
+        layout.addWidget(self._step)
+        layout.addWidget(self._status)
+        layout.addLayout(nav)
+        layout.addLayout(top)
 
-    def __exit__(self, *exc):
-        self.widget.blockSignals(self._old)
+        self._input.returnPressed.connect(self._submit)
+        ask.clicked.connect(lambda *_: self._submit())
+        self._back.clicked.connect(lambda *_: self._send({"action": "back"}))
+        self._next.clicked.connect(lambda *_: self._send({"action": "next"}))
+        self._stop.clicked.connect(lambda *_: self._send({"action": "stop"}))
+        self._clear.clicked.connect(lambda *_: self._send({"action": "clear"}))
+        self.show_chat(None, {})
 
+    def _submit(self):
+        text = self._input.text().strip()
+        if text:
+            self._input.clear()
+            self._send({"action": "ask", "text": text})
 
-def _esc(text):
-    return str(text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    def _clicked(self, url):
+        index = chatview.goto_index(url.toString())
+        if index is not None:
+            self._send({"action": "goto", "index": index})
+
+    def show_chat(self, state, status):
+        html = chatview.render(state)
+        if html != getattr(self, "_html", None):
+            self._html = html
+            self._log.setHtml(html)
+            bar = self._log.verticalScrollBar()
+            bar.setValue(bar.maximum())
+        step = chatview.current_step(state)
+        self._step.setVisible(step is not None)
+        if step:
+            self._step_head.setText(step[0])
+            self._step_text.setText(step[1])
+        active = bool(state and state.get("active"))
+        self._back.setEnabled(active and state["active"]["index"] > 0)
+        self._next.setEnabled(active)
+        self._stop.setEnabled(active)
+        self._clear.setEnabled(bool(state and state.get("turns")))
+        text = status_text(status or {})
+        self._status.setText(text)
+        self._status.setVisible(bool(text) and (status or {}).get("state") != "thinking")

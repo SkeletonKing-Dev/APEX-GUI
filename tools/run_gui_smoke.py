@@ -12,6 +12,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 from pathlib import Path
 
 from apex.app import ApexApp
@@ -20,6 +21,30 @@ from apex.brain.replay import read, replay
 from apex.hosts.freecad.runner import find_freecadcmd
 
 ROOT = Path(__file__).resolve().parents[1]
+PLAN = json.dumps({"title": "Plate with a hole", "steps": [
+    {"instruction": "Create a sketch", "tool": "Sketcher_NewSketch"},
+    {"instruction": "Draw a rectangle", "tool": "Sketcher_CreateRectangle"}]})
+
+
+class ScriptedChat:
+    """Stands in for the model service so the smoke test is offline and deterministic."""
+
+    def complete(self, messages):
+        return PLAN
+
+
+def mirror_dashboard_jump(app):
+    """Once the dock's question has a plan, jump to step 2 through the dashboard's API."""
+    from apex.guide.api import GuideAPI
+    api = GuideAPI(app.guide)
+    done = []
+
+    def on_chat(state):
+        active = state.get("active")
+        if active and active["index"] == 0 and not done:
+            done.append(True)
+            threading.Timer(1.0, lambda: api.send({"action": "goto", "index": 1})).start()
+    api.subscribe(on_chat)
 
 
 def free_port() -> int:
@@ -41,6 +66,7 @@ def gui_command():
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--show", action="store_true", help="use the real display instead of offscreen")
+    ap.add_argument("--shots", help="save pictures of the APEX dock into this folder")
     args = ap.parse_args()
     cmd = gui_command()
     if not cmd:
@@ -49,11 +75,14 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="apex-smoke-") as tmp:
         port = free_port()
         recording = os.path.join(tmp, "recording.jsonl")
-        app = ApexApp(port=port, record=recording, inferrer=LearnedInferrer.load())
+        app = ApexApp(port=port, record=recording, inferrer=LearnedInferrer.load(), chat=ScriptedChat())
+        mirror_dashboard_jump(app)
         app.start()
         env = dict(os.environ, FREECAD_USER_HOME=os.path.join(tmp, "home"), CANGI_AUTOSTART="0",
                    APEX_SMOKE_PORT=str(port), APEX_PLUGIN_PATH=str(ROOT / "plugins" / "freecad" / "Cangi"),
                    APEX_SMOKE_REPORT=os.path.join(tmp, "report.json"))
+        if args.shots:
+            env["APEX_SMOKE_SHOTS"] = str(Path(args.shots).resolve())
         if not args.show:
             env["QT_QPA_PLATFORM"] = "offscreen"
         try:

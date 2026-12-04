@@ -1,25 +1,41 @@
+"""Guide service: asks the model for a plan, steps through it, and keeps every UI in sync.
+
+Messages (from a CAD plugin over the hub, or from the dashboard):
+  {"op": "guide", "action": "ask", "text": str, "platform": str}
+  {"op": "guide", "action": "next" | "back" | "stop" | "clear"}
+  {"op": "guide", "action": "goto", "index": int}           jump to a step of the active plan
+
+After every change the service publishes one chat state (see chat.ChatLog.state): to the CAD
+plugins as a "chat" overlay step next to the usual panel/highlight/region steps, and to listeners
+such as the dashboard. Both sides therefore show the same prompts, steps and current position.
+"""
 import logging
 import threading
-from typing import Callable, Dict, Optional
+from typing import Callable, Dict, List, Optional
 
 from cangi.presenter import OverlayPresenter
 from cangi.protocol import IDLE
 from cangi.schema import Event
-from cangi.walkthrough import WalkthroughController
+from cangi.walkthrough import Step, WalkthroughController
 from . import prompts
 from .catalog import CATALOGS
+from .chat import ChatLog
 from .context import ContextTracker
 from .llm import ChatClient, LLMError
 from .plan import GuidePlan, PlanError, parse_plan
-from .session import GuideSession
+from .session import FOREVER, GuideSession
 
-log = logging.getLogger("cangi.guide")
+log = logging.getLogger("apex.guide")
+
+CHAT_ID = "guide:chat"
+DEFAULT_PLATFORM = "freecad"
 
 Executor = Callable[[Callable[[], None]], None]
+Listener = Callable[[Dict], None]
 
 
 def thread_executor(fn: Callable[[], None]) -> None:
-    threading.Thread(target=fn, name="cangi-guide", daemon=True).start()
+    threading.Thread(target=fn, name="apex-guide", daemon=True).start()
 
 
 def _status(state: str, text: str = "") -> dict:
@@ -27,109 +43,172 @@ def _status(state: str, text: str = "") -> dict:
 
 
 class GuideService:
-    """Handles guide messages from plugins: asks the model for a plan, then steps through it."""
-
     def __init__(self, client: ChatClient, controller: WalkthroughController,
                  presenter: OverlayPresenter, catalogs: Optional[Dict[str, Dict[str, str]]] = None,
-                 executor: Executor = thread_executor):
+                 executor: Executor = thread_executor, knowledge=None, backend: str = ""):
+        """knowledge: optional retriever with search(query, platform) -> list of passages (RAG)."""
         self.client = client
         self.controller = controller
         self.presenter = presenter
         self.catalogs = CATALOGS if catalogs is None else catalogs
+        self.knowledge = knowledge
+        self.backend = backend
         self.context = ContextTracker()
+        self.chat = ChatLog()
         self._executor = executor
         self._lock = threading.RLock()
         self._session: Optional[GuideSession] = None
+        self._session_turn: Optional[int] = None
+        self._status = IDLE
         self._token = 0
+        self._listeners: List[Listener] = []
+
+    # ----- observers ---------------------------------------------------------------------------
+
+    def subscribe(self, listener: Listener) -> None:
+        self._listeners.append(listener)
+
+    def state(self) -> Dict:
+        with self._lock:
+            return self.chat.state(self._session, self._session_turn, self._status, True, self.backend)
+
+    # ----- input -------------------------------------------------------------------------------
 
     def handle_message(self, msg: dict) -> None:
         if msg.get("op") != "guide":
             return
         action = msg.get("action")
         if action == "ask":
-            self._ask(str(msg.get("platform", "")), str(msg.get("text", "")).strip())
-        elif action in ("next", "back", "stop"):
+            platform = str(msg.get("platform") or DEFAULT_PLATFORM)
+            self._ask(platform, str(msg.get("text", "")).strip(), str(msg.get("origin") or platform))
+        elif action in ("next", "back", "stop", "clear"):
             self._navigate(action)
+        elif action == "goto":
+            try:
+                self._goto(int(msg.get("index")))
+            except (TypeError, ValueError):
+                return
 
     def on_event(self, event: Event) -> None:
         self.context.update(event)
         with self._lock:
             if self._session and self._session.matches(event):
                 self._advance_locked()
+                self._publish_locked()
 
-    def _ask(self, platform: str, text: str) -> None:
+    # ----- asking ------------------------------------------------------------------------------
+
+    def _ask(self, platform: str, text: str, origin: str) -> None:
         if not text:
             return
         with self._lock:
             self._token += 1
             token = self._token
             self._end_locked()
-        self.presenter.refresh(_status("thinking", "Thinking..."))
-        self._executor(lambda: self._run_ask(token, platform, text))
+            follow_up = self.chat.recent_requests()
+            self.chat.user(text, platform, origin)
+            self._status = _status("thinking", "Thinking...")
+            self._publish_locked()
+        self._executor(lambda: self._run_ask(token, platform, text, follow_up))
 
-    def _run_ask(self, token: int, platform: str, text: str) -> None:
+    def _run_ask(self, token: int, platform: str, text: str, earlier: List[str]) -> None:
         try:
-            plan = self._request_plan(platform, text)
+            plan, sources = self._request_plan(platform, text, earlier)
         except (LLMError, PlanError) as exc:
             log.warning("guide request failed: %s", exc)
-            self._finish_ask(token, None, str(exc))
+            self._finish_ask(token, None, [], platform, str(exc))
             return
         except Exception:
             log.exception("guide request crashed")
-            self._finish_ask(token, None, "unexpected error")
+            self._finish_ask(token, None, [], platform, "unexpected error")
             return
-        self._finish_ask(token, GuideSession(plan, platform), "")
+        self._finish_ask(token, plan, sources, platform, "")
 
-    def _request_plan(self, platform: str, text: str) -> GuidePlan:
+    def _request_plan(self, platform: str, text: str, earlier: List[str]):
         catalog = self.catalogs.get(platform, {})
+        passages = []
+        if self.knowledge is not None:
+            try:
+                passages = self.knowledge.search(text, platform)
+            except Exception:
+                log.exception("knowledge search failed; continuing without it")
         messages = [
-            {"role": "system", "content": prompts.system_prompt(platform, catalog)},
-            {"role": "user", "content": prompts.user_prompt(text, self.context.summary(platform))},
+            {"role": "system", "content": prompts.system_prompt(platform, catalog, grounded=bool(passages))},
+            {"role": "user", "content": prompts.user_prompt(text, self.context.summary(platform), passages, earlier)},
         ]
         reply = self.client.complete(messages)
         try:
-            return parse_plan(reply, catalog)
+            plan = parse_plan(reply, catalog)
         except PlanError as exc:
             messages += [{"role": "assistant", "content": reply},
                          {"role": "user", "content": prompts.repair_prompt(str(exc))}]
-        return parse_plan(self.client.complete(messages), catalog)
+            plan = parse_plan(self.client.complete(messages), catalog)
+        return plan, [p.citation() for p in passages]
 
-    def _finish_ask(self, token: int, session: Optional[GuideSession], error: str) -> None:
+    def _finish_ask(self, token: int, plan: Optional[GuidePlan], sources: list, platform: str,
+                    error: str) -> None:
         with self._lock:
             if token != self._token:
                 return
-            if session is None:
-                self.presenter.refresh(_status("error", error))
-                return
-            self._session = session
-            self._show_locked()
+            if plan is None:
+                self.chat.error(error)
+                self._status = _status("error", error)
+            else:
+                turn = self.chat.plan(plan, sources)
+                self._session = GuideSession(plan, platform)
+                self._session_turn = turn["id"]
+                self._status = IDLE
+            self._publish_locked()
+
+    # ----- navigation --------------------------------------------------------------------------
 
     def _navigate(self, action: str) -> None:
         with self._lock:
-            if action == "stop":
+            if action in ("stop", "clear"):
                 self._token += 1
                 self._end_locked()
-                self.presenter.refresh(IDLE)
+                if action == "clear":
+                    self.chat.clear()
+                self._status = IDLE
             elif self._session is None:
                 return
             elif action == "next":
                 self._advance_locked()
-            elif self._session.back():
-                self._show_locked()
+            elif not self._session.back():
+                return
+            self._publish_locked()
+
+    def _goto(self, index: int) -> None:
+        with self._lock:
+            if self._session is None or not self._session.goto(index):
+                return
+            self._publish_locked()
 
     def _advance_locked(self) -> None:
         session = self._session
         if session.advance():
-            self._show_locked()
             return
         title = session.plan.title
         self._end_locked()
-        self.presenter.refresh(_status("done", "Finished: " + title))
-
-    def _show_locked(self) -> None:
-        self.controller.show_guide(self._session.overlay_steps())
-        self.presenter.refresh(IDLE)
+        self.chat.note("Finished: " + title)
+        self._status = _status("done", "Finished: " + title)
 
     def _end_locked(self) -> None:
         self._session = None
-        self.controller.clear_guide()
+        self._session_turn = None
+
+    # ----- output ------------------------------------------------------------------------------
+
+    def _publish_locked(self) -> None:
+        """Send the whole guide state: overlay steps to the plugins, chat state to listeners."""
+        state = self.chat.state(self._session, self._session_turn, self._status, True, self.backend)
+        steps = self._session.overlay_steps() if self._session else []
+        if self.chat.turns or self._session:
+            steps.append(Step(CHAT_ID, "chat", 0, FOREVER, state))
+        self.controller.show_guide(steps)
+        self.presenter.refresh(self._status)
+        for fn in list(self._listeners):
+            try:
+                fn({"type": "chat", **state})
+            except Exception:
+                log.exception("chat listener failed")

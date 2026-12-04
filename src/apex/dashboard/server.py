@@ -1,6 +1,6 @@
 """Local presentation dashboard: static UI + JSON API + Server-Sent Events. Standard library only.
 
-The dashboard depends on apex.brain.api (and the simulated host) only, so it can be replaced or
+The dashboard depends on apex.brain.api, apex.guide.api (and the simulated host) only, so it can be replaced or
 moved into the FreeCAD dock without changing the brain. It binds to 127.0.0.1 and loads no
 external resources, so it works in the offline demo.
 """
@@ -14,6 +14,7 @@ from typing import Optional
 from urllib.parse import parse_qs, urlparse
 
 from apex.brain.api import BrainAPI
+from apex.guide.api import DisabledGuide
 from apex.hosts.sim import SimHost
 
 log = logging.getLogger("apex.dashboard")
@@ -21,16 +22,18 @@ STATIC = Path(__file__).with_name("static")
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
          ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml"}
 FORWARDED = ("trace", "snapshot", "hud", "focus", "decision", "intents", "rendered", "settings", "closed",
-             "rejected", "intent_view")
+             "rejected", "intent_view", "chat")
 
 
 class Dashboard:
-    def __init__(self, api: BrainAPI, host: str = "127.0.0.1", port: int = 8770):
+    def __init__(self, api: BrainAPI, host: str = "127.0.0.1", port: int = 8770, guide=None):
         self.api = api
+        self.guide = guide or DisabledGuide()
         self.sim = SimHost(api.send)
         self._clients = set()
         self._lock = threading.Lock()
         api.subscribe(self._broadcast)
+        self.guide.subscribe(self._broadcast)
         dashboard = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -138,6 +141,8 @@ class Dashboard:
             return self._json(h, self.api.model_card())
         if path == "/api/exercises":
             return self._json(h, self.api.exercises())
+        if path == "/api/chat":
+            return self._json(h, self.guide.state())
         name = "index.html" if path in ("/", "") else path.lstrip("/")
         file = (STATIC / name).resolve()
         if STATIC.resolve() not in file.parents or not file.is_file():
@@ -161,6 +166,8 @@ class Dashboard:
         try:
             if path == "/api/message":
                 return self._json(h, {"handled": self.api.send(body)})
+            if path == "/api/chat":
+                return self._json(h, {"handled": self.guide.send(body), "state": self.guide.state()})
             if path == "/api/settings":
                 return self._json(h, self.api.settings(body.get("use_inferred"), body.get("allow_inferred_warnings")))
             if path == "/api/fixtures/run":

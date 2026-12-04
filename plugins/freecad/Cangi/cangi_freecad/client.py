@@ -10,12 +10,14 @@ log = logging.getLogger("cangi.client")
 class Client:
     """Sends events to the hub and hands received overlay frames to on_frame (called on a worker thread)."""
 
-    def __init__(self, platform, host, port, on_frame, retry_s=1.0, maxsize=10000, on_connect=None):
+    def __init__(self, platform, host, port, on_frame, retry_s=1.0, maxsize=10000, on_connect=None,
+                 on_disconnect=None):
         self.platform = platform
         self.host = host
         self.port = port
         self.on_frame = on_frame
         self.on_connect = on_connect
+        self.on_disconnect = on_disconnect
         self.retry_s = retry_s
         self._outbox = queue.Queue(maxsize)
         self._pending = None
@@ -55,6 +57,11 @@ class Client:
                 except Exception:
                     log.exception("connect handler failed")
             self._session(sock)
+            if self.on_disconnect:
+                try:
+                    self.on_disconnect()
+                except Exception:
+                    log.exception("disconnect handler failed")
             self._stop.wait(self.retry_s)
 
     def _session(self, sock):

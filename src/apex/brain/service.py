@@ -386,7 +386,8 @@ class DiagnosticService:
             steps.append({"id": STEP_PREFIX + "panel", "kind": "panel", "priority": 6,
                           "lifetime_s": WARN_LIFETIME_S,
                           "payload": {"lines": [hint["title"], hint["text"]], "scope": route,
-                                      "finding_id": finding.id, "dismissable": True}})
+                                      "finding_id": finding.id, "dismissable": True,
+                                      "status": finding.status}})
         if message is not None:
             route = dict(message.scope.to_dict(), revision=message.revision)
             steps.append({"id": STEP_PREFIX + "message", "kind": "panel", "priority": 5,
