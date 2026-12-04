@@ -43,8 +43,9 @@ is printed by `App.getUserAppDataDir()` in the FreeCAD Python console):
 Start FreeCAD. The plugin connects to 127.0.0.1:8765. Open a sketch. The **APEX** dock has a
 **Design intent** section: choosing an intent from the dropdown applies it at once; **Auto** leaves it
 to the learned model, and the dock shows the inferred intent and its confidence. It also has
-**Check now**, **Dismiss hint** and the hint level. Intent chosen in the dock or the dashboard shows
-in both. The dashboard (http://127.0.0.1:8770/) follows the sketch being edited and also has
+**Check now** and the hint level. A current hint appears at the top of the dock with **Dismiss**.
+Intent chosen in the dock or the dashboard shows in both. With `--guide`, the **Guide** section and
+the dashboard's **Guide** tab show the same conversation, and either can ask or step through it. The dashboard (http://127.0.0.1:8770/) follows the sketch being edited and also has
 a simulated CAD host, so the demo works without FreeCAD.
 
 Other commands:

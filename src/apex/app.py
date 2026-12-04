@@ -10,7 +10,7 @@ from .brain.service import STEP_PREFIX, DiagnosticService, ServiceConfig
 
 log = logging.getLogger("apex.app")
 
-GUIDE_OFF_TEXT = "Guide is off. Start apex run with --guide."
+from .guide.api import OFF_TEXT as GUIDE_OFF_TEXT
 
 
 class ApexApp:
@@ -22,7 +22,8 @@ class ApexApp:
                  on_event: Optional[Callable[[Event], None]] = None,
                  tick_s: float = 0.1, brain: bool = True,
                  brain_config: Optional[ServiceConfig] = None, inferrer=None,
-                 record: Optional[str] = None, dashboard_port: Optional[int] = None):
+                 record: Optional[str] = None, dashboard_port: Optional[int] = None,
+                 knowledge=None, guide_backend: str = ""):
         diagnoser = None
         if demo:
             from cangi.demo import demo_diagnoser
@@ -38,19 +39,22 @@ class ApexApp:
             self.brain = DiagnosticService(self._publish_diagnostics, brain_config, inferrer,
                                            recorder=self.recorder)
             self.pipeline.add_message_handler(self.brain.handle_message)
-        self.dashboard = None
-        if dashboard_port is not None and self.brain is not None:
-            from .brain.api import BrainAPI
-            from .dashboard.server import Dashboard
-            self.dashboard = Dashboard(BrainAPI(self.brain), port=dashboard_port)
         self.guide = None
         if chat is not None:
             from .guide import GuideService
-            self.guide = GuideService(chat, self.pipeline.controller, self.pipeline.presenter)
+            self.guide = GuideService(chat, self.pipeline.controller, self.pipeline.presenter,
+                                      knowledge=knowledge, backend=guide_backend)
             self.pipeline.add_event_listener(self.guide.on_event)
             self.pipeline.add_message_handler(self._guide_message)
         else:
             self.pipeline.add_message_handler(self._guide_off)
+        self.dashboard = None
+        if dashboard_port is not None and self.brain is not None:
+            from .brain.api import BrainAPI
+            from .dashboard.server import Dashboard
+            from .guide.api import DisabledGuide, GuideAPI
+            guide_api = GuideAPI(self.guide) if self.guide else DisabledGuide()
+            self.dashboard = Dashboard(BrainAPI(self.brain), port=dashboard_port, guide=guide_api)
 
     def _guide_message(self, message: dict) -> bool:
         if message.get("op") != "guide":

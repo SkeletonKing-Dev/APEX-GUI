@@ -1,4 +1,4 @@
-from typing import Dict
+from typing import Dict, Sequence
 
 from cangi.schema import EVENT_TYPES
 from .catalog import APP_NAMES
@@ -16,7 +16,13 @@ SCHEMA = """{
 }"""
 
 
-def system_prompt(platform: str, catalog: Dict[str, str]) -> str:
+GROUNDING = (
+    "- Reference passages from the {app} documentation are given with the request, numbered [1], [2]. "
+    "Prefer them over memory: use the button names, menu paths, workbench names and values they give. "
+    "If they do not cover something, keep that step short and generic rather than inventing details.\n")
+
+
+def system_prompt(platform: str, catalog: Dict[str, str], grounded: bool = False) -> str:
     app = APP_NAMES.get(platform, platform or "a CAD application")
     tools = "\n".join("  %s: %s" % (k, v) for k, v in catalog.items()) or "  (none)"
     return (
@@ -39,13 +45,22 @@ def system_prompt(platform: str, catalog: Dict[str, str]) -> str:
         "for example the corner where a rectangle starts. Otherwise null.\n"
         "- expect: the event that shows the step is done. event is one of: %s. "
         "type is a lowercase entity type such as sketch, body, pad, box. Use null if unsure.\n"
-        "- Say which workbench is needed when it matters.\n\n"
+        "- Say which workbench is needed when it matters.\n"
+        "%s\n"
         "Available tools:\n%s"
-    ) % (app, SCHEMA, ", ".join(EVENT_TYPES), tools)
+    ) % (app, SCHEMA, ", ".join(EVENT_TYPES), GROUNDING.format(app=app) if grounded else "", tools)
 
 
-def user_prompt(request: str, context: str) -> str:
-    return "Current state: %s\n\nUser request: %s" % (context, request)
+def user_prompt(request: str, context: str, passages: Sequence = (), earlier: Sequence[str] = ()) -> str:
+    """passages: retrieved knowledge with .title and .text (see apex.rag); earlier: previous requests."""
+    parts = ["Current state: %s" % context]
+    if earlier:
+        parts.append("Earlier requests in this session (oldest first): " + " | ".join(earlier))
+    if passages:
+        parts.append("Reference passages:\n" + "\n".join(
+            "[%d] %s: %s" % (i + 1, p.title, p.text) for i, p in enumerate(passages)))
+    parts.append("User request: %s" % request)
+    return "\n\n".join(parts)
 
 
 def repair_prompt(error: str) -> str:

@@ -18,7 +18,7 @@ const ACTION = {
 };
 
 const S = { state: null, view: null, selected: "", traces: [], hud: null, renders: [], model: null,
-  fixtures: [], scrub: 1, playing: false };
+  fixtures: [], scrub: 1, playing: false, chat: null };
 
 /* ----- helpers --------------------------------------------------------------------------- */
 const $ = (id) => document.getElementById(id);
@@ -86,6 +86,7 @@ function connect() {
   const es = new EventSource("/api/events");
   es.addEventListener("hello", () => { setConn(true); refresh(); });
   es.onerror = () => setConn(false);
+  es.addEventListener("chat", (ev) => { S.chat = JSON.parse(ev.data); renderChat(); });
   for (const type of ["trace", "snapshot", "hud", "focus", "decision", "intents", "rendered", "settings", "closed", "intent_view"]) {
     es.addEventListener(type, (ev) => {
       const rec = JSON.parse(ev.data);
@@ -524,6 +525,56 @@ function renderModel() {
     m.features.map((f, j) => `<tr><td>${esc(f)}</td>${m.classes.map((_, k) => cell(m.weights[k][j])).join("")}</tr>`).join("") + `</tbody>`;
 }
 
+/* ----- render: guide chat ---------------------------------------------------------------- */
+const ORIGIN = { dashboard: "dashboard", freecad: "FreeCAD", autocad: "AutoCAD", qcad: "QCAD" };
+const STATUS = { thinking: "warn", error: "bad", done: "ok", idle: "" };
+function chat(action, extra) {
+  return api("/api/chat", Object.assign({ action }, extra || {})).then((r) => { S.chat = r.state; renderChat(); }).catch((e) => toast(e.message));
+}
+function renderChat() {
+  const c = S.chat; if (!c) return;
+  const active = c.active;
+  $("guide-dot").hidden = !(active || (c.status && c.status.state === "thinking"));
+  $("chat-backend").textContent = c.enabled ? (c.backend || "") : "";
+  const st = c.status || { state: "idle", text: "" };
+  $("chat-status").textContent = !c.enabled ? "off" : st.state === "idle" ? (active ? "guiding" : "ready") : st.state;
+  $("chat-status").className = "pill " + (!c.enabled ? "bad" : STATUS[st.state] || (active ? "live" : ""));
+  for (const id of ["chat-back", "chat-next", "chat-stop"]) $(id).disabled = !active;
+  $("chat-back").disabled = !active || active.index === 0;
+  $("chat-clear").disabled = !c.turns.length;
+  $("chat-input").disabled = !c.enabled;
+  const log = $("chat-log");
+  if (!c.enabled) { log.innerHTML = `<div class="muted">${esc(c.reason)}</div>`; }
+  else if (!c.turns.length && st.state !== "thinking") { log.innerHTML = `<div class="muted">No conversation yet. Ask here or in the FreeCAD dock.</div>`; }
+  else {
+    log.innerHTML = c.turns.map((t) => {
+      if (t.role === "user") return `<div class="msg user"><div class="bubble">${esc(t.text)}</div><div class="who">from ${esc(ORIGIN[t.origin] || t.origin)}</div></div>`;
+      if (t.kind === "error") return `<div class="msg bot error"><div class="bubble">${badge({ cls: "bad", icon: "!", text: "error" })} ${esc(t.text)}</div></div>`;
+      if (t.kind === "note") return `<div class="msg bot note"><div class="bubble">${esc(t.text)}</div></div>`;
+      const live = active && active.turn === t.id;
+      const steps = t.steps.map((s, i) => {
+        const cls = live ? (i < active.index ? "done" : i === active.index ? "current" : "") : "";
+        return `<li class="${cls}" ${live ? `data-goto="${i}" title="Jump to this step"` : ""}><span class="n">${i + 1}</span><span class="txt">${esc(s.instruction)}${s.tool ? ` <code>${esc(s.tool)}</code>` : ""}</span></li>`;
+      }).join("");
+      const src = t.sources && t.sources.length ? `<div class="cites small muted">Sources: ${t.sources.map((s, i) => `[${i + 1}] ${esc(s.title)}`).join(" · ")}</div>` : "";
+      return `<div class="msg bot ${live ? "live" : ""}"><div class="bubble"><div class="plan-title">${esc(t.title)}${live ? ` <span class="muted small">step ${active.index + 1} of ${active.total}</span>` : ""}</div><ol class="steps">${steps}</ol>${src}</div></div>`;
+    }).join("") + (st.state === "thinking" ? `<div class="msg bot"><div class="bubble typing">Thinking<span>.</span><span>.</span><span>.</span></div></div>` : "");
+    log.scrollTop = log.scrollHeight;
+  }
+  const turn = active ? c.turns.find((t) => t.id === active.turn) : [...c.turns].reverse().find((t) => t.kind === "plan");
+  const cur = active && turn ? turn.steps[active.index] : null;
+  $("chat-step-meta").textContent = active ? `${active.title} · ${active.index + 1}/${active.total}` : "";
+  $("chat-current").innerHTML = cur
+    ? `<div class="big-step">${esc(cur.instruction)}</div>${cur.tool ? `<div class="small">Toolbar button highlighted in FreeCAD: <code>${esc(cur.tool)}</code></div>` : ""}${cur.region ? `<div class="small">Area circled in the sketch: ${esc(cur.region)}</div>` : ""}${cur.expect ? `<div class="small muted">Advances by itself on: ${esc(cur.expect)}</div>` : ""}`
+    : `<span class="muted">${st.state === "error" ? esc(st.text) : st.state === "done" ? esc(st.text) : "No active plan."}</span>`;
+  $("hud-guide").hidden = !cur;
+  $("hud-guide").innerHTML = cur ? `<span class="muted small">Guide · step ${active.index + 1}/${active.total}</span><div>${esc(cur.instruction)}</div>` : "";
+  const sources = turn && turn.sources ? turn.sources : [];
+  $("chat-sources").innerHTML = sources.length
+    ? sources.map((s, i) => `<div class="source"><div><strong>[${i + 1}] ${esc(s.title)}</strong> <span class="muted small">${esc(s.source || "")}${s.score != null ? ` · score ${fmt(s.score, 2)}` : ""}</span></div><div class="small">${esc(s.snippet || "")}</div></div>`).join("")
+    : `<span class="muted small">None. Retrieval adds FreeCAD documentation passages here when the knowledge base is on.</span>`;
+}
+
 /* ----- events ---------------------------------------------------------------------------- */
 function bind() {
   for (const b of document.querySelectorAll(".tabs button")) b.addEventListener("click", () => {
@@ -560,6 +611,15 @@ function bind() {
   $("intent-distance").addEventListener("change", () => {
     const d = currentDeclaration(); if (d && d.relation.startsWith("fixed_offset")) declare(d.relation);
   });
+  $("chat-form").addEventListener("submit", (e) => {
+    e.preventDefault(); const text = $("chat-input").value.trim(); if (!text) return;
+    $("chat-input").value = ""; chat("ask", { text });
+  });
+  $("chat-back").addEventListener("click", () => chat("back"));
+  $("chat-next").addEventListener("click", () => chat("next"));
+  $("chat-stop").addEventListener("click", () => chat("stop"));
+  $("chat-clear").addEventListener("click", () => chat("clear"));
+  $("chat-log").addEventListener("click", (e) => { const li = e.target.closest("[data-goto]"); if (li) chat("goto", { index: +li.dataset.goto }); });
   $("hud-check").addEventListener("click", () => message("check"));
   $("hud-dismiss").addEventListener("click", () => message("dismiss", { finding_id: $("hud-dismiss").dataset.finding }));
   $("log").addEventListener("click", (e) => {
@@ -600,6 +660,7 @@ async function init() {
   try { S.fixtures = await api("/api/fixtures"); } catch (e) { S.fixtures = []; }
   try { S.model = await api("/api/model"); } catch (e) { S.model = null; }
   try { S.traces = await api("/api/traces"); } catch (e) { S.traces = []; }
+  try { S.chat = await api("/api/chat"); renderChat(); } catch (e) { S.chat = null; }
   await refresh();
   const tab = new URLSearchParams(location.search).get("tab");
   if (tab) document.querySelector(`.tabs [data-tab="${tab}"]`).click();

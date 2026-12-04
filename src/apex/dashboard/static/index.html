@@ -14,6 +14,7 @@
   </div>
   <nav class="tabs" role="tablist">
     <button role="tab" data-tab="live" class="active">Live</button>
+    <button role="tab" data-tab="guide">Guide <span id="guide-dot" class="dot" hidden></span></button>
     <button role="tab" data-tab="fixtures">Demo fixtures</button>
     <button role="tab" data-tab="model">Intent model</button>
     <button role="tab" data-tab="how">How it works</button>
@@ -123,6 +124,7 @@
           <div class="dock">
             <div class="dock-title">APEX · Design intent</div>
             <div id="hud-body" class="dock-body"></div>
+            <div id="hud-guide" class="dock-guide" hidden></div>
             <div class="dock-actions">
               <button class="btn small" id="hud-check">Check now</button>
               <button class="btn small" id="hud-dismiss">Dismiss hint</button>
@@ -144,6 +146,37 @@
           <pre id="inspect" class="inspect" hidden></pre>
         </article>
       </div>
+    </div>
+  </section>
+
+  <!-- GUIDE ------------------------------------------------------------------------------- -->
+  <section id="tab-guide" class="tab">
+    <div class="grid guide-grid">
+      <article class="card chat-card">
+        <header class="card-head">
+          <h2>Guide chat</h2>
+          <span><span id="chat-backend" class="muted small"></span> <span id="chat-status" class="pill"></span></span>
+        </header>
+        <p class="muted small">The same conversation as the APEX dock in FreeCAD. Ask, step or jump from either side.</p>
+        <div id="chat-log" class="chat-log" aria-live="polite"></div>
+        <div class="chat-nav">
+          <button class="btn small" id="chat-back">◀ Back</button>
+          <button class="btn small primary" id="chat-next">Next ▶</button>
+          <button class="btn small" id="chat-stop">Stop</button>
+          <span class="grow"></span>
+          <button class="btn small ghost" id="chat-clear">Clear chat</button>
+        </div>
+        <form id="chat-form" class="chat-form">
+          <input id="chat-input" type="text" autocomplete="off" placeholder="Ask for help, e.g. make a plate with a centred hole">
+          <button class="btn primary" type="submit">Ask</button>
+        </form>
+      </article>
+      <article class="card">
+        <header class="card-head"><h2>Current step</h2><span id="chat-step-meta" class="muted small"></span></header>
+        <div id="chat-current" class="chat-current"></div>
+        <header class="card-head"><h2>Sources</h2><span class="muted small">retrieved knowledge used for the plan</span></header>
+        <div id="chat-sources" class="chat-sources"></div>
+      </article>
     </div>
   </section>
 

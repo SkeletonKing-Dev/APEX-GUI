@@ -19,12 +19,14 @@ def start(host=None, port=None):
     class Bridge(QtCore.QObject):
         frame = QtCore.Signal(object)
         connected = QtCore.Signal()
+        disconnected = QtCore.Signal()
 
     host = host or os.environ.get("CANGI_HOST", "127.0.0.1")
     port = int(port or os.environ.get("CANGI_PORT", "8765"))
 
     bridge = Bridge()
-    client = Client("freecad", host, port, on_frame=bridge.frame.emit, on_connect=bridge.connected.emit)
+    client = Client("freecad", host, port, on_frame=bridge.frame.emit, on_connect=bridge.connected.emit,
+                    on_disconnect=bridge.disconnected.emit)
     tracker = SnapshotTracker(client.send, ".".join(FreeCAD.Version()[:3]))
     watcher = SketchWatcher(
         tracker,
@@ -32,13 +34,15 @@ def start(host=None, port=None):
         resolve=_resolve, pending_transaction=_pending_transaction,
         sketches_of=_sketches_of, in_edit=_in_edit)
     hud = Hud(Gui.getMainWindow(),
-              on_action=lambda action, text: client.send({"op": "guide", "action": action, "text": text}),
+              on_guide=lambda message: client.send(dict(message, op="guide")),
               on_diagnostic=lambda message: _diagnostic(client, watcher, message),
               scope=lambda: _active_scope(tracker),
               on_rendered=lambda finding_id: client.send(
                   {"op": "rendered", "finding_id": finding_id, "t_ns": time.monotonic_ns()}))
     bridge.frame.connect(hud.apply)
     bridge.connected.connect(watcher.reconnected)
+    bridge.connected.connect(lambda: hud.set_connected(True))
+    bridge.disconnected.connect(lambda: hud.set_connected(False))
     watcher.on_focus = hud.rerender
 
     def emit(kind, entity_id, entity_type, props=None):

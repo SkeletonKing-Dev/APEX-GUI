@@ -74,12 +74,19 @@ step-by-step plan, and cangi walks the user through it inside FreeCAD.
 
        uv run --env-file .env apex run --guide
 
-4. In FreeCAD open the "Cangi" dock on the right, type a request such as `help me model a cube`
-   and press Enter.
+4. In FreeCAD use the **Guide** section of the **APEX** dock on the right: type a request such as
+   `help me model a cube` and press Enter. Or ask from the dashboard's **Guide** tab
+   (`apex run --guide --dashboard`).
+
+The conversation is mirrored. The core keeps one chat state (prompts, plans, current step, status)
+and publishes it after every change: to the plugins as a `chat` overlay step and to the dashboard
+as a `chat` event. Ask, Next, Back, Stop, Clear, or clicking a step to jump to it, work from
+either side and show on both. Guide messages are
+`{"op": "guide", "action": "ask" | "next" | "back" | "stop" | "clear" | "goto", "text"?, "index"?}`.
 
 Each step shows:
 
-- an instruction and "Step n/m" in the dock
+- the conversation with the plan's steps (done, current, to do) and the current instruction in the dock
 - a yellow outline on the toolbar button to use (only when that button is on screen, so switch to
   the right workbench first)
 - a red circle in the sketch where to work, drawn in sketch coordinates through the sketch placement
@@ -137,7 +144,8 @@ Step kinds a diagnosis can produce:
       bench.py                   `cangi bench`
     plugins/
       freecad/Cangi/             FreeCAD Mod: client, observers, snapshot adapter, watcher, plan,
-                                 scene, toolbar, panel (guide + design intent), hud
+                                 scene, toolbar, panel (hint, design intent, guide chat), intent and
+                                 chatview (pure logic for the dock), style, hud
       autocad/                   C# project
       qcad/telemetry.js
     tests/

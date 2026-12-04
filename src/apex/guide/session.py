@@ -35,6 +35,12 @@ class GuideSession:
         self.index -= 1
         return True
 
+    def goto(self, index: int) -> bool:
+        if not 0 <= index < len(self.plan.steps) or index == self.index:
+            return False
+        self.index = index
+        return True
+
     def matches(self, event: Event) -> bool:
         """True if the event shows the current step is done."""
         e = self.current.expect

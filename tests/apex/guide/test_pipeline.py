@@ -67,7 +67,7 @@ def test_buttons_and_event_driven_advance(connect):
         c.send({"platform": "freecad", "op": "guide", "action": "back"})
         frames_until(c, lambda f: not has(f, "guide:region") and has(f, "guide:panel"))
         c.send({"platform": "freecad", "op": "guide", "action": "stop"})
-        last = frames_until(c, lambda f: f["steps"] == [])[-1]
+        last = frames_until(c, lambda f: all(x["kind"] == "chat" for x in f["steps"]))[-1]
         assert last["status"]["state"] == "idle"
     finally:
         p.stop()

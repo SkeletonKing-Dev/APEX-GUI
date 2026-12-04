@@ -57,8 +57,18 @@ def nav(service, action):
     service.handle_message({"op": "guide", "action": action, "platform": "freecad"})
 
 
+def overlay(frame):
+    """Overlay steps without the chat state (which every frame carries once a chat exists)."""
+    return [s for s in frame["steps"] if s["id"] != "guide:chat"]
+
+
 def ids(frame):
-    return [s["id"] for s in frame["steps"]]
+    return [s["id"] for s in overlay(frame)]
+
+
+def chat(frame):
+    found = [s["payload"] for s in frame["steps"] if s["id"] == "guide:chat"]
+    return found[0] if found else None
 
 
 def test_ask_shows_thinking_then_first_step():
@@ -92,7 +102,7 @@ def test_next_back_and_finish():
     assert "guide:region" not in ids(rec.last)
     nav(service, "next")
     nav(service, "next")
-    assert rec.last["steps"] == []
+    assert overlay(rec.last) == []
     assert rec.last["status"] == {"state": "done", "text": "Finished: Cube"}
 
 
@@ -100,7 +110,7 @@ def test_stop_clears():
     service, rec = build(FakeChat(PLAN))
     ask(service)
     nav(service, "stop")
-    assert rec.last["steps"] == [] and rec.last["status"]["state"] == "idle"
+    assert overlay(rec.last) == [] and rec.last["status"]["state"] == "idle"
     n = len(rec.frames)
     nav(service, "next")
     assert len(rec.frames) == n
@@ -128,7 +138,7 @@ def test_second_bad_reply_reports_error():
     service, rec = build(FakeChat("nonsense", "still nonsense"))
     ask(service)
     assert rec.last["status"]["state"] == "error"
-    assert rec.last["steps"] == []
+    assert overlay(rec.last) == []
 
 
 def test_llm_error_reported_without_retry():
@@ -153,7 +163,7 @@ def test_new_ask_replaces_old_guide_immediately():
     pending.pop()()
     assert "guide:panel" in ids(rec.last)
     ask(service)
-    assert rec.last["steps"] == [] and rec.last["status"]["state"] == "thinking"
+    assert overlay(rec.last) == [] and rec.last["status"]["state"] == "thinking"
 
 
 def test_stale_result_is_discarded():
@@ -175,7 +185,7 @@ def test_stop_while_thinking_discards_result():
     ask(service)
     nav(service, "stop")
     pending[0]()
-    assert rec.last["steps"] == [] and rec.last["status"]["state"] == "idle"
+    assert overlay(rec.last) == [] and rec.last["status"]["state"] == "idle"
 
 
 def test_ignores_other_messages_and_empty_ask():
@@ -185,3 +195,57 @@ def test_ignores_other_messages_and_empty_ask():
     ask(service, "   ")
     nav(service, "dance")
     assert rec.frames == [] and chat.calls == []
+
+
+def test_chat_state_holds_prompt_plan_and_position():
+    service, rec = build(FakeChat(PLAN))
+    seen = []
+    service.subscribe(seen.append)
+    ask(service, "model a cube")
+    state = chat(rec.last)
+    assert [t["role"] for t in state["turns"]] == ["user", "assistant"]
+    assert state["turns"][0]["text"] == "model a cube"
+    plan = state["turns"][1]
+    assert plan["title"] == "Cube" and [s["instruction"] for s in plan["steps"]] == ["Create a body", "Create a sketch"]
+    assert state["active"] == {"turn": plan["id"], "index": 0, "total": 2, "title": "Cube", "platform": "freecad"}
+    assert seen[-1]["type"] == "chat" and seen[-1]["active"] == state["active"]
+    assert seen[0]["status"]["state"] == "thinking"
+
+
+def test_any_side_can_navigate_and_both_see_it():
+    service, rec = build(FakeChat(PLAN))
+    seen = []
+    service.subscribe(seen.append)
+    ask(service)                                                       # from the FreeCAD dock
+    service.handle_message({"op": "guide", "action": "goto", "index": 1, "origin": "dashboard"})
+    assert chat(rec.last)["active"]["index"] == 1 == seen[-1]["active"]["index"]
+    assert "guide:region" in ids(rec.last)
+    service.handle_message({"op": "guide", "action": "goto", "index": 9})
+    assert chat(rec.last)["active"]["index"] == 1
+    nav(service, "next")                                               # finishes the plan
+    state = chat(rec.last)
+    assert state["active"] is None and state["turns"][-1]["text"] == "Finished: Cube"
+    assert service.state()["turns"] == state["turns"]
+
+
+def test_clear_forgets_the_conversation():
+    service, rec = build(FakeChat(PLAN))
+    ask(service)
+    nav(service, "clear")
+    assert rec.last["steps"] == [] and service.state()["turns"] == []
+
+
+def test_errors_are_kept_in_the_chat():
+    service, rec = build(FakeChat(LLMError("rate limited")))
+    ask(service)
+    assert chat(rec.last)["turns"][-1] == {"role": "assistant", "kind": "error", "text": "rate limited",
+                                            "id": 2}
+
+
+def test_follow_up_request_carries_earlier_prompts():
+    chat_client = FakeChat(PLAN, PLAN)
+    service, _ = build(chat_client)
+    ask(service, "make a plate")
+    ask(service, "now add a hole")
+    user = chat_client.calls[1][1]["content"]
+    assert "make a plate" in user and user.endswith("User request: now add a hole")
