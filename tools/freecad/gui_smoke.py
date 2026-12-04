@@ -77,9 +77,12 @@ def main():
         sk.addConstraint(Sketcher.Constraint("Radius", 4, 5.0))
     tx("hole", hole)
 
-    # Declare intent from the dock, exactly as a learner would.
+    # With nothing chosen the dock shows the brain's inferred intent.
+    shown = pump(4.0, until=lambda: "Inferred" in hud.diagnostics._headline.text())
+    log("inferred intent shown", shown=shown, headline=hud.diagnostics._headline.text()[:120])
+
+    # Choose an intent from the dock, exactly as a learner would: it applies immediately.
     hud.diagnostics._relation.setCurrentIndex(1)
-    hud.diagnostics._set.click()
     t0 = time.monotonic()
     drawn = pump(6.0, until=lambda: hud._drawn_finding is not None and hud.scene._root is not None)
     log("hint drawn", drawn=drawn, seconds=round(time.monotonic() - t0, 3),
@@ -103,7 +106,7 @@ def main():
     log("left edit", in_edit=bool(Gui.ActiveDocument.getInEdit()))
     cangi_freecad.stop()
     FreeCAD.closeDocument(doc.Name)
-    report["ok"] = all([drawn, cleared, back, dismissed])
+    report["ok"] = all([shown, drawn, cleared, back, dismissed])
 
 
 try:

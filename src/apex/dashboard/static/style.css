@@ -134,6 +134,8 @@ main { padding: 16px; max-width: 1680px; margin: 0 auto; }
 /* intent */
 .seg { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
 .declared { font-size: 13px; min-height: 1.4em; }
+.inuse { font-size: 13px; margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--surface-2, rgba(127,127,127,.08)); display: grid; gap: 4px; }
+.inuse:empty { display: none; }
 .intent-learned { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
 .bars { display: grid; gap: 6px; margin-top: 8px; }
 .bar { display: grid; grid-template-columns: 120px 1fr 52px; gap: 8px; align-items: center; font-size: 12.5px; }

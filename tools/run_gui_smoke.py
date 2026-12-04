@@ -15,6 +15,7 @@ import tempfile
 from pathlib import Path
 
 from apex.app import ApexApp
+from apex.brain.intent.learned import LearnedInferrer
 from apex.brain.replay import read, replay
 from apex.hosts.freecad.runner import find_freecadcmd
 
@@ -48,7 +49,7 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="apex-smoke-") as tmp:
         port = free_port()
         recording = os.path.join(tmp, "recording.jsonl")
-        app = ApexApp(port=port, record=recording)
+        app = ApexApp(port=port, record=recording, inferrer=LearnedInferrer.load())
         app.start()
         env = dict(os.environ, FREECAD_USER_HOME=os.path.join(tmp, "home"), CANGI_AUTOSTART="0",
                    APEX_SMOKE_PORT=str(port), APEX_PLUGIN_PATH=str(ROOT / "plugins" / "freecad" / "Cangi"),
@@ -62,7 +63,7 @@ def main() -> int:
             app.stop()
         report = json.loads(Path(env["APEX_SMOKE_REPORT"]).read_text())
         for step in report["steps"]:
-            print("%-20s %s" % (step["step"], {k: v for k, v in step.items() if k not in ("step", "t", "dock_text")}))
+            print("%7.3f %-20s %s" % (step["t"] - report["steps"][0]["t"], step["step"], {k: v for k, v in step.items() if k not in ("step", "t", "dock_text")}))
         if report.get("error"):
             print(report["error"])
         rep = replay(read(recording))

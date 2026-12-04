@@ -6,7 +6,8 @@ def step(kind, priority, **payload):
 
 
 def test_empty():
-    assert plan([]) == {"tool": None, "markers": [], "regions": [], "lines": [], "finding": None}
+    assert plan([]) == {"tool": None, "markers": [], "regions": [], "lines": [], "finding": None,
+                    "intent": None}
 
 
 def test_highest_priority_highlight_wins():
@@ -24,7 +25,8 @@ def test_markers_and_lines():
 
 def test_incomplete_payloads_are_ignored():
     steps = [step("highlight", 1), step("arrow", 1), step("panel", 1)]
-    assert plan(steps) == {"tool": None, "markers": [], "regions": [], "lines": [], "finding": None}
+    assert plan(steps) == {"tool": None, "markers": [], "regions": [], "lines": [], "finding": None,
+                    "intent": None}
 
 
 def test_regions():
@@ -46,3 +48,11 @@ def test_status_text():
     assert status_text({"state": "error", "text": "x"}) == "Error: x"
     assert status_text({"state": "thinking", "text": "Thinking..."}) == "Thinking..."
     assert status_text({}) == ""
+
+
+def test_intent_step_is_returned_only_for_the_active_sketch():
+    view = {"headline": "Inferred", "scope": {"document": "D", "sketch": "S"}}
+    steps = [{"id": "diag:intent", "kind": "intent", "priority": 1, "payload": view}]
+    assert plan(steps, {"document": "D", "sketch": "S", "revision": 4})["intent"] is view
+    assert plan(steps, {"document": "D", "sketch": "Other", "revision": 4})["intent"] is None
+    assert plan(steps, {"document": "D", "sketch": "S"})["lines"] == []

@@ -41,8 +41,10 @@ is printed by `App.getUserAppDataDir()` in the FreeCAD Python console):
     uv run apex run --record session.jsonl                   # opt-in local replay record
 
 Start FreeCAD. The plugin connects to 127.0.0.1:8765. Open a sketch. The **APEX** dock has a
-**Design intent** section where you set the intent, run **Check now**, **Dismiss hint** and choose
-the hint level. The dashboard (http://127.0.0.1:8770/) follows the sketch being edited and also has
+**Design intent** section: choosing an intent from the dropdown applies it at once; **Auto** leaves it
+to the learned model, and the dock shows the inferred intent and its confidence. It also has
+**Check now**, **Dismiss hint** and the hint level. Intent chosen in the dock or the dashboard shows
+in both. The dashboard (http://127.0.0.1:8770/) follows the sketch being edited and also has
 a simulated CAD host, so the demo works without FreeCAD.
 
 Other commands:
@@ -59,8 +61,8 @@ Other commands:
 | `uv run python tools/record_freecad_fixtures.py` | Re-records the FreeCAD capture fixtures. |
 
 Useful `apex run` flags: `--backend freecad` (live probes in a detached FreeCAD process; slow),
-`--level socratic|confirmatory`, `--no-inferred`, `--allow-inferred-warnings` (experimental, off by
-default), `--no-brain` (telemetry only), `--guide` (temporary LLM guide; online, needs `.env`).
+`--level socratic|confirmatory`, `--no-inferred`, `--no-inferred-warnings` (by default a confident
+inferred intent may warn; experimental), `--no-brain` (telemetry only), `--guide` (temporary LLM guide; online, needs `.env`).
 
 ## What the brain does (first release)
 
@@ -135,8 +137,9 @@ Evidence from this milestone is in [docs/evidence](docs/evidence):
   change. Sketches outside the supported constraint subset (tangency, angles, external geometry)
   return "inconclusive" and never produce a warning.
 - The learned intent model is trained on simulated sessions. Its numbers validate the pipeline,
-  not learning outcomes. Inferred intent is shown on request only until a consented pilot provides
-  real labels.
+  not learning outcomes. A confident inferred intent may raise a warning (experimental, team
+  decision of 2026-12-04, a deviation from the plan's declared-only release); `--no-inferred-warnings`
+  or the dashboard's *may warn* switch restores the plan's behaviour.
 - The FreeCAD dock and HUD were verified in an offscreen GUI session. AutoCAD and QCAD carry
   telemetry and text only; the diagnostic brain does not run on them yet.
 - Hints are drawn for the sketch in edit mode. A finding for another sketch is kept but not drawn.

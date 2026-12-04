@@ -11,6 +11,7 @@ Step kinds and payloads:
   arrow      {"world": [x, y, z], "text": str}
   region     {"space": "sketch" | "world", "center": [x, y] or [x, y, z], "radius": float, "text": str}
   panel      {"lines": [str, ...]}
+  intent     {"scope", "declared", "holes": [...], "headline", "inferred_warnings"}  intent in use (APEX brain)
 Plugins ignore step kinds they do not support.
 """
 import json

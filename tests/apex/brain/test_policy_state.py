@@ -75,10 +75,16 @@ def test_cooldown_after_a_flapping_fix():
     assert policy.decide(run(rect_with_hole(revision=4), DEFECT))[0].action == "warn"
 
 
-def test_inferred_intent_never_warns_by_default():
+def test_confident_inferred_intent_warns_by_default():
     belief = IntentBelief("g4", "inferred", "resolved", Relationship(CENTERED, "g4"),
                           probabilities={CENTERED: 0.97, FIXED_LEFT: 0.03}, margin=0.94)
-    policy = InterventionPolicy()
+    assert InterventionPolicy().decide(run(rect_with_hole(), None, belief))[0].action == "warn"
+
+
+def test_inferred_intent_never_warns_when_switched_off():
+    belief = IntentBelief("g4", "inferred", "resolved", Relationship(CENTERED, "g4"),
+                          probabilities={CENTERED: 0.97, FIXED_LEFT: 0.03}, margin=0.94)
+    policy = InterventionPolicy(PolicyConfig(allow_inferred_warnings=False))
     diag = run(rect_with_hole(), None, belief)
     assert policy.decide(diag)[0].action == "silent"
     d, _ = policy.decide(diag, on_request=True)

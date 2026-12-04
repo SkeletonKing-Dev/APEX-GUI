@@ -1,5 +1,8 @@
+import time
+
+from .intent import FIXED, LEVELS, RELATIONS, Echo, describe, intent_message, measured_offset, selection
 from .plan import status_text
-from .qt import QtWidgets
+from .qt import QtCore, QtWidgets
 
 
 class GuidePanel(QtWidgets.QWidget):
@@ -51,29 +54,19 @@ class GuidePanel(QtWidgets.QWidget):
             b.setEnabled(bool(lines))
 
 
-RELATIONS = [("Not set", None), ("Stay centred", "centered_between_sides"),
-             ("Fixed from left edge", "fixed_offset_from_left"),
-             ("Fixed from right edge", "fixed_offset_from_right"), ("Free to move", "free_position")]
-LEVELS = [("Instructional", "instructional"), ("Socratic", "socratic"), ("Confirmatory", "confirmatory")]
-
-
-def intent_message(relation, distance_mm):
-    """The dock's 'Set intent' request. Pure, so it is unit-tested without Qt."""
-    if relation is None:
-        return {"action": "clear_intent"}
-    msg = {"action": "intent", "relation": relation, "source": "learner"}
-    if relation in ("fixed_offset_from_left", "fixed_offset_from_right"):
-        msg["distance_mm"] = float(distance_mm)
-    return msg
-
-
 class DiagnosticPanel(QtWidgets.QGroupBox):
-    """Design intent for the holes of the edited sketch, an on-demand check, and dismissal."""
+    """Design intent for the holes of the edited sketch, an on-demand check, and dismissal.
+
+    Choosing an intent applies it at once. "Auto" leaves the intent to the brain, and the panel
+    shows what it inferred. The dropdown mirrors the brain, so a change from the dashboard shows here.
+    """
 
     def __init__(self, on_diagnostic):
         super().__init__("Design intent")
         self._send = on_diagnostic
         self._finding = None
+        self._view = None
+        self._echo = Echo(time.monotonic)
         self._scope = QtWidgets.QLabel("Open a sketch to check it.")
         self._scope.setWordWrap(True)
         self._relation = QtWidgets.QComboBox()
@@ -84,43 +77,87 @@ class DiagnosticPanel(QtWidgets.QGroupBox):
         self._distance.setDecimals(2)
         self._distance.setSuffix(" mm")
         self._distance.setValue(40.0)
-        self._set = QtWidgets.QPushButton("Set intent")
+        self._headline = QtWidgets.QLabel()
+        self._headline.setWordWrap(True)
+        self._holes = QtWidgets.QLabel()
+        self._holes.setWordWrap(True)
+        self._holes.setTextFormat(QtCore.Qt.RichText)
         self._check = QtWidgets.QPushButton("Check now")
         self._dismiss = QtWidgets.QPushButton("Dismiss hint")
         self._level = QtWidgets.QComboBox()
         for label, value in LEVELS:
             self._level.addItem(label, value)
 
-        intent = QtWidgets.QHBoxLayout()
-        intent.addWidget(QtWidgets.QLabel("When the width changes, holes should"))
         row = QtWidgets.QHBoxLayout()
         row.addWidget(self._relation, 1)
         row.addWidget(self._distance)
-        row.addWidget(self._set)
         actions = QtWidgets.QHBoxLayout()
         actions.addWidget(self._check)
         actions.addWidget(self._dismiss)
+        actions.addStretch(1)
         actions.addWidget(QtWidgets.QLabel("Hints:"))
         actions.addWidget(self._level)
         layout = QtWidgets.QVBoxLayout(self)
         layout.addWidget(self._scope)
-        layout.addLayout(intent)
+        layout.addWidget(QtWidgets.QLabel("When the width changes, holes should"))
         layout.addLayout(row)
+        layout.addWidget(self._headline)
+        layout.addWidget(self._holes)
         layout.addLayout(actions)
 
-        self._relation.currentIndexChanged.connect(lambda *_: self._sync())
-        self._set.clicked.connect(lambda *_: self._send(
-            intent_message(self._relation.currentData(), self._distance.value())))
+        self._relation.currentIndexChanged.connect(lambda *_: self._relation_chosen())
+        self._distance.editingFinished.connect(self._distance_changed)
         self._check.clicked.connect(lambda *_: self._send({"action": "check"}))
         self._dismiss.clicked.connect(lambda *_: self._send({"action": "dismiss", "finding_id": self._finding}))
         self._level.currentIndexChanged.connect(
             lambda *_: self._send({"action": "feedback", "level": self._level.currentData()}))
-        self._sync()
+        self._sync_distance()
         self.set_context(None, None)
+        self.set_intent(None)
 
-    def _sync(self):
+    # ----- learner input: applied immediately --------------------------------------------------
+
+    def _relation_chosen(self):
         rel = self._relation.currentData()
-        self._distance.setEnabled(rel in ("fixed_offset_from_left", "fixed_offset_from_right"))
+        offset = measured_offset(self._view, rel)
+        if offset is not None:
+            with _blocked(self._distance):
+                self._distance.setValue(offset)
+        self._sync_distance()
+        self._apply(rel)
+
+    def _distance_changed(self):
+        rel = self._relation.currentData()
+        if rel in FIXED:
+            self._apply(rel)
+
+    def _apply(self, rel):
+        self._echo.sent(rel)
+        self._send(intent_message(rel, self._distance.value()))
+
+    def _sync_distance(self):
+        self._distance.setEnabled(self._relation.currentData() in FIXED)
+
+    # ----- brain output ----------------------------------------------------------------------
+
+    def set_intent(self, view):
+        """Mirror the intent in force and show what the brain inferred (view may be None)."""
+        self._view = view
+        rel, distance = selection(view)
+        if self._echo.accept(rel):
+            index = next((i for i, (_, v) in enumerate(RELATIONS) if v == rel), 0)
+            with _blocked(self._relation):
+                self._relation.setCurrentIndex(index)
+            if distance is not None:
+                with _blocked(self._distance):
+                    self._distance.setValue(float(distance))
+            self._sync_distance()
+        head, rows = describe(view)
+        self._headline.setText("<b>%s</b>" % _esc(head[0]))
+        self._holes.setText("<br>".join(
+            "%s: %s <span style='color:gray'>(%s)</span>" % (_esc(r["label"]), _esc(r["text"]), _esc(r["detail"]))
+            for r in rows))
+        self._holes.setVisible(bool(rows))
 
     def set_context(self, active, finding_id):
         self._finding = finding_id
@@ -131,3 +168,20 @@ class DiagnosticPanel(QtWidgets.QGroupBox):
             self._scope.setText("Open a sketch to check it.")
         self._check.setEnabled(bool(active))
         self._dismiss.setEnabled(bool(finding_id))
+
+
+class _blocked:
+    """Change a widget without emitting its signals (programmatic updates are not learner input)."""
+
+    def __init__(self, widget):
+        self.widget = widget
+
+    def __enter__(self):
+        self._old = self.widget.blockSignals(True)
+
+    def __exit__(self, *exc):
+        self.widget.blockSignals(self._old)
+
+
+def _esc(text):
+    return str(text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")

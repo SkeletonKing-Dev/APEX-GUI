@@ -86,7 +86,7 @@ function connect() {
   const es = new EventSource("/api/events");
   es.addEventListener("hello", () => { setConn(true); refresh(); });
   es.onerror = () => setConn(false);
-  for (const type of ["trace", "snapshot", "hud", "focus", "decision", "intents", "rendered", "settings", "closed"]) {
+  for (const type of ["trace", "snapshot", "hud", "focus", "decision", "intents", "rendered", "settings", "closed", "intent_view"]) {
     es.addEventListener(type, (ev) => {
       const rec = JSON.parse(ev.data);
       if (type === "trace") { S.traces.push(rec); S.traces = S.traces.slice(-80); }
@@ -113,6 +113,8 @@ function renderHeader() {
   sel.innerHTML = opts.join("");
   $("level-select").value = st.feedback_level;
   $("use-inferred").checked = !!st.use_inferred;
+  $("inferred-warn").checked = !!st.allow_inferred_warnings;
+  $("inferred-warn").disabled = !st.use_inferred;
   const sc = viewScope(); const pill = $("source-pill");
   if (!sc) { pill.textContent = "no sketch"; pill.className = "pill"; }
   else if (sc.epoch === "sim") { pill.textContent = "Simulator"; pill.className = "pill sim"; }
@@ -272,9 +274,13 @@ function currentDeclaration() {
 }
 function renderIntent() {
   const d = currentDeclaration();
-  for (const b of document.querySelectorAll("[data-intent]")) b.classList.toggle("on", !!d && b.dataset.intent === d.relation);
-  $("intent-declared").innerHTML = d ? `Holes should <strong>${esc(d.relation === "fixed_offset_from_left" ? `stay ${fmt(d.distance_mm)} mm from the left edge` : (CLASS_LABEL[d.relation] || d.relation).toLowerCase())}</strong> <span class="muted small">(${esc(d.source)}${d.exercise ? " · " + esc(d.exercise) : ""})</span>`
-    : `<span class="muted">Nothing declared. The brain will not warn; it can ask on request.</span>`;
+  for (const b of document.querySelectorAll("[data-intent]")) b.classList.toggle("on", d ? b.dataset.intent === d.relation : b.dataset.intent === "clear");
+  const dist = $("intent-distance");
+  if (d && d.distance_mm != null && document.activeElement !== dist) dist.value = d.distance_mm;
+  const side = d && d.relation === "fixed_offset_from_right" ? "right" : "left";
+  $("intent-declared").innerHTML = d ? `Holes should <strong>${esc(d.relation.startsWith("fixed_offset") ? `stay ${fmt(d.distance_mm)} mm from the ${side} edge` : (CLASS_LABEL[d.relation] || d.relation).toLowerCase())}</strong> <span class="muted small">(${esc(d.source)}${d.exercise ? " · " + esc(d.exercise) : ""})</span>`
+    : `<span class="muted">Nothing declared: the brain infers the intent from the sketch.</span>`;
+  renderInUse();
   // learned belief: latest point of the temporal filter, available even when intent is declared
   const ev = latestEval(); const tl = S.view && ev ? (S.view.intent_timeline[ev.target] || []) : [];
   const last = tl.length ? tl[tl.length - 1] : null; const gate = S.model ? S.model.gate : null;
@@ -297,6 +303,14 @@ function renderIntent() {
     ? `${badge({ cls: "neutral", icon: "→", text: "leans" })} <strong>${esc(CLASS_LABEL[sorted[0][0]])}</strong> (p = ${fmt(sorted[0][1], 2)}, margin ${fmt(margin, 2)})${d ? " <span class='muted small'>· declared intent takes precedence</span>" : ""}`
     : `${badge({ cls: "warn", icon: "?", text: "abstains" })} the evidence does not separate <strong>${esc(CLASS_LABEL[sorted[0][0]])}</strong> from <strong>${esc(CLASS_LABEL[sorted[1][0]])}</strong> well enough to act on.`;
   drawTimeline(tl);
+}
+function renderInUse() {
+  /* The intent the brain actually used for each hole: the same view the FreeCAD dock shows. */
+  const v = S.view && S.view.intent_view; const box = $("intent-inuse");
+  if (!v) { box.innerHTML = ""; return; }
+  const src = { declared: { cls: "good", icon: "✓", text: "declared" }, inferred: { cls: "warn", icon: "~", text: "inferred" }, none: { cls: "neutral", icon: "–", text: "not set" } };
+  box.innerHTML = `<div><span class="muted small">In use:</span> <strong>${esc(v.headline)}</strong>${!v.declared && v.holes.some((h) => h.source === "inferred" && h.status === "resolved") ? ` <span class="muted small">${v.inferred_warnings ? "· may warn (experimental)" : "· shown only"}</span>` : ""}</div>` +
+    v.holes.map((h) => `<div class="small">${badge(src[h.source] || src.none)} ${esc(h.label)}: ${esc(h.text)}${h.p != null && h.source === "inferred" ? ` <span class="muted">(${fmt(h.p * 100, 0)}%)</span>` : ""}</div>`).join("");
 }
 function drawTimeline(tl) {
   const svg = $("belief-timeline"); svg.innerHTML = "";
@@ -521,6 +535,7 @@ function bind() {
   $("scope-select").addEventListener("change", (e) => { S.selected = e.target.value; refresh(); });
   $("level-select").addEventListener("change", (e) => api("/api/message", { op: "diagnostic", action: "feedback", level: e.target.value }));
   $("use-inferred").addEventListener("change", (e) => api("/api/settings", { use_inferred: e.target.checked }).then(refresh));
+  $("inferred-warn").addEventListener("change", (e) => api("/api/settings", { allow_inferred_warnings: e.target.checked }).then(refresh));
   $("theme-toggle").addEventListener("click", () => {
     const root = document.documentElement;
     const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
@@ -528,14 +543,22 @@ function bind() {
     try { localStorage.setItem("apex-theme", root.dataset.theme); } catch (e) { /* storage unavailable */ }
     render(); renderModel();
   });
-  for (const b of document.querySelectorAll("[data-intent]")) b.addEventListener("click", (e) => {
-    if (e.target.tagName === "INPUT") return;
+  const declare = (rel) => {
     if (!viewScope()) return toast("Open or load a sketch first.");
-    const rel = b.dataset.intent;
     if (rel === "clear") return message("clear_intent");
-    const extra = { relation: rel, source: "learner", trial_width_mm: 100 };
-    if (rel === "fixed_offset_from_left") extra.distance_mm = parseFloat($("intent-distance").value);
-    message("intent", extra);
+    const extra = { relation: rel, source: "learner" };
+    if (rel.startsWith("fixed_offset")) extra.distance_mm = parseFloat($("intent-distance").value);
+    return message("intent", extra);
+  };
+  for (const b of document.querySelectorAll("[data-intent]")) b.addEventListener("click", () => {
+    const rel = b.dataset.intent; const v = S.view && S.view.intent_view;
+    const hole = v && v.holes.length ? v.holes[0] : null;
+    if (hole && rel === "fixed_offset_from_left") $("intent-distance").value = hole.offset_left_mm;
+    if (hole && rel === "fixed_offset_from_right") $("intent-distance").value = hole.offset_right_mm;
+    declare(rel);
+  });
+  $("intent-distance").addEventListener("change", () => {
+    const d = currentDeclaration(); if (d && d.relation.startsWith("fixed_offset")) declare(d.relation);
   });
   $("hud-check").addEventListener("click", () => message("check"));
   $("hud-dismiss").addEventListener("click", () => message("dismiss", { finding_id: $("hud-dismiss").dataset.finding }));

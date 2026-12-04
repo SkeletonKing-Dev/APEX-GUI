@@ -85,20 +85,25 @@
         <article class="card">
           <header class="card-head"><h2>Design intent</h2><span id="intent-meta" class="muted small"></span></header>
           <div class="intent-declare">
-            <span class="muted small">Declared (authoritative):</span>
+            <span class="muted small">Declared (authoritative). Applies at once and mirrors the FreeCAD dock:</span>
             <div class="seg">
+              <button class="btn" data-intent="clear">Auto (infer)</button>
               <button class="btn" data-intent="centered_between_sides">Stay centred</button>
-              <button class="btn" data-intent="fixed_offset_from_left">From left
-                <input type="number" id="intent-distance" value="40" step="1" aria-label="distance in mm"> mm</button>
+              <button class="btn" data-intent="fixed_offset_from_left">From left</button>
+              <button class="btn" data-intent="fixed_offset_from_right">From right</button>
               <button class="btn" data-intent="free_position">Free</button>
-              <button class="btn ghost" data-intent="clear">Clear</button>
+              <label class="field small">distance <input type="number" id="intent-distance" value="40" step="1" aria-label="distance in mm"> mm</label>
             </div>
             <div id="intent-declared" class="declared"></div>
+            <div id="intent-inuse" class="inuse"></div>
           </div>
           <div class="intent-learned">
             <div class="row-between">
               <span class="muted small">Learned (experimental, synthetic training data):</span>
-              <label class="switch small"><input type="checkbox" id="use-inferred" checked> use when nothing is declared</label>
+              <span>
+                <label class="switch small"><input type="checkbox" id="use-inferred" checked> use when nothing is declared</label>
+                <label class="switch small" title="Experimental: a confident inference may raise a warning"><input type="checkbox" id="inferred-warn" checked> may warn</label>
+              </span>
             </div>
             <div id="belief-bars" class="bars"></div>
             <div id="belief-verdict" class="verdict"></div>

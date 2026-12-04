@@ -8,7 +8,8 @@ Messages in (from plugins, the dashboard or a replay):
   {"op": "rendered", "finding_id", "seq", "t_ns"}           HUD render acknowledgement
 
 Out: HUD steps through a publish callback (always for exactly one scope), and trace records
-for observers such as the dashboard. One evaluation is pending per scope; the newest revision
+for observers such as the dashboard. The steps are at most one finding, an optional short message,
+and an "intent" step saying which intent the brain is using for the active sketch. One evaluation is pending per scope; the newest revision
 wins. Results are dropped if the revision or the declared intent changed while they ran.
 """
 import logging
@@ -22,6 +23,7 @@ from typing import Callable, Deque, Dict, List, Optional
 from . import diagnose, explain
 from .contracts import ContractError, Scope, SketchSnapshot
 from .intent.declared import ALL_HOLES, DeclarationError, IntentStore, TaskDeclaration, declared_belief
+from .intent.summary import summarize
 from .policy import InterventionPolicy, PolicyConfig
 from .records import Finding, IntentBelief, InterventionDecision, ProbeResult
 from .state import StateStore
@@ -87,12 +89,17 @@ class DiagnosticService:
         self._intent_version = 0
         self._shown: Optional[Finding] = None
         self._shown_at_ns = 0
+        self._message: Optional[InterventionDecision] = None
+        self._message_until = 0.0
+        self._intent_views: Dict[tuple, dict] = {}
         self.last_steps: List[dict] = []
         self.traces: Deque[dict] = deque(maxlen=self.config.max_traces)
         self.render_acks: Deque[dict] = deque(maxlen=200)
         self._stop = threading.Event()
         self._thread: Optional[threading.Thread] = None
         self._trace_seq = 0
+        if recorder:
+            recorder({"config": self.describe_config()})
 
     # ----- lifecycle ---------------------------------------------------------------------------
 
@@ -168,6 +175,7 @@ class DiagnosticService:
     def _on_focus(self, raw) -> None:
         if not raw or not raw.get("sketch"):
             self.state.set_focus(None)
+            self._message = None
             self._render(None)
             self._emit({"type": "focus", "scope": None})
             return
@@ -182,6 +190,8 @@ class DiagnosticService:
             return
         for scope in self.state.close(document, sketch):
             self._invalidate(scope, "document or sketch closed")
+        for key in [k for k in self._intent_views if k[0] == document and sketch in (None, k[1])]:
+            del self._intent_views[key]
         with self._lock:
             for key in [k for k in self._pending if k[0] == document and sketch in (None, k[1])]:
                 del self._pending[key]
@@ -238,10 +248,14 @@ class DiagnosticService:
         with self._lock:
             self._intent_version += 1
         self._emit({"type": "intents", "declarations": [d.to_dict() for d in self.intents.all()]})
+        self.recheck_all("intent_changed")
+
+    def recheck_all(self, trigger: str = "settings_changed") -> None:
+        """Re-evaluate the latest revision of every sketch (after an intent or settings change)."""
         for scope in self.state.scopes():
             snap = self.state.latest(scope)
             if snap is not None:
-                self._submit(Job(scope, snap.revision, False, "intent_changed", time.monotonic_ns(),
+                self._submit(Job(scope, snap.revision, False, trigger, time.monotonic_ns(),
                                  self._intent_version, snap.captured_ns))
 
     def belief_for(self, snap: SketchSnapshot, target: str) -> IntentBelief:
@@ -307,11 +321,20 @@ class DiagnosticService:
             return
         decision, finding = self.policy.decide(diag, on_request=job.on_request)
         focused = self.state.focus is None or self._same_sketch(self.state.focus, job.scope)
+        view = summarize(diag, self.intents.lookup(snap.scope, ALL_HOLES),
+                         self.config.policy.allow_inferred_warnings)
+        key = (job.scope.document, job.scope.sketch)
+        changed = self._intent_views.get(key) != view
+        self._intent_views[key] = view
         if focused:
             if decision.action in ("warn", "clear"):
                 self._render(finding)
             elif decision.action in ("clarify", "show_on_request") and decision.message:
                 self._render(self.policy.active(job.scope), message=decision)
+            elif changed:
+                self._render(self._shown, keep_message=True)
+        if changed:
+            self._emit({"type": "intent_view", **view})
         self._trace(job, diag, decision, finding, t_start, t_diag, None, focused)
 
     def _width_constraint(self, snap: SketchSnapshot) -> Optional[str]:
@@ -333,8 +356,21 @@ class DiagnosticService:
     def _same_sketch(a: Scope, b: Scope) -> bool:
         return a.document == b.document and a.sketch == b.sketch
 
-    def _render(self, finding: Optional[Finding], message: Optional[InterventionDecision] = None) -> None:
-        """Publish the complete diagnostic step set: at most one finding plus an optional message."""
+    def intent_view(self, scope: Optional[Scope]) -> Optional[dict]:
+        if scope is None:
+            return None
+        return self._intent_views.get((scope.document, scope.sketch))
+
+    def _render(self, finding: Optional[Finding], message: Optional[InterventionDecision] = None,
+                keep_message: bool = False) -> None:
+        """Publish the complete diagnostic step set: at most one finding, an optional message and
+        the intent in use for the active sketch. keep_message re-sends a still-current message."""
+        now = time.monotonic()
+        if message is not None:
+            self._message, self._message_until = message, now + MESSAGE_LIFETIME_S
+        elif not keep_message or now >= self._message_until:
+            self._message = None
+        message = self._message
         steps = []
         if finding is not None:
             hint = finding.hint
@@ -357,6 +393,12 @@ class DiagnosticService:
                           "lifetime_s": MESSAGE_LIFETIME_S,
                           "payload": {"lines": [message.message], "scope": route,
                                       "action": message.action}})
+        focus = self.state.focus
+        view = self.intent_view(focus)
+        if view is not None:
+            route = {"epoch": focus.epoch, "document": focus.document, "sketch": focus.sketch}
+            steps.append({"id": STEP_PREFIX + "intent", "kind": "intent", "priority": 1,
+                          "lifetime_s": WARN_LIFETIME_S, "payload": dict(view, scope=route)})
         self._shown = finding
         self._shown_at_ns = time.monotonic_ns()
         self.last_steps = steps
@@ -393,6 +435,13 @@ class DiagnosticService:
                                          for e in diag.evaluations}})
         self._emit(record)
 
+    def describe_config(self) -> dict:
+        """What a replay needs to rebuild an equivalent brain."""
+        return {"backend": self.config.backend, "use_inferred": self.config.use_inferred,
+                "allow_inferred_warnings": self.config.policy.allow_inferred_warnings,
+                "inferrer": getattr(self.inferrer, "version", None) if self.inferrer else None,
+                "intent_variant": getattr(self.inferrer, "variant", None) if self.inferrer else None}
+
     def snapshot_state(self) -> dict:
         """Current view for dashboards: scopes, focus, intents, active findings, settings."""
         scopes = []
@@ -409,4 +458,5 @@ class DiagnosticService:
                 "use_inferred": self.config.use_inferred,
                 "allow_inferred_warnings": self.config.policy.allow_inferred_warnings,
                 "shown_finding": self._shown.id if self._shown else None,
+                "intent_view": self.intent_view(self.state.focus),
                 "hud_steps": list(self.last_steps)}

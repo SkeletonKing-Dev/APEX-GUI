@@ -21,7 +21,7 @@ STATIC = Path(__file__).with_name("static")
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
          ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml"}
 FORWARDED = ("trace", "snapshot", "hud", "focus", "decision", "intents", "rendered", "settings", "closed",
-             "rejected")
+             "rejected", "intent_view")
 
 
 class Dashboard:

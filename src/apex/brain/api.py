@@ -40,7 +40,8 @@ class BrainAPI:
                 timeline[hole["target"]] = inferrer.timeline_for(s.key(), hole["target"])
         return {"scope": s.to_dict(), "snapshot": snap.to_dict(), "graph": ConstraintGraph(snap).to_dict(),
                 "history": [a.to_dict() for a in self.service.state.history(s, continuous_only=False)][-40:],
-                "trace": traces[-1] if traces else None, "intent_timeline": timeline}
+                "trace": traces[-1] if traces else None, "intent_timeline": timeline,
+                "intent_view": self.service.intent_view(s)}
 
     def traces(self, limit: int = 30) -> List[Dict]:
         return list(self.service.traces)[-limit:]
@@ -60,6 +61,8 @@ class BrainAPI:
             self.service.config.use_inferred = bool(use_inferred)
         if allow_inferred_warnings is not None:
             self.service.config.policy.allow_inferred_warnings = bool(allow_inferred_warnings)
+        if use_inferred is not None or allow_inferred_warnings is not None:
+            self.service.recheck_all()
         return self.service.snapshot_state()
 
     # ----- reference material ------------------------------------------------------------------

@@ -24,7 +24,8 @@ CAD host.
 6. **No intent.** Clear the intent and click *Check now*. The brain asks a question rather than
    guessing.
 7. **Neuro part (Intent model tab).** Show the belief bars on the live sketch: it abstains on the
-   ambiguous pair. Show the static vs temporal comparison and the synthetic-data banner. Inferred
-   intent does not raise warnings until a pilot study calibrates it.
+   ambiguous pair. Show the static vs temporal comparison and the synthetic-data banner. When nothing
+   is declared, the dock and dashboard show the inferred intent; a confident inference may warn
+   (experimental; switch off with *may warn*).
 8. **Evidence.** `apex verify` (8/8 agree with FreeCAD), the GUI smoke test timings, and
    `apex replay demo-*.jsonl`, which shows the live session reproduces.
