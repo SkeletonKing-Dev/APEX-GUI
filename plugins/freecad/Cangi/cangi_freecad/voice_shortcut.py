@@ -1,7 +1,7 @@
 from .qt import QtCore, QtWidgets
 
 
-SHORTCUT_LABEL = "Ctrl+Shift+F9"
+SHORTCUT_LABEL = "Alt+Space"
 
 
 class PushToTalkShortcut(QtCore.QObject):
@@ -33,7 +33,7 @@ class PushToTalkShortcut(QtCore.QObject):
             return False
         if kind not in (QtCore.QEvent.ShortcutOverride, QtCore.QEvent.KeyPress, QtCore.QEvent.KeyRelease):
             return False
-        if event.key() != QtCore.Qt.Key_F9:
+        if event.key() != QtCore.Qt.Key_Space:
             return False
         if kind == QtCore.QEvent.KeyRelease and self._held:
             if not event.isAutoRepeat():
@@ -42,7 +42,7 @@ class PushToTalkShortcut(QtCore.QObject):
             return True
         if kind == QtCore.QEvent.KeyPress and self._held:
             return True
-        modifiers = QtCore.Qt.ControlModifier | QtCore.Qt.ShiftModifier
+        modifiers = QtCore.Qt.AltModifier
         if (kind == QtCore.QEvent.KeyRelease or event.modifiers() != modifiers
                 or not isinstance(receiver, QtWidgets.QWidget) or receiver.window() is not self._window):
             return False
