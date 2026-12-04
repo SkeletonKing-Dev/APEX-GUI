@@ -43,6 +43,23 @@ class BrainAPI:
                 "trace": traces[-1] if traces else None, "intent_timeline": timeline,
                 "intent_view": self.service.intent_view(s)}
 
+    def context_text(self) -> str:
+        """One or two lines about the active sketch for the guide's prompt (empty when none)."""
+        focus = self.service.state.focus
+        if focus is None:
+            return ""
+        snap = self.service.state.latest(focus)
+        view = self.service.intent_view(focus) or {}
+        parts = ["APEX: the learner is editing sketch %s in document %s" % (focus.sketch, focus.document)]
+        if view.get("holes"):
+            parts.append("%d hole(s); %s" % (len(view["holes"]), view.get("headline", "")))
+        shown = self.service.policy.active(focus)
+        if shown is not None:
+            parts.append("current APEX hint: %s %s" % (shown.hint.get("title", ""), shown.hint.get("text", "")))
+        if snap is not None and snap.solver.dof is not None:
+            parts.append("%s degrees of freedom" % snap.solver.dof)
+        return ". ".join(parts) + "."
+
     def traces(self, limit: int = 30) -> List[Dict]:
         return list(self.service.traces)[-limit:]
 

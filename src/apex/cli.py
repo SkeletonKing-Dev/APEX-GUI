@@ -9,14 +9,33 @@ from .app import ApexApp
 log = logging.getLogger("apex")
 
 
-def _chat_client():
+def _chat_client(kind: str):
+    """kind: "cloud" (OpenAI-compatible service from .env) or "local" (Ollama on this machine)."""
     from .guide import LLMConfig, LLMError, OpenAICompatClient
-    try:
-        config = LLMConfig.from_env()
-    except LLMError as exc:
-        sys.exit("error: %s" % exc)
-    log.info("guide enabled, model %s (sends requests to %s)", config.model, config.base_url)
-    return OpenAICompatClient(config)
+    if kind == "local":
+        config = LLMConfig.local()
+    else:
+        try:
+            config = LLMConfig.from_env()
+        except LLMError as exc:
+            sys.exit("error: %s (or use --guide local)" % exc)
+    where = "on this machine" if config.is_local else "ONLINE, requests go to %s" % config.base_url
+    log.info("guide enabled: %s (%s)", config.model, where)
+    return OpenAICompatClient(config), "%s · %s" % (config.model, "local" if config.is_local else "cloud")
+
+
+def _knowledge(args):
+    """The local knowledge base for the guide, or None with --no-rag."""
+    if getattr(args, "no_rag", False):
+        return None
+    from .rag import KnowledgeBase
+    from .rag.embed import OllamaEmbedder
+    embedder = None if args.rag_mode == "bm25" else OllamaEmbedder()
+    kb = KnowledgeBase.load(embedder, mode=args.rag_mode)
+    d = kb.describe()
+    log.info("knowledge base: %d documents (%d from the FreeCAD wiki), %s retrieval%s", d["documents"],
+             d["wiki_documents"], d["mode"], (" (%s)" % d["vector_error"]) if d["vector_error"] and embedder else "")
+    return kb
 
 
 def _wait_for_signal() -> None:
@@ -34,9 +53,15 @@ def brain_config(args):
 
 
 def _run(args) -> None:
+    chat, backend, knowledge = None, "", None
+    if args.guide:
+        chat, backend = _chat_client(args.guide)
+        knowledge = _knowledge(args)
+        if knowledge is not None:
+            backend += " · RAG " + knowledge.describe()["mode"]
     app = ApexApp(
         host=args.host, port=args.port, qcad_in=args.qcad_in, qcad_out=args.qcad_out,
-        chat=_chat_client() if args.guide else None, demo=args.demo,
+        chat=chat, demo=args.demo, knowledge=knowledge, guide_backend=backend,
         on_event=(lambda e: print(e.to_json(), flush=True)) if args.echo else None,
         brain=not args.no_brain, brain_config=brain_config(args), record=args.record,
         inferrer=None if args.no_brain else load_inferrer(args),
@@ -187,6 +212,41 @@ def _verify(args) -> int:
     return 1 if bad else 0
 
 
+def _rag(args) -> int:
+    from pathlib import Path
+    from .rag import KnowledgeBase
+    from .rag.corpus import CURATED
+    from .rag.embed import OllamaEmbedder
+    if args.rag_cmd == "import-wiki":
+        from .rag.wiki import PAGES, import_pages
+        result = import_pages(args.pages or PAGES)
+        print("%d pages imported into %s, %d failed" % (len(result["imported"]), result["folder"][0],
+                                                       len(result["failed"])))
+        print("Run `apex rag build` to embed them.")
+        return 1 if not result["imported"] else 0
+    folders = [CURATED] if getattr(args, "curated_only", False) else None
+    embedder = None if args.mode == "bm25" else OllamaEmbedder()
+    kb = KnowledgeBase.load(embedder, folders=folders, mode=args.mode)
+    d = kb.describe()
+    if args.rag_cmd == "build":
+        print("%d documents (%d from the FreeCAD wiki), %d passages; retrieval %s%s"
+              % (d["documents"], d["wiki_documents"], d["passages"], d["mode"],
+                 (" (vector search off: %s)" % d["vector_error"]) if d["vector_error"] and embedder else ""))
+        return 0
+    if args.rag_cmd == "search":
+        for i, p in enumerate(kb.search(args.query, "freecad", args.k), 1):
+            print("[%d] %.4f  %s  (%s)\n    %s" % (i, p.score, p.title, p.source, p.citation()["snippet"]))
+        return 0
+    from .rag.evaluate import evaluate, load_queries, report
+    modes = ("bm25",) if args.mode == "bm25" else ("bm25", "vector", "hybrid")
+    text = report(evaluate(kb, load_queries(), modes))
+    print(text)
+    if args.report:
+        Path(args.report).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.report).write_text(text + "\n")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="apex", description="APEX GUI: on-device CAD tutor")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -196,8 +256,12 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--port", type=int, default=8765)
     r.add_argument("--qcad-in", help="JSONL file written by the QCAD plugin")
     r.add_argument("--qcad-out", help="frame file read by the QCAD plugin")
-    r.add_argument("--guide", action="store_true",
-                   help="enable the temporary LLM guide (online; needs CANGI_LLM_API_KEY)")
+    r.add_argument("--guide", nargs="?", const="cloud", choices=["cloud", "local"],
+                   help="enable the LLM guide: cloud (default; online, needs .env) or local (Ollama, "
+                        "model APEX_LOCAL_LLM_MODEL, default qwen3.5:4b)")
+    r.add_argument("--no-rag", action="store_true", help="guide without the local knowledge base")
+    r.add_argument("--rag-mode", choices=["hybrid", "bm25", "vector"], default="hybrid",
+                   help="retrieval: BM25 + embeddings (default), BM25 only, or embeddings only")
     r.add_argument("--demo", action="store_true", help="cangi's fixed demo overlay on every change")
     r.add_argument("--echo", action="store_true", help="print normalized events")
     r.add_argument("--no-brain", action="store_true", help="telemetry only, no diagnostics")
@@ -246,6 +310,21 @@ def build_parser() -> argparse.ArgumentParser:
     t.add_argument("--out", help="artifact path (default: the packaged model)")
     t.add_argument("--report", help="also write the text report here")
     t.set_defaults(func=_train_intent)
+
+    g = sub.add_parser("rag", help="local knowledge base for the guide: build, search, evaluate, import")
+    gs = g.add_subparsers(dest="rag_cmd", required=True)
+    gb = gs.add_parser("build", help="embed the corpus now (otherwise done on first use)")
+    gq = gs.add_parser("search", help="show what the guide would retrieve for a question")
+    gq.add_argument("query")
+    gq.add_argument("-k", type=int, default=4)
+    ge = gs.add_parser("eval", help="MRR@3 and recall@3 for BM25, vector and hybrid retrieval")
+    ge.add_argument("--report", help="also write the text report here")
+    ge.add_argument("--curated-only", action="store_true", help="leave out imported wiki pages")
+    for sp in (gb, gq, ge):
+        sp.add_argument("--mode", choices=["hybrid", "bm25", "vector"], default="hybrid")
+    gw = gs.add_parser("import-wiki", help="fetch selected FreeCAD wiki pages once (online), for offline use")
+    gw.add_argument("pages", nargs="*", help="page names (default: the built-in list)")
+    g.set_defaults(func=_rag)
 
     rp = sub.add_parser("replay", help="replay a recording and check its decisions reproduce")
     rp.add_argument("recording")

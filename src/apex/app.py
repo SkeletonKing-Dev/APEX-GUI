@@ -42,8 +42,12 @@ class ApexApp:
         self.guide = None
         if chat is not None:
             from .guide import GuideService
+            context = None
+            if self.brain is not None:
+                from .brain.api import BrainAPI
+                context = BrainAPI(self.brain).context_text
             self.guide = GuideService(chat, self.pipeline.controller, self.pipeline.presenter,
-                                      knowledge=knowledge, backend=guide_backend)
+                                      knowledge=knowledge, backend=guide_backend, extra_context=context)
             self.pipeline.add_event_listener(self.guide.on_event)
             self.pipeline.add_message_handler(self._guide_message)
         else:

@@ -249,3 +249,49 @@ def test_follow_up_request_carries_earlier_prompts():
     ask(service, "now add a hole")
     user = chat_client.calls[1][1]["content"]
     assert "make a plate" in user and user.endswith("User request: now add a hole")
+
+
+class Passage:
+    def __init__(self, title, text):
+        self.title, self.text = title, text
+
+    def citation(self):
+        return {"title": self.title, "snippet": self.text}
+
+
+class Knowledge:
+    def __init__(self, fail=False):
+        self.fail = fail
+        self.queries = []
+
+    def search(self, query, platform):
+        self.queries.append((query, platform))
+        if self.fail:
+            raise RuntimeError("index broken")
+        return [Passage("Symmetric constraint", "Select two corners then the centre.")]
+
+
+def test_retrieved_passages_ground_the_prompt_and_become_sources():
+    chat_client = FakeChat(PLAN)
+    kb = Knowledge()
+    controller = WalkthroughController()
+    service = GuideService(chat_client, controller, OverlayPresenter(controller, [Recorder()]),
+                           executor=lambda fn: fn(), knowledge=kb, extra_context=lambda: "APEX: editing Sketch")
+    ask(service, "centre the hole")
+    system, user = chat_client.calls[0]
+    assert kb.queries == [("centre the hole", "freecad")]
+    assert "Reference passages" in system["content"]
+    assert "[1] Symmetric constraint: Select two corners" in user["content"]
+    assert "APEX: editing Sketch" in user["content"]
+    assert service.state()["turns"][-1]["sources"] == [{"title": "Symmetric constraint",
+                                                        "snippet": "Select two corners then the centre."}]
+
+
+def test_a_broken_knowledge_base_does_not_stop_the_guide():
+    chat_client = FakeChat(PLAN)
+    controller = WalkthroughController()
+    service = GuideService(chat_client, controller, OverlayPresenter(controller, [Recorder()]),
+                           executor=lambda fn: fn(), knowledge=Knowledge(fail=True))
+    ask(service)
+    assert "Reference passages" not in chat_client.calls[0][0]["content"]
+    assert service.state()["active"] is not None
