@@ -1,5 +1,10 @@
 # APEX GUI
 
+[![CI](https://github.com/SkeletonKing-Dev/APEX-GUI/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/SkeletonKing-Dev/APEX-GUI/actions/workflows/ci.yml)
+[![All branches](https://github.com/SkeletonKing-Dev/APEX-GUI/actions/workflows/branches.yml/badge.svg)](https://github.com/SkeletonKing-Dev/APEX-GUI/actions/workflows/branches.yml)
+[![CodeQL](https://github.com/SkeletonKing-Dev/APEX-GUI/actions/workflows/codeql.yml/badge.svg)](https://github.com/SkeletonKing-Dev/APEX-GUI/actions/workflows/codeql.yml)
+[![Build report](https://img.shields.io/badge/build%20report-GitHub%20Pages-blue)](https://skeletonking-dev.github.io/APEX-GUI/)
+
 An on-device CAD tutor. While a learner builds a FreeCAD sketch, APEX GUI observes the sketch,
 works out which design relationship they want to keep, tests a relevant change on a detached
 copy, and, when the evidence supports it, highlights the affected geometry and explains the
@@ -131,6 +136,20 @@ Evidence from this milestone is in [docs/evidence](docs/evidence):
     uv run pytest                      everything (FreeCAD tests are skipped when FreeCAD is missing)
     uv run pytest -m "not freecad"     no FreeCAD process
     uv run pytest tests/apex/brain     brain only
+    uv run python -m pytest --cov      with coverage (data goes to the temp folder)
+    uv run ruff check .                lint, as CI runs it
+
+## CI/CD (GitHub Actions)
+
+| Workflow | When | What |
+|---|---|---|
+| `ci.yml` | every push to any branch, pull requests, manual | lint → tests on Linux/Windows/macOS × Python 3.10/3.12 with coverage → brain gates (fixtures 8/8, intent model trains) → FreeCAD 1.1.3 job (main, PRs, tags, manual: worker tests, `apex verify`, GUI smoke test) → build wheel, sdist and plugin zip → on main, deploy the build report to GitHub Pages. `CI result` is the single required check. |
+| `branches.yml` | nightly, manual | tests every branch on GitHub, including ones created before CI existed, and writes a pass/fail table per branch. |
+| `release.yml` | tag `v*` | runs the full CI, then publishes a GitHub Release with the packages, plugin zip and evidence. |
+| `codeql.yml` | main, PRs, weekly | security scanning of Python, the dashboard JavaScript and the workflows. |
+
+Dependabot keeps the actions and dev tools current. `main` is protected: changes land through pull
+requests once `CI result` passes. Make a release with `git tag v0.3.0 && git push origin v0.3.0`.
 
 ## Known limits
 
