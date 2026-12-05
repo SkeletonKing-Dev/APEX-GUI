@@ -150,12 +150,14 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --locked
-      - name: System libraries for headless Qt
+      - name: System libraries for Qt (X11 via Xvfb)
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends \
             libegl1 libgl1 libopengl0 libglu1-mesa libxkbcommon0 libxkbcommon-x11-0 \
-            libfontconfig1 libdbus-1-3 libnss3 libxcomposite1 libxdamage1 libxrandr2 libxtst6 >/dev/null
+            libfontconfig1 libdbus-1-3 libnss3 libxcomposite1 libxdamage1 libxrandr2 libxtst6 \\
+            xvfb xauth libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 \\
+            libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 >/dev/null
       - name: Cache FreeCAD AppImage
         id: fc-cache
         uses: actions/cache@v4
@@ -178,8 +180,8 @@ jobs:
         run: uv run apex verify | tee verify.txt
       - name: Fixtures on the FreeCAD backend
         run: uv run apex fixtures --backend freecad | tee fixtures-freecad.txt
-      - name: GUI smoke test (offscreen FreeCAD with the APEX dock)
-        run: uv run python tools/run_gui_smoke.py --shots smoke-shots | tee smoke.txt
+      - name: GUI smoke test (real FreeCAD GUI with the APEX dock, on a virtual display)
+        run: xvfb-run -a -s "-screen 0 1600x1000x24" uv run python tools/run_gui_smoke.py --show --shots smoke-shots | tee smoke.txt
       - name: Job summary
         if: always()
         run: |
