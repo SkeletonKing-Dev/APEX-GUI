@@ -1,4 +1,4 @@
-from .schema import EVENT_TYPES, PLATFORMS, Event
+from .schema import PLATFORMS, Event
 
 KIND_MAP = {
     "freecad": {

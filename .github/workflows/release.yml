@@ -1,0 +1,48 @@
+# CD: pushing a tag such as v0.3.0 runs the full CI (FreeCAD included), then publishes a GitHub
+# Release with the wheel, sdist, FreeCAD plugin zip and the evidence reports from that run.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+
+  publish:
+    name: Publish GitHub Release
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+      - name: Collect release files
+        run: |
+          mkdir release
+          cp out/dist/* release/
+          for f in out/gates/fixtures.txt out/gates/intent.txt out/freecad/verify.txt out/freecad/smoke.txt; do
+            [ -f "$f" ] && cp "$f" "release/evidence-$(basename "$f")"
+          done
+          ls -l release
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" release/* \
+            --title "APEX GUI $GITHUB_REF_NAME" --generate-notes \
+            $([[ "$GITHUB_REF_NAME" == *-* ]] && echo --prerelease)

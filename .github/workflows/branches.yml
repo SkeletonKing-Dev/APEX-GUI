@@ -1,0 +1,88 @@
+# Tests every branch on GitHub, including branches made before CI existed (they have no
+# ci.yml of their own). Runs nightly and by hand; the run summary is a pass/fail table per branch.
+name: All branches
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: all-branches
+  cancel-in-progress: true
+
+jobs:
+  list:
+    name: List branches
+    runs-on: ubuntu-latest
+    outputs:
+      branches: ${{ steps.list.outputs.branches }}
+    steps:
+      - id: list
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branches=$(gh api --paginate "repos/${{ github.repository }}/branches" --jq '.[].name' | jq -R . | jq -cs .)
+          echo "branches=$branches" >> "$GITHUB_OUTPUT"
+          echo "Found: $branches"
+
+  test:
+    name: ${{ matrix.branch }}
+    needs: list
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        branch: ${{ fromJSON(needs.list.outputs.branches) }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ matrix.branch }}
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+      - name: Install
+        run: uv sync
+      - name: Tests (FreeCAD tests excluded)
+        id: tests
+        run: |
+          set -o pipefail
+          uv run python -m pytest -m "not freecad" -q -p no:cacheprovider 2>&1 | tee pytest.txt
+      - name: Record result
+        if: always()
+        run: |
+          mkdir -p result
+          sha=$(git rev-parse --short HEAD)
+          line=$(grep -E "(passed|failed|error|no tests ran)" pytest.txt 2>/dev/null | tail -1 | sed 's/=//g; s/^ *//')
+          status=${{ steps.tests.outcome }}
+          printf '%s\t%s\t%s\t%s\n' "${{ matrix.branch }}" "$sha" "$status" "${line:-no output}" > result/row.tsv
+          echo "name=$(echo '${{ matrix.branch }}' | tr '/' '-')" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: branch-${{ env.name }}
+          path: result/row.tsv
+          retention-days: 14
+
+  report:
+    name: Branch report
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: branch-*
+          path: rows
+      - name: Summary table
+        run: |
+          { echo '### Tests on every branch'
+            echo '| branch | commit | result | pytest |'
+            echo '|---|---|---|---|'
+            cat rows/*/row.tsv | sort | awk -F'\t' '{icon = ($3=="success") ? "✅" : "❌"; printf "| %s | `%s` | %s %s | %s |\n", $1, $2, icon, $3, $4}'
+          } >> "$GITHUB_STEP_SUMMARY"

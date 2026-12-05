@@ -85,15 +85,22 @@ def main() -> int:
             env["APEX_SMOKE_SHOTS"] = str(Path(args.shots).resolve())
         if not args.show:
             env["QT_QPA_PLATFORM"] = "offscreen"
+        output = ""
         try:
             try:
-                subprocess.run(cmd + [str(ROOT / "tools" / "freecad" / "gui_smoke.py")], env=env,
-                               capture_output=True, timeout=180)
+                proc = subprocess.run(cmd + [str(ROOT / "tools" / "freecad" / "gui_smoke.py")], env=env,
+                                      capture_output=True, text=True, errors="replace", timeout=180)
+                output = proc.stdout + proc.stderr
             except subprocess.TimeoutExpired:
                 print("FreeCAD did not exit in time and was stopped", file=sys.stderr)
         finally:
             app.stop()
-        report = json.loads(Path(env["APEX_SMOKE_REPORT"]).read_text())
+        report_path = Path(env["APEX_SMOKE_REPORT"])
+        if not report_path.exists():
+            print("FreeCAD wrote no smoke report. Its output:\n" + output[-4000:], file=sys.stderr)
+            print("SMOKE TEST FAILED")
+            return 1
+        report = json.loads(report_path.read_text())
         for step in report["steps"]:
             print("%7.3f %-20s %s" % (step["t"] - report["steps"][0]["t"], step["step"], {k: v for k, v in step.items() if k not in ("step", "t", "dock_text")}))
         if report.get("error"):

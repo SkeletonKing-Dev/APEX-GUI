@@ -7,3 +7,12 @@ dist/
 bin/
 obj/
 .env
+.ruff_cache/
+# Test and coverage outputs (CI writes reports here; local coverage data goes to the temp folder)
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+junit*.xml
+site/
+smoke-shots/

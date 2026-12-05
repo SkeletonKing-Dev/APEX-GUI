@@ -60,7 +60,7 @@ class OpenAICompatClient:
         try:
             content = data["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError):
-            raise LLMError("unexpected response from the model service")
+            raise LLMError("unexpected response from the model service") from None
         if not content or not content.strip():
             raise LLMError("the model returned an empty reply")
         return content
@@ -75,11 +75,11 @@ class OpenAICompatClient:
             with urllib.request.urlopen(req, timeout=self.config.timeout_s) as resp:
                 return json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
-            raise LLMError(_http_message(exc), exc.code)
+            raise LLMError(_http_message(exc), exc.code) from exc
         except (urllib.error.URLError, OSError) as exc:
-            raise LLMError("cannot reach the model service: %s" % getattr(exc, "reason", exc))
+            raise LLMError("cannot reach the model service: %s" % getattr(exc, "reason", exc)) from exc
         except ValueError:
-            raise LLMError("the model service returned invalid JSON")
+            raise LLMError("the model service returned invalid JSON") from None
 
 
 def _http_message(exc: urllib.error.HTTPError) -> str:
