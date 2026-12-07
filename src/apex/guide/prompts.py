@@ -1,7 +1,7 @@
-from typing import Dict, Sequence
+from typing import Dict, Optional, Sequence
 
 from cangi.schema import EVENT_TYPES
-from .catalog import APP_NAMES
+from .catalog import APP_NAMES, WORKBENCH_SELECTOR, tools_text
 
 SCHEMA = """{
   "title": "short title",
@@ -55,9 +55,9 @@ LEVEL_RULES = {
 
 
 def system_prompt(platform: str, catalog: Dict[str, str], grounded: bool = False,
-                  level: str = DEFAULT_LEVEL) -> str:
+                  level: str = DEFAULT_LEVEL, toolbars: Optional[Dict[str, str]] = None) -> str:
     app = APP_NAMES.get(platform, platform or "a CAD application")
-    tools = "\n".join("  %s: %s" % (k, v) for k, v in catalog.items()) or "  (none)"
+    tools = tools_text(catalog, toolbars)
     return (
         "You are a CAD tutor inside %s. Guide the user through their task one action at a time.\n"
         "Reply with a single JSON object and nothing else (no markdown, no commentary):\n%s\n\n"
@@ -69,7 +69,13 @@ def system_prompt(platform: str, catalog: Dict[str, str], grounded: bool = False
         "the whole plan, so always continue with the steps that do what was asked.\n"
         "- Do not say where a toolbar button is on the screen. The app outlines the button when it is "
         "visible.\n"
-        "- tool: the toolbar command the user needs for this step. Use an id from the list exactly, or null.\n"
+        "- tool: the toolbar command the user clicks in this step, as an id from the tool list exactly; the "
+        "app outlines that button (also inside drop-down groups) and the workbench drop-down when the button "
+        "is in another workbench. Every step that clicks a toolbar button must set tool; a step that switches "
+        "workbench uses %s. Use null only for steps without a button (double-click in the tree, drag, type "
+        "a value).\n"
+        "- Name buttons exactly by their label in the tool list (for example PartDesign_Body is \"New Body\", "
+        "Sketcher_ConstrainHorizontal is \"Horizontal Constraint\"); never invent a button name.\n"
         "- region: circle an area the user must look at. space \"sketch\" uses sketch coordinates in mm "
         "with the origin at (0, 0); space \"world\" uses model coordinates. Use it for drawing steps, "
         "for example the corner where a rectangle starts. Otherwise null.\n"
@@ -91,11 +97,11 @@ def system_prompt(platform: str, catalog: Dict[str, str], grounded: bool = False
         "- expect: the event that shows the step is done. event is one of: %s. "
         "type is a lowercase entity type such as sketch, body, pad, box. Opening a sketch for editing is "
         "command_start with type sketch and closing it is command_end with type sketch; use these two only "
-        "for opening and closing. Drawing or constraining inside a sketch is object_modified with type "
+        "for opening and closing. Switching workbench is command_start with type workbench. Drawing or constraining inside a sketch is object_modified with type "
         "sketch. Do not use selection_changed. Use null if unsure.\n"
         "%s\n"
-        "Available tools:\n%s"
-    ) % (app, SCHEMA, LEVEL_RULES.get(level, LEVEL_RULES[DEFAULT_LEVEL]), ", ".join(EVENT_TYPES),
+        "Available tools (id=label as shown in FreeCAD):\n%s"
+    ) % (app, SCHEMA, LEVEL_RULES.get(level, LEVEL_RULES[DEFAULT_LEVEL]), WORKBENCH_SELECTOR, ", ".join(EVENT_TYPES),
          GROUNDING.format(app=app) if grounded else "", tools)
 
 

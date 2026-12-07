@@ -144,8 +144,14 @@ def main() -> int:
             print("publish->HUD render ms: %s" % ", ".join("%.1f" % a["publish_to_render_ms"] for a in acks))
         context_ok = check_cad_context(chat.prompts)
         edits_ok = "command_start" in edits and "command_end" in edits
+        live = app.guide.catalogs.get("freecad", {})
+        base = app.guide.base_catalogs.get("freecad", {})
+        commands_ok = live is not base and live.get("PartDesign_Body") == "New Body" and "Sketcher_CreateTriangle" in live
+        print("live command list: %s (%d tools, base %d; not in this FreeCAD: %s; added: %s)" % (
+            "ok" if commands_ok else "MISSING", len(live), len(base), ", ".join(sorted(set(base) - set(live))) or "none",
+            ", ".join(sorted(set(live) - set(base))) or "none"))
         print("sketch open/close events: %s (%s)" % ("ok" if edits_ok else "MISSING", ", ".join(edits) or "none"))
-        ok = report["ok"] and rep["match"] and context_ok and edits_ok
+        ok = report["ok"] and rep["match"] and context_ok and edits_ok and commands_ok
         print("SMOKE TEST %s" % ("PASSED" if ok else "FAILED"))
         return 0 if ok else 1
 

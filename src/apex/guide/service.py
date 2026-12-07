@@ -20,6 +20,7 @@ from cangi.protocol import IDLE
 from cangi.schema import Event
 from cangi.walkthrough import Step, WalkthroughController
 from . import prompts
+from . import catalog as tool_catalog
 from .catalog import CATALOGS
 from .chat import ChatLog
 from .context import ContextTracker
@@ -55,7 +56,9 @@ class GuideService:
         self.client = client
         self.controller = controller
         self.presenter = presenter
-        self.catalogs = CATALOGS if catalogs is None else catalogs
+        self.catalogs = dict(CATALOGS if catalogs is None else catalogs)
+        self.base_catalogs = dict(self.catalogs)   # before any live list from a plugin
+        self.toolbars = dict(tool_catalog.TOOLBARS)
         self.knowledge = knowledge
         self.backend = backend
         self.extra_context = extra_context
@@ -100,6 +103,19 @@ class GuideService:
                 self._goto(int(msg.get("index")))
             except (TypeError, ValueError):
                 return
+
+    def set_commands(self, platform: str, message: dict) -> None:
+        """A plugin's live command list ({"op": "cad_commands"}): merged into the base list, so the model
+        names buttons as this user's application does and can highlight their toolbar buttons too."""
+        base = self.base_catalogs.get(platform, {})
+        merged = tool_catalog.merge_live(base, tool_catalog.TOOLBARS.get(platform, {}),
+                                         tool_catalog.KEEP.get(platform, set()), message)
+        with self._lock:
+            self.catalogs[platform] = merged.labels
+            self.toolbars[platform] = merged.toolbars
+        log.info("%s %s command list: %s", platform, message.get("version") or "", merged.summary())
+        if merged.dropped:
+            log.debug("not in this %s: %s", platform, ", ".join(merged.dropped))
 
     def on_event(self, event: Event) -> None:
         self.context.update(event)
@@ -155,7 +171,8 @@ class GuideService:
                 context += "\n" + extra
         messages = [
             {"role": "system", "content": prompts.system_prompt(platform, catalog, grounded=bool(passages),
-                                                                    level=self.level)},
+                                                                    level=self.level,
+                                                                    toolbars=self.toolbars.get(platform))},
             {"role": "user", "content": prompts.user_prompt(text, context, passages, earlier)},
         ]
         log.debug("asking the model (%s level, %d passages, context %d chars): %s", self.level, len(passages),

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Any, Collection, Optional, Tuple
 
 from cangi.schema import EVENT_TYPES
+from .catalog import WORKBENCH_SELECTOR
 
 MAX_STEPS = 12
 MAX_TEXT = 400
@@ -96,6 +97,11 @@ def _expect(raw: Any) -> Optional[Expect]:
     return Expect(raw["event"], _text(raw.get("type")).lower())
 
 
+def _switches_workbench(instruction: str) -> bool:
+    text = instruction.lower()
+    return "workbench" in text and any(w in text for w in ("switch", "choose", "select", "change", "open the"))
+
+
 def parse_plan(text: str, tools: Collection[str]) -> GuidePlan:
     """Validate a model reply. Unusable optional parts are dropped; a plan needs at least one step."""
     data = extract_json(text)
@@ -109,9 +115,12 @@ def parse_plan(text: str, tools: Collection[str]) -> GuidePlan:
         if not instruction:
             continue
         tool = raw.get("tool")
+        tool = tool if isinstance(tool, str) and tool in tools else None
+        if tool is None and WORKBENCH_SELECTOR in tools and _switches_workbench(instruction):
+            tool = WORKBENCH_SELECTOR   # the model often leaves this out; the drop-down is still the button
         steps.append(GuideStep(
             instruction=instruction,
-            tool=tool if isinstance(tool, str) and tool in tools else None,
+            tool=tool,
             region=_region(raw.get("region")),
             expect=_expect(raw.get("expect"))))
     if not steps:

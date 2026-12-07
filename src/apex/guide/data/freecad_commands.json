@@ -1,0 +1,1014 @@
+{
+ "freecad": "1.1.3",
+ "generator": "tools/update_freecad_commands.py",
+ "commands": {
+  "PartDesign_AdditiveBox": {
+   "label": "Additive Box",
+   "tip": "Creates an additive box by its width, height, and length",
+   "toolbar": "Part Design Modeling Features",
+   "group": "PartDesign_CompPrimitiveAdditive"
+  },
+  "PartDesign_AdditiveCone": {
+   "label": "Additive Cone",
+   "tip": "Creates an additive cone",
+   "toolbar": "Part Design Modeling Features",
+   "group": "PartDesign_CompPrimitiveAdditive"
+  },
+  "PartDesign_AdditiveCylinder": {
+   "label": "Additive Cylinder",
+   "tip": "Creates an additive cylinder by its radius, height, and angle",
+   "toolbar": "Part Design Modeling Features",
+   "group": "PartDesign_CompPrimitiveAdditive"
+  },
+  "PartDesign_AdditiveEllipsoid": {
+   "label": "Additive Ellipsoid",
+   "tip": "Creates an additive ellipsoid",
+   "toolbar": "Part Design Modeling Features",
+   "group": "PartDesign_CompPrimitiveAdditive"
+  },
+  "PartDesign_AdditiveHelix": {
+   "label": "Additive Helix",
+   "tip": "Sweeps the selected sketch or profile along a helix and adds it to the body",
+   "toolbar": "Part Design Modeling Features",
+   "group": null
+  },
+  "PartDesign_AdditiveLoft": {
+   "label": "Additive Loft",
+   "tip": "Lofts the selected sketch or profile along a path and adds it to the body",
+   "toolbar": "Part Design Modeling Features",
+   "group": null
+  },
+  "PartDesign_AdditivePipe": {
+   "label": "Additive Pipe",
+   "tip": "Sweeps the selected sketch or profile along a path and adds it to the body",
+   "toolbar": "Part Design Modeling Features",
+   "group": null
+  },
+  "PartDesign_AdditivePrism": {
+   "label": "Additive Prism",
+   "tip": "Creates an additive prism",
+   "toolbar": "Part Design Modeling Features",
+   "group": "PartDesign_CompPrimitiveAdditive"
+  },
+  "PartDesign_AdditiveSphere": {
+   "label": "Additive Sphere",
+   "tip": "Creates an additive sphere by its radius and various angles",
+   "toolbar": "Part Design Modeling Features",
+   "group": "PartDesign_CompPrimitiveAdditive"
+  },
+  "PartDesign_AdditiveTorus": {
+   "label": "Additive Torus",
+   "tip": "Creates an additive torus",
+   "toolbar": "Part Design Modeling Features",
+   "group": "PartDesign_CompPrimitiveAdditive"
+  },
+  "PartDesign_AdditiveWedge": {
+   "label": "Additive Wedge",
+   "tip": "Creates an additive wedge",
+   "toolbar": "Part Design Modeling Features",
+   "group": "PartDesign_CompPrimitiveAdditive"
+  },
+  "PartDesign_Body": {
+   "label": "New Body",
+   "tip": "Creates a new body and activates it",
+   "toolbar": "Part Design Helper Features",
+   "group": null
+  },
+  "PartDesign_Boolean": {
+   "label": "Boolean Operation",
+   "tip": "Applies boolean operations with the selected objects and the active body",
+   "toolbar": "Part Design Modeling Features",
+   "group": null
+  },
+  "PartDesign_Chamfer": {
+   "label": "Chamfer",
+   "tip": "Applies a chamfer to the selected edges or faces",
+   "toolbar": "Part Design Dress-Up Features",
+   "group": null
+  },
+  "PartDesign_Clone": {
+   "label": "Clone",
+   "tip": "Copies a solid object parametrically as the base feature of a new body",
+   "toolbar": "Part Design Helper Features",
+   "group": null
+  },
+  "PartDesign_Draft": {
+   "label": "Draft",
+   "tip": "Applies a draft to the selected faces",
+   "toolbar": "Part Design Dress-Up Features",
+   "group": null
+  },
+  "PartDesign_Fillet": {
+   "label": "Fillet",
+   "tip": "Applies a fillet to the selected edges or faces",
+   "toolbar": "Part Design Dress-Up Features",
+   "group": null
+  },
+  "PartDesign_Groove": {
+   "label": "Groove",
+   "tip": "Revolves the sketch or profile around a line or axis and removes it from the body",
+   "toolbar": "Part Design Modeling Features",
+   "group": null
+  },
+  "PartDesign_Hole": {
+   "label": "Hole",
+   "tip": "Creates holes in the active body at the center points of circles or arcs of the selected sketch or profile",
+   "toolbar": "Part Design Modeling Features",
+   "group": null
+  },
+  "PartDesign_LinearPattern": {
+   "label": "Linear Pattern",
+   "tip": "Duplicates the selected features or the active body in a linear pattern",
+   "toolbar": "Part Design Transformation Features",
+   "group": null
+  },
+  "PartDesign_Mirrored": {
+   "label": "Mirror",
+   "tip": "Mirrors the selected features or active body",
+   "toolbar": "Part Design Transformation Features",
+   "group": null
+  },
+  "PartDesign_MultiTransform": {
+   "label": "Multi-Transform",
+   "tip": "Applies multiple transformations to the selected features or active body",
+   "toolbar": "Part Design Transformation Features",
+   "group": null
+  },
+  "PartDesign_NewSketch": {
+   "label": "New Sketch",
+   "tip": "Creates a new sketch",
+   "toolbar": "Part Design Helper Features",
+   "group": "PartDesign_CompSketches"
+  },
+  "PartDesign_Pad": {
+   "label": "Pad",
+   "tip": "Extrudes the selected sketch or profile and adds it to the body",
+   "toolbar": "Part Design Modeling Features",
+   "group": null
+  },
+  "PartDesign_Pocket": {
+   "label": "Pocket",
+   "tip": "Extrudes the selected sketch or profile and removes it from the body",
+   "toolbar": "Part Design Modeling Features",
+   "group": null
+  },
+  "PartDesign_PolarPattern": {
+   "label": "Polar Pattern",
+   "tip": "Duplicates the selected features or the active body in a circular pattern",
+   "toolbar": "Part Design Transformation Features",
+   "group": null
+  },
+  "PartDesign_Revolution": {
+   "label": "Revolve",
+   "tip": "Revolves the selected sketch or profile around a line or axis and adds it to the body",
+   "toolbar": "Part Design Modeling Features",
+   "group": null
+  },
+  "PartDesign_SubShapeBinder": {
+   "label": "Sub-Shape Binder",
+   "tip": "Creates a reference to geometry from one or more objects, allowing it to be used inside or outside a body",
+   "toolbar": "Part Design Helper Features",
+   "group": null
+  },
+  "PartDesign_SubtractiveBox": {
+   "label": "Subtractive Box",
+   "tip": "Creates a subtractive box by its width, height and length",
+   "toolbar": "Part Design Modeling Features",
+   "group": "PartDesign_CompPrimitiveSubtractive"
+  },
+  "PartDesign_SubtractiveCone": {
+   "label": "Subtractive Cone",
+   "tip": "Creates a subtractive cone",
+   "toolbar": "Part Design Modeling Features",
+   "group": "PartDesign_CompPrimitiveSubtractive"
+  },
+  "PartDesign_SubtractiveCylinder": {
+   "label": "Subtractive Cylinder",
+   "tip": "Creates a subtractive cylinder by its radius, height and angle",
+   "toolbar": "Part Design Modeling Features",
+   "group": "PartDesign_CompPrimitiveSubtractive"
+  },
+  "PartDesign_SubtractiveEllipsoid": {
+   "label": "Subtractive Ellipsoid",
+   "tip": "Creates a subtractive ellipsoid",
+   "toolbar": "Part Design Modeling Features",
+   "group": "PartDesign_CompPrimitiveSubtractive"
+  },
+  "PartDesign_SubtractiveHelix": {
+   "label": "Subtractive Helix",
+   "tip": "Sweeps the selected sketch or profile along a helix and removes it from the body",
+   "toolbar": "Part Design Modeling Features",
+   "group": null
+  },
+  "PartDesign_SubtractiveLoft": {
+   "label": "Subtractive Loft",
+   "tip": "Lofts the selected sketch or profile along a path and removes it from the body",
+   "toolbar": "Part Design Modeling Features",
+   "group": null
+  },
+  "PartDesign_SubtractivePipe": {
+   "label": "Subtractive Pipe",
+   "tip": "Sweeps the selected sketch or profile along a path and removes it from the body",
+   "toolbar": "Part Design Modeling Features",
+   "group": null
+  },
+  "PartDesign_SubtractivePrism": {
+   "label": "Subtractive Prism",
+   "tip": "Creates a subtractive prism",
+   "toolbar": "Part Design Modeling Features",
+   "group": "PartDesign_CompPrimitiveSubtractive"
+  },
+  "PartDesign_SubtractiveSphere": {
+   "label": "Subtractive Sphere",
+   "tip": "Creates a subtractive sphere by its radius and various angles",
+   "toolbar": "Part Design Modeling Features",
+   "group": "PartDesign_CompPrimitiveSubtractive"
+  },
+  "PartDesign_SubtractiveTorus": {
+   "label": "Subtractive Torus",
+   "tip": "Creates a subtractive torus",
+   "toolbar": "Part Design Modeling Features",
+   "group": "PartDesign_CompPrimitiveSubtractive"
+  },
+  "PartDesign_SubtractiveWedge": {
+   "label": "Subtractive Wedge",
+   "tip": "Creates a subtractive wedge",
+   "toolbar": "Part Design Modeling Features",
+   "group": "PartDesign_CompPrimitiveSubtractive"
+  },
+  "PartDesign_Thickness": {
+   "label": "Thickness",
+   "tip": "Applies thickness and removes the selected faces",
+   "toolbar": "Part Design Dress-Up Features",
+   "group": null
+  },
+  "Part_Boolean": {
+   "label": "Boolean Operation",
+   "tip": "Applies a boolean operations with the selected shapes",
+   "toolbar": "Boolean Tools",
+   "group": null
+  },
+  "Part_Box": {
+   "label": "Cube",
+   "tip": "Creates a solid cube",
+   "toolbar": "Solids",
+   "group": null
+  },
+  "Part_Builder": {
+   "label": "Shape Builder",
+   "tip": "Advanced utility to create shapes",
+   "toolbar": "Solids",
+   "group": null
+  },
+  "Part_Chamfer": {
+   "label": "Chamfer",
+   "tip": "Chamfers the selected edges of a shape",
+   "toolbar": "Part Tools",
+   "group": null
+  },
+  "Part_CheckGeometry": {
+   "label": "Check Geometry",
+   "tip": "Analyzes the selected shapes for errors",
+   "toolbar": "Part Design Helper Features",
+   "group": null
+  },
+  "Part_ColorPerFace": {
+   "label": "Appearance per Face",
+   "tip": "Sets the appearance of individual faces of the selected object",
+   "toolbar": "Part Tools",
+   "group": null
+  },
+  "Part_Common": {
+   "label": "Intersection",
+   "tip": "Intersects the selected shapes",
+   "toolbar": "Boolean Tools",
+   "group": null
+  },
+  "Part_Cone": {
+   "label": "Cone",
+   "tip": "Creates a solid cone",
+   "toolbar": "Solids",
+   "group": null
+  },
+  "Part_CoordinateSystem": {
+   "label": "Coordinate System",
+   "tip": "Creates a coordinate system that can be attached to other objects",
+   "toolbar": "Structure",
+   "group": "Part_Datums"
+  },
+  "Part_CrossSections": {
+   "label": "Cross-Sections",
+   "tip": "Creates cross-sections",
+   "toolbar": "Part Tools",
+   "group": null
+  },
+  "Part_Cut": {
+   "label": "Cut",
+   "tip": "Cuts 2 selected shapes",
+   "toolbar": "Boolean Tools",
+   "group": null
+  },
+  "Part_Cylinder": {
+   "label": "Cylinder",
+   "tip": "Creates a solid cylinder",
+   "toolbar": "Solids",
+   "group": null
+  },
+  "Part_DatumLine": {
+   "label": "Datum Line",
+   "tip": "Creates a datum line that can be attached to other objects",
+   "toolbar": "Structure",
+   "group": "Part_Datums"
+  },
+  "Part_DatumPlane": {
+   "label": "Datum Plane",
+   "tip": "Creates a datum plane that can be attached to other objects",
+   "toolbar": "Structure",
+   "group": "Part_Datums"
+  },
+  "Part_DatumPoint": {
+   "label": "Datum Point",
+   "tip": "Creates a datum point that can be attached to other objects",
+   "toolbar": "Structure",
+   "group": "Part_Datums"
+  },
+  "Part_Datums": {
+   "label": "Datums",
+   "tip": "Creates a datum object (coordinate system, plane, line, or point) that can be attached to other objects",
+   "toolbar": "Structure",
+   "group": null
+  },
+  "Part_Defeaturing": {
+   "label": "Defeaturing",
+   "tip": "Removes the selected features from a shape",
+   "toolbar": "Boolean Tools",
+   "group": null
+  },
+  "Part_Extrude": {
+   "label": "Extrude",
+   "tip": "Extrudes the selected sketch or profile",
+   "toolbar": "Part Tools",
+   "group": null
+  },
+  "Part_Fillet": {
+   "label": "Fillet",
+   "tip": "Fillets the selected edges of a shape",
+   "toolbar": "Part Tools",
+   "group": null
+  },
+  "Part_Fuse": {
+   "label": "Union",
+   "tip": "Unites the selected shapes",
+   "toolbar": "Boolean Tools",
+   "group": null
+  },
+  "Part_Loft": {
+   "label": "Loft",
+   "tip": "Lofts the selected profiles",
+   "toolbar": "Part Tools",
+   "group": null
+  },
+  "Part_MakeFace": {
+   "label": "Face From Wires",
+   "tip": "Creates a face from the selected wires (e.g",
+   "toolbar": "Part Tools",
+   "group": null
+  },
+  "Part_Mirror": {
+   "label": "Mirror",
+   "tip": "Mirrors the selected shape",
+   "toolbar": "Part Tools",
+   "group": null
+  },
+  "Part_Primitives": {
+   "label": "Primitive",
+   "tip": "Creates solid geometric primitives parametrically",
+   "toolbar": "Solids",
+   "group": null
+  },
+  "Part_ProjectionOnSurface": {
+   "label": "Project on Surface",
+   "tip": "Projects edges, wires, or faces of one shape onto a face of another shape",
+   "toolbar": "Part Tools",
+   "group": null
+  },
+  "Part_Revolve": {
+   "label": "Revolve",
+   "tip": "Revolves the selected shape",
+   "toolbar": "Part Tools",
+   "group": null
+  },
+  "Part_RuledSurface": {
+   "label": "Ruled Surface",
+   "tip": "Creates a ruled surface between 2 selected wires",
+   "toolbar": "Part Tools",
+   "group": null
+  },
+  "Part_Scale": {
+   "label": "Scale",
+   "tip": "Scales the selected shape",
+   "toolbar": "Part Tools",
+   "group": null
+  },
+  "Part_Section": {
+   "label": "Section",
+   "tip": "Sections 2 selected shapes",
+   "toolbar": "Part Tools",
+   "group": null
+  },
+  "Part_SelectFilter": {
+   "label": "Selection Filter",
+   "tip": "Changes the selection filter",
+   "toolbar": "View",
+   "group": null
+  },
+  "Part_Sphere": {
+   "label": "Sphere",
+   "tip": "Creates a solid sphere",
+   "toolbar": "Solids",
+   "group": null
+  },
+  "Part_Sweep": {
+   "label": "Sweep",
+   "tip": "Sweeps profiles along a wire",
+   "toolbar": "Part Tools",
+   "group": null
+  },
+  "Part_Thickness": {
+   "label": "Thickness",
+   "tip": "Removes the selected faces and offsets the remaining shape outward to add thickness",
+   "toolbar": "Part Tools",
+   "group": null
+  },
+  "Part_Torus": {
+   "label": "Torus",
+   "tip": "Creates a solid torus",
+   "toolbar": "Solids",
+   "group": null
+  },
+  "Part_Tube": {
+   "label": "Tube",
+   "tip": "Creates a tube",
+   "toolbar": "Solids",
+   "group": null
+  },
+  "Sketcher_ArcOverlay": {
+   "label": "Toggle Circular Helper for Arcs",
+   "tip": "Toggles the visibility of the circular helpers for all arcs",
+   "toolbar": "Visual Helpers",
+   "group": null
+  },
+  "Sketcher_BSplineConvertToNURBS": {
+   "label": "Geometry to B-Spline",
+   "tip": "Converts the selected geometry to B-splines",
+   "toolbar": "B-Spline Tools",
+   "group": null
+  },
+  "Sketcher_BSplineDecreaseDegree": {
+   "label": "Decrease B-Spline Degree",
+   "tip": "Decreases the degree of the B-spline",
+   "toolbar": "B-Spline Tools",
+   "group": null
+  },
+  "Sketcher_BSplineIncreaseDegree": {
+   "label": "Increase B-Spline Degree",
+   "tip": "Increases the degree of the B-spline",
+   "toolbar": "B-Spline Tools",
+   "group": null
+  },
+  "Sketcher_BSplineInsertKnot": {
+   "label": "Insert Knot",
+   "tip": "Inserts a knot at a given parameter",
+   "toolbar": "B-Spline Tools",
+   "group": null
+  },
+  "Sketcher_CarbonCopy": {
+   "label": "Carbon Copy",
+   "tip": "Copies the geometry of another sketch",
+   "toolbar": "Sketcher Tools",
+   "group": null
+  },
+  "Sketcher_ConstrainAngle": {
+   "label": "Angle Dimension",
+   "tip": "Constrains the angle between two straight lines or between one line and the X-axis of the sketch if only one…",
+   "toolbar": "Constraints",
+   "group": "Sketcher_CompDimensionTools"
+  },
+  "Sketcher_ConstrainBlock": {
+   "label": "Block Constraint",
+   "tip": "Constrains the selected edges as fixed",
+   "toolbar": "Constraints",
+   "group": null
+  },
+  "Sketcher_ConstrainCoincidentUnified": {
+   "label": "Coincident Constraint",
+   "tip": "Constrains the selected elements to be coincident",
+   "toolbar": "Constraints",
+   "group": null
+  },
+  "Sketcher_ConstrainDiameter": {
+   "label": "Diameter Dimension",
+   "tip": "Constrains the diameter of the selected circle or arc",
+   "toolbar": "Constraints",
+   "group": "Sketcher_CompDimensionTools"
+  },
+  "Sketcher_ConstrainDistance": {
+   "label": "Distance Dimension",
+   "tip": "Constrains the vertical distance between two points, or from a point to the origin if one is selected",
+   "toolbar": "Constraints",
+   "group": "Sketcher_CompDimensionTools"
+  },
+  "Sketcher_ConstrainDistanceX": {
+   "label": "Horizontal Dimension",
+   "tip": "Constrains the horizontal distance between two points, or from a point to the origin if only one is selected",
+   "toolbar": "Constraints",
+   "group": "Sketcher_CompDimensionTools"
+  },
+  "Sketcher_ConstrainDistanceY": {
+   "label": "Vertical Dimension",
+   "tip": "Constrains the vertical distance between the selected elements",
+   "toolbar": "Constraints",
+   "group": "Sketcher_CompDimensionTools"
+  },
+  "Sketcher_ConstrainEqual": {
+   "label": "Equal Constraint",
+   "tip": "Constrains the selected edges or circles to be equal",
+   "toolbar": "Constraints",
+   "group": null
+  },
+  "Sketcher_ConstrainHorVer": {
+   "label": "Horizontal/Vertical Constraint",
+   "tip": "Constrains the selected elements either horizontally or vertically, based on their closest alignment",
+   "toolbar": "Constraints",
+   "group": "Sketcher_CompHorVer"
+  },
+  "Sketcher_ConstrainHorizontal": {
+   "label": "Horizontal Constraint",
+   "tip": "Constrains the selected elements horizontally",
+   "toolbar": "Constraints",
+   "group": "Sketcher_CompHorVer"
+  },
+  "Sketcher_ConstrainLock": {
+   "label": "Lock Position",
+   "tip": "Constrains the selected vertices by adding horizontal and vertical distance constraints",
+   "toolbar": "Constraints",
+   "group": "Sketcher_CompDimensionTools"
+  },
+  "Sketcher_ConstrainParallel": {
+   "label": "Parallel Constraint",
+   "tip": "Constrains the selected lines to be parallel",
+   "toolbar": "Constraints",
+   "group": null
+  },
+  "Sketcher_ConstrainPerpendicular": {
+   "label": "Perpendicular Constraint",
+   "tip": "Constrains the selected lines to be perpendicular",
+   "toolbar": "Constraints",
+   "group": null
+  },
+  "Sketcher_ConstrainRadiam": {
+   "label": "Radius/Diameter Dimension",
+   "tip": "Constrains the radius of the selected arc or the diameter of the selected circle",
+   "toolbar": "Constraints",
+   "group": "Sketcher_CompDimensionTools"
+  },
+  "Sketcher_ConstrainRadius": {
+   "label": "Radius Dimension",
+   "tip": "Constrains the radius of the selected circle or arc",
+   "toolbar": "Constraints",
+   "group": "Sketcher_CompDimensionTools"
+  },
+  "Sketcher_ConstrainSymmetric": {
+   "label": "Symmetric Constraint",
+   "tip": "Constrains the selected elements to be symmetric",
+   "toolbar": "Constraints",
+   "group": null
+  },
+  "Sketcher_ConstrainTangent": {
+   "label": "Tangent/Collinear Constraint",
+   "tip": "Constrains the selected elements to be tangent or collinear",
+   "toolbar": "Constraints",
+   "group": null
+  },
+  "Sketcher_ConstrainVertical": {
+   "label": "Vertical Constraint",
+   "tip": "Constrains the selected elements vertically",
+   "toolbar": "Constraints",
+   "group": "Sketcher_CompHorVer"
+  },
+  "Sketcher_Create3PointArc": {
+   "label": "Arc From 3 Points",
+   "tip": "Creates an arc defined by 2 end points and 1 point on the arc",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateArc"
+  },
+  "Sketcher_Create3PointCircle": {
+   "label": "Circle From 3 Points",
+   "tip": "Creates a circle from 3 perimeter points",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateConic"
+  },
+  "Sketcher_CreateArc": {
+   "label": "Arc From Center",
+   "tip": "Creates an arc defined by a center point and an end point",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateArc"
+  },
+  "Sketcher_CreateArcOfEllipse": {
+   "label": "Elliptical Arc",
+   "tip": "Creates an elliptical arc",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateArc"
+  },
+  "Sketcher_CreateArcOfHyperbola": {
+   "label": "Hyperbolic Arc",
+   "tip": "Creates a hyperbolic arc",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateArc"
+  },
+  "Sketcher_CreateArcOfParabola": {
+   "label": "Parabolic Arc",
+   "tip": "Creates a parabolic arc",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateArc"
+  },
+  "Sketcher_CreateArcSlot": {
+   "label": "Arc Slot",
+   "tip": "Creates an arc slot",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompSlot"
+  },
+  "Sketcher_CreateBSpline": {
+   "label": "B-Spline",
+   "tip": "Creates a B-spline curve defined by control points",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateBSpline"
+  },
+  "Sketcher_CreateBSplineByInterpolation": {
+   "label": "B-Spline From Knots",
+   "tip": "Creates a B-spline from knots, i.e",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateBSpline"
+  },
+  "Sketcher_CreateChamfer": {
+   "label": "Chamfer",
+   "tip": "Creates a chamfer between 2 selected lines or at coincident points",
+   "toolbar": "Sketcher Tools",
+   "group": "Sketcher_CompCreateFillets"
+  },
+  "Sketcher_CreateCircle": {
+   "label": "Circle From Center",
+   "tip": "Creates a circle from a center and rim point",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateConic"
+  },
+  "Sketcher_CreateEllipseBy3Points": {
+   "label": "Ellipse From 3 Points",
+   "tip": "Creates an ellipse from 3 points on its perimeter",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateConic"
+  },
+  "Sketcher_CreateEllipseByCenter": {
+   "label": "Ellipse From Center",
+   "tip": "Creates an ellipse from a center and rim point",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateConic"
+  },
+  "Sketcher_CreateFillet": {
+   "label": "Fillet",
+   "tip": "Creates a fillet between 2 selected lines or at coincident points",
+   "toolbar": "Sketcher Tools",
+   "group": "Sketcher_CompCreateFillets"
+  },
+  "Sketcher_CreateHeptagon": {
+   "label": "Heptagon",
+   "tip": "Creates a heptagon from a center and corner point",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateRegularPolygon"
+  },
+  "Sketcher_CreateHexagon": {
+   "label": "Hexagon",
+   "tip": "Creates a hexagon from a center and corner point",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateRegularPolygon"
+  },
+  "Sketcher_CreateLine": {
+   "label": "Line",
+   "tip": "Creates a line",
+   "toolbar": "Geometries",
+   "group": null
+  },
+  "Sketcher_CreateOblong": {
+   "label": "Rounded Rectangle",
+   "tip": "Creates a rounded rectangle from 2 corner points",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateRectangles"
+  },
+  "Sketcher_CreateOctagon": {
+   "label": "Octagon",
+   "tip": "Creates an octagon from a center and corner point",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateRegularPolygon"
+  },
+  "Sketcher_CreatePentagon": {
+   "label": "Pentagon",
+   "tip": "Creates a pentagon from a center and corner point",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateRegularPolygon"
+  },
+  "Sketcher_CreatePeriodicBSpline": {
+   "label": "Periodic B-Spline",
+   "tip": "Creates a periodic B-spline curve defined by control points",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateBSpline"
+  },
+  "Sketcher_CreatePeriodicBSplineByInterpolation": {
+   "label": "Periodic B-Spline From Knots",
+   "tip": "Creates a periodic B-spline defined by knots using interpolation",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateBSpline"
+  },
+  "Sketcher_CreatePoint": {
+   "label": "Point",
+   "tip": "Creates a point",
+   "toolbar": "Geometries",
+   "group": null
+  },
+  "Sketcher_CreatePolyline": {
+   "label": "Polyline",
+   "tip": "Creates a continuous polyline",
+   "toolbar": "Geometries",
+   "group": null
+  },
+  "Sketcher_CreateRectangle": {
+   "label": "Rectangle",
+   "tip": "Creates a rectangle from 2 corner points",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateRectangles"
+  },
+  "Sketcher_CreateRectangle_Center": {
+   "label": "Centered Rectangle",
+   "tip": "Creates a centered rectangle from a center and a corner point",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateRectangles"
+  },
+  "Sketcher_CreateRegularPolygon": {
+   "label": "Polygon",
+   "tip": "Creates a regular polygon from a center and corner point",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateRegularPolygon"
+  },
+  "Sketcher_CreateSlot": {
+   "label": "Slot",
+   "tip": "Creates a slot",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompSlot"
+  },
+  "Sketcher_CreateSquare": {
+   "label": "Square",
+   "tip": "Creates a square from a center and corner point",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateRegularPolygon"
+  },
+  "Sketcher_CreateTriangle": {
+   "label": "Triangle",
+   "tip": "Creates an equilateral triangle from a center and corner point",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateRegularPolygon"
+  },
+  "Sketcher_Dimension": {
+   "label": "Dimension",
+   "tip": "Constrains contextually based on the selection",
+   "toolbar": "Constraints",
+   "group": "Sketcher_CompDimensionTools"
+  },
+  "Sketcher_EditSketch": {
+   "label": "Edit Sketch",
+   "tip": "Opens the selected sketch for editing",
+   "toolbar": "Part Design Helper Features",
+   "group": "PartDesign_CompSketches"
+  },
+  "Sketcher_Extend": {
+   "label": "Extend Edge",
+   "tip": "Extends an edge with respect to the selected position",
+   "toolbar": "Sketcher Tools",
+   "group": "Sketcher_CompCurveEdition"
+  },
+  "Sketcher_Intersection": {
+   "label": "External Intersection",
+   "tip": "Creates the intersection of external geometry with the sketch plane",
+   "toolbar": "Sketcher Tools",
+   "group": "Sketcher_CompExternal"
+  },
+  "Sketcher_JoinCurves": {
+   "label": "Join Curves",
+   "tip": "Joins 2 curves at selected end points",
+   "toolbar": "B-Spline Tools",
+   "group": null
+  },
+  "Sketcher_LeaveSketch": {
+   "label": "Leave Sketch",
+   "tip": "Exits the active sketch",
+   "toolbar": "Edit Mode",
+   "group": null
+  },
+  "Sketcher_MapSketch": {
+   "label": "Attach Sketch",
+   "tip": "Attaches a sketch to the selected geometry element",
+   "toolbar": "Part Design Helper Features",
+   "group": "PartDesign_CompSketches"
+  },
+  "Sketcher_MergeSketches": {
+   "label": "Merge Sketches",
+   "tip": "Creates a new sketch by merging at least 2 selected sketches",
+   "toolbar": "Sketcher",
+   "group": null
+  },
+  "Sketcher_MirrorSketch": {
+   "label": "Mirror Sketch",
+   "tip": "Creates a new mirrored sketch for each selected sketch by using the X or Y axes, or the origin point, as mirr…",
+   "toolbar": "Sketcher",
+   "group": null
+  },
+  "Sketcher_NewSketch": {
+   "label": "New Sketch",
+   "tip": "Creates a new sketch",
+   "toolbar": "Part Tools",
+   "group": null
+  },
+  "Sketcher_Offset": {
+   "label": "Offset",
+   "tip": "Adds an equidistant closed contour around selected geometry: positive values offset outward, negative values…",
+   "toolbar": "Sketcher Tools",
+   "group": null
+  },
+  "Sketcher_Projection": {
+   "label": "External Projection",
+   "tip": "Creates the projection of external geometry in the sketch plane",
+   "toolbar": "Sketcher Tools",
+   "group": "Sketcher_CompExternal"
+  },
+  "Sketcher_RemoveAxesAlignment": {
+   "label": "Remove Axes Alignment",
+   "tip": "Modifies the constraints to remove axes alignment while trying to preserve the constraint relationship of the…",
+   "toolbar": "Sketcher Tools",
+   "group": null
+  },
+  "Sketcher_ReorientSketch": {
+   "label": "Reorient Sketch",
+   "tip": "Places the selected sketch on one of the global coordinate planes",
+   "toolbar": "Sketcher",
+   "group": null
+  },
+  "Sketcher_RestoreInternalAlignmentGeometry": {
+   "label": "Toggle Internal Geometry",
+   "tip": "Toggles the visibility of all internal geometry",
+   "toolbar": "Visual Helpers",
+   "group": null
+  },
+  "Sketcher_Rotate": {
+   "label": "Rotate / Polar Transform",
+   "tip": "Rotates the selected geometry by creating 'n' copies, enabling circular pattern creation",
+   "toolbar": "Sketcher Tools",
+   "group": null
+  },
+  "Sketcher_Scale": {
+   "label": "Scale",
+   "tip": "Scales the selected geometries",
+   "toolbar": "Sketcher Tools",
+   "group": null
+  },
+  "Sketcher_SelectConstraints": {
+   "label": "Select Associated Constraints",
+   "tip": "Selects the constraints associated with the selected geometrical elements",
+   "toolbar": "Visual Helpers",
+   "group": null
+  },
+  "Sketcher_SelectElementsAssociatedWithConstraints": {
+   "label": "Select Associated Geometry",
+   "tip": "Selects the geometrical elements associated with the selected constraints",
+   "toolbar": "Visual Helpers",
+   "group": null
+  },
+  "Sketcher_Split": {
+   "label": "Split Edge",
+   "tip": "Splits an edge into 2 segments while preserving constraints",
+   "toolbar": "Sketcher Tools",
+   "group": "Sketcher_CompCurveEdition"
+  },
+  "Sketcher_SwitchVirtualSpace": {
+   "label": "Switch Virtual Space",
+   "tip": "Switches the selected constraints or the view to the other virtual space",
+   "toolbar": "Visual Helpers",
+   "group": null
+  },
+  "Sketcher_Symmetry": {
+   "label": "Mirror",
+   "tip": "Creates a mirrored copy of the selected geometry",
+   "toolbar": "Sketcher Tools",
+   "group": null
+  },
+  "Sketcher_ToggleActiveConstraint": {
+   "label": "Toggle Constraints",
+   "tip": "Toggles the state of the selected constraints",
+   "toolbar": "Constraints",
+   "group": "Sketcher_CompToggleConstraints"
+  },
+  "Sketcher_ToggleConstruction": {
+   "label": "Toggle Construction Geometry",
+   "tip": "Toggles between defining geometry and construction geometry modes",
+   "toolbar": "Geometries",
+   "group": null
+  },
+  "Sketcher_ToggleDrivingConstraint": {
+   "label": "Toggle Driving/Reference Constraints",
+   "tip": "Toggles between driving and reference mode of the selected constraints and commands",
+   "toolbar": "Constraints",
+   "group": "Sketcher_CompToggleConstraints"
+  },
+  "Sketcher_Translate": {
+   "label": "Move / Array Transform",
+   "tip": "Translates the selected geometries and enables the creation of 'i' * 'j' copies",
+   "toolbar": "Sketcher Tools",
+   "group": null
+  },
+  "Sketcher_Trimming": {
+   "label": "Trim Edge",
+   "tip": "Trims an edge with respect to the selected position",
+   "toolbar": "Sketcher Tools",
+   "group": "Sketcher_CompCurveEdition"
+  },
+  "Sketcher_ValidateSketch": {
+   "label": "Validate Sketch",
+   "tip": "Validates a sketch by checking for missing coincidences, invalid constraints, and degenerate geometry",
+   "toolbar": "Part Design Helper Features",
+   "group": null
+  },
+  "Sketcher_ViewSection": {
+   "label": "Toggle Section View",
+   "tip": "Toggles between section view and full view",
+   "toolbar": "Edit Mode",
+   "group": null
+  },
+  "Sketcher_ViewSketch": {
+   "label": "Align View to Sketch",
+   "tip": "Aligns the camera orientation perpendicular to the active sketch plane",
+   "toolbar": "Edit Mode",
+   "group": null
+  },
+  "Std_Measure": {
+   "label": "Measure",
+   "tip": "Measure a feature",
+   "toolbar": "View",
+   "group": null
+  },
+  "Std_New": {
+   "label": "New Document",
+   "tip": "Creates a new empty document",
+   "toolbar": "File",
+   "group": null
+  },
+  "Std_Open": {
+   "label": "Open…",
+   "tip": "Opens a document or imports files",
+   "toolbar": "File",
+   "group": null
+  },
+  "Std_Save": {
+   "label": "Save",
+   "tip": "Saves the active document",
+   "toolbar": "File",
+   "group": null
+  },
+  "Std_ViewFitAll": {
+   "label": "Fit All",
+   "tip": "Fits all content into the 3D view",
+   "toolbar": "View",
+   "group": null
+  },
+  "Std_ViewFront": {
+   "label": "1 Front",
+   "tip": "Sets the camera to the front view",
+   "toolbar": "View",
+   "group": "Std_ViewGroup"
+  },
+  "Std_ViewIsometric": {
+   "label": "Isometric",
+   "tip": "Sets the camera to the isometric view",
+   "toolbar": "View",
+   "group": "Std_ViewGroup"
+  },
+  "Std_ViewRight": {
+   "label": "3 Right",
+   "tip": "Sets the camera to the right view",
+   "toolbar": "View",
+   "group": "Std_ViewGroup"
+  },
+  "Std_ViewTop": {
+   "label": "2 Top",
+   "tip": "Sets the camera to the top view",
+   "toolbar": "View",
+   "group": "Std_ViewGroup"
+  }
+ }
+}

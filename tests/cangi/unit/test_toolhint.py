@@ -117,3 +117,31 @@ def test_tool_inside_a_drop_down_highlights_the_group_button(monkeypatch):
 
 def test_opening_a_sketch_needs_no_open_sketch():
     assert missing_tool("Sketcher_EditSketch", "PartDesignWorkbench", False) is None
+
+
+def test_workbench_step_highlights_the_selector(monkeypatch):
+    selector = Widget(cls="Gui::WorkbenchComboBox")
+    bar = toolbar(monkeypatch, [selector], "StartWorkbench")
+    assert bar.set(("Std_Workbench", False)) == ""
+    assert "border" in selector.sheet
+
+
+def test_command_publisher_sends_on_connect_and_only_changes_later():
+    from cangi_freecad.commands import CommandPublisher
+    sent, lists = [], [{"op": "cad_commands", "labels": {"A_B": "B"}, "toolbar": {}}]
+    pub = CommandPublisher(sent.append, None, read_fn=lambda mw: dict(lists[-1]))
+    pub.publish(force=True)
+    pub.publish()
+    lists.append({"op": "cad_commands", "labels": {"A_B": "B", "A_C": "C"}, "toolbar": {}})
+    pub.publish()
+    pub.publish(force=True)
+    assert len(sent) == 3
+
+
+def test_command_publisher_survives_a_failed_read(caplog):
+    from cangi_freecad.commands import CommandPublisher
+    def boom(mw):
+        raise RuntimeError("no main window")
+    sent = []
+    CommandPublisher(sent.append, None, read_fn=boom).publish(force=True)
+    assert sent == [] and "could not read FreeCAD's commands" in caplog.text

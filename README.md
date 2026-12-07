@@ -110,6 +110,11 @@ Learner level: **Explain for** in the dock and on the dashboard (mirrored), or `
 tool is not on screen, FreeCAD's workbench drop-down is highlighted and the dock says which workbench
 to choose, that the sketch must be opened, or, if the toolbar is hidden, the menu path to use.
 
+Buttons are named and highlighted from a list of every Part Design, Part and Sketcher command with
+FreeCAD's own labels (generated from FreeCAD, `tools/update_freecad_commands.py`), updated live by the
+plugin with the user's own labels and toolbar buttons (see `docs/cangi.md`, *Which buttons the guide
+knows*).
+
 | Command | What it does |
 |---|---|
 | `apex rag search "make the hole stay centred"` | Shows what the guide would retrieve. |

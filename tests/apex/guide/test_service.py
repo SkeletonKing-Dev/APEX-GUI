@@ -343,3 +343,19 @@ def test_selecting_does_not_complete_a_step():
     service, _ = build(chat, level="basic")
     ask(service, "open the sketch")
     assert service._session.plan.steps[0].expect is None
+
+
+def test_live_command_list_names_and_allows_the_users_buttons():
+    addon = json.dumps({"title": "Gear", "steps": [
+        {"instruction": "Click Involute Gear", "tool": "Gears_Involute"},
+        {"instruction": "Click Body", "tool": "PartDesign_Body"}]})
+    chat = FakeChat(addon)
+    service, _ = build(chat)
+    service.set_commands("freecad", {"op": "cad_commands", "version": "1.2.0",
+                                     "labels": {"PartDesign_Body": "Neuer Körper"},
+                                     "toolbar": {"Gears_Involute": ["Involute Gear", "Gears"]}})
+    ask(service, "make a gear")
+    system = chat.calls[0][0]["content"]
+    assert "PartDesign_Body=Neuer Körper" in system and "Gears_Involute=Involute Gear" in system
+    assert [s.tool for s in service._session.plan.steps] == ["Gears_Involute", "PartDesign_Body"]
+    assert service.base_catalogs["freecad"]["PartDesign_Body"] == "New Body"   # base list untouched

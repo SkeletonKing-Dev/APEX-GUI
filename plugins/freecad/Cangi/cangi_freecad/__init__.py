@@ -12,6 +12,7 @@ def start(host=None, port=None):
     import FreeCAD
     import FreeCADGui as Gui
     from .cadstate import StatePublisher
+    from .commands import CommandPublisher
     from .client import Client
     from .hud import Hud
     from .observers import DocObserver, GuiDocObserver, SelObserver, context
@@ -50,6 +51,8 @@ def start(host=None, port=None):
     bridge.frame.connect(hud.apply)
     bridge.connected.connect(watcher.reconnected)
     bridge.connected.connect(publisher.reconnected)
+    commands = CommandPublisher(client.send, Gui.getMainWindow())
+    bridge.connected.connect(lambda: QtCore.QTimer.singleShot(0, lambda: commands.publish(force=True)))
     bridge.connected.connect(lambda: hud.set_connected(True))
     bridge.disconnected.connect(lambda: hud.set_connected(False))
     watcher.on_focus = hud.rerender
@@ -58,6 +61,9 @@ def start(host=None, port=None):
         client.send({"ts": time.time_ns(), "kind": kind, "id": entity_id,
                      "type": entity_type, "props": props or {}, "cmd": context()})
         publisher.changed()
+        if kind == "slotInEdit":
+            # Opening a sketch creates the Sketcher toolbars: resend the command list if it grew.
+            QtCore.QTimer.singleShot(500, commands.publish)
 
     doc_obs = DocObserver(emit, on_activate=hud.rerender, watcher=watcher)
     sel_obs = SelObserver(emit)
@@ -71,6 +77,10 @@ def start(host=None, port=None):
     workbench_signal = getattr(Gui.getMainWindow(), "workbenchActivated", None)
     if workbench_signal is not None:
         workbench_signal.connect(lambda *_: publisher.changed())
+        # Reported as an event, so a guide step "switch to Part Design" completes when it happens.
+        workbench_signal.connect(lambda name, *_: emit("workbenchActivated", str(name), "workbench"))
+        # A workbench loaded for the first time adds toolbars: resend the command list if it grew.
+        workbench_signal.connect(lambda *_: QtCore.QTimer.singleShot(500, commands.publish))
     client.start()
     _running.update(client=client, hud=hud, bridge=bridge, doc_obs=doc_obs, sel_obs=sel_obs,
                     gui_obs=gui_obs, watcher=watcher, publisher=publisher)

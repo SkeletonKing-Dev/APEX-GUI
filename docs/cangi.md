@@ -153,9 +153,34 @@ objects by name and skip what already exists). The dashboard's **Guide** tab sho
 *What the guide knows*. AutoCAD and QCAD do not send a state yet; for them the guide sees object names
 from telemetry only.
 
-Plans are validated before use. Tool ids outside `src/apex/guide/catalog.py` and malformed regions
-are dropped, and a reply that is not valid JSON is retried once. Errors such as a bad key or a rate
-limit are shown in the dock.
+### Which buttons the guide knows
+
+The tool list in the prompt has two sources, merged in `apex/guide/catalog.py` (`merge_live`):
+
+- **Base list**, generated from a real FreeCAD with `uv run python tools/update_freecad_commands.py`
+  into `src/apex/guide/data/freecad_commands.json`: every toolbar command of Part Design, Part and
+  Sketcher, including the entries of drop-down groups (Triangle, Horizontal Constraint, Additive
+  Box...), with FreeCAD's own labels ("New Body"). The tool switches workbenches and opens a sketch in
+  a throwaway FreeCAD, so the list is complete even before the user has opened anything.
+- **Live list** from the plugin (`cangi_freecad/commands.py`), sent on connect and again after a
+  workbench switch or opening a sketch when it grew:
+
+      {"op": "cad_commands", "version": "1.1.3", "labels": {id: label}, "toolbar": {id: [label, toolbar]}}
+
+  It never switches the user's workbench: labels come from FreeCAD's command registry, toolbars from
+  the layout of every loaded workbench (hidden toolbars too) and from the toolbars on screen (addon
+  and custom toolbars). On FreeCAD 1.1.3 it finds 167 of the 168 base commands at startup in 5 ms.
+
+The user's labels win (their FreeCAD version and language), and buttons on their toolbars that the
+base list lacks are added (at most 80). Base commands the live list does not mention stay, because
+FreeCAD registers some only once their workbench was opened. Any application's plugin can send
+`cad_commands`; one without a base list works from the live list alone. `Std_Workbench` stands for
+the workbench drop-down: a step that switches workbench uses it and the plugin outlines the selector.
+
+Plans are validated before use. Tool ids outside the merged list and malformed regions are dropped,
+and a reply that is not valid JSON is retried once. A plan shorter than the level expects (basic 3,
+intermediate 2 steps) is asked for once more. Errors such as a bad key or a rate limit are shown in
+the dock.
 
 ## AutoCAD
 

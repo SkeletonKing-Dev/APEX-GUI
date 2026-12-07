@@ -8,6 +8,9 @@ log = logging.getLogger("cangi.toolbar")
 STYLE_STRONG = "border: 2px solid #ffc800; background: rgba(255, 200, 0, 60);"
 STYLE_SUBTLE = "border: 1px solid rgba(255, 200, 0, 140);"
 
+# Not a FreeCAD command: the guide's id for "the workbench drop-down" (apex.guide.catalog).
+WORKBENCH_SELECTOR = "Std_Workbench"
+
 # The workbench selector: a combo box (default) or a tab bar, depending on the user's preferences.
 SELECTOR_CLASSES = ("Gui::WorkbenchComboBox", "Gui::WorkbenchTabWidget")
 
@@ -64,6 +67,13 @@ class ToolbarHighlight:
             return ""
         command, subtle = tool
         style = STYLE_SUBTLE if subtle else STYLE_STRONG
+        if command == WORKBENCH_SELECTOR:
+            selectors = self._selectors()
+            for widget in selectors:
+                self._style(widget, style)
+            self._report(("selector",), logging.INFO, "step switches workbench; highlighting the workbench "
+                         "selector (%d found)", len(selectors))
+            return "" if selectors else "Choose the workbench in the workbench drop-down (View > Workbench)."
         buttons, grouped = [], []
         for b in self.main_window.findChildren(QtWidgets.QToolButton):
             action = b.defaultAction()

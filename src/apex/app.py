@@ -54,6 +54,7 @@ class ApexApp:
         else:
             self.pipeline.add_message_handler(self._guide_off)
         self.pipeline.add_message_handler(self._cad_state)
+        self.pipeline.add_message_handler(self._cad_commands)
         self.dashboard = None
         if dashboard_port is not None and self.brain is not None:
             from .brain.api import BrainAPI
@@ -75,6 +76,14 @@ class ApexApp:
         if self.guide is not None:
             self.guide.context.set_state(str(message.get("platform") or "freecad"), message.get("state"),
                                          str(message.get("reason") or "change"))
+        return True
+
+    def _cad_commands(self, message: dict) -> bool:
+        """The commands a plugin's application has (on connect): the guide's tool list for it."""
+        if message.get("op") != "cad_commands":
+            return False
+        if self.guide is not None:
+            self.guide.set_commands(str(message.get("platform") or "freecad"), message)
         return True
 
     def _guide_off(self, message: dict) -> bool:

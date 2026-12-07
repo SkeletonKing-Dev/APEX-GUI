@@ -11,6 +11,7 @@ KIND_MAP = {
         "selection": "selection_changed",
         "slotInEdit": "command_start",      # an object opened for editing (e.g. double-click a sketch)
         "slotResetEdit": "command_end",     # editing closed
+        "workbenchActivated": "command_start",  # type "workbench", id the workbench (e.g. PartDesignWorkbench)
     },
     "autocad": {
         "DocumentCreated": "document_created",
