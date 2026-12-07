@@ -6,7 +6,8 @@ from .plan import circle_points
 
 log = logging.getLogger("cangi.scene")
 
-COLOR = (0.9, 0.24, 0.24)
+# Same blue as the dock accent (style.ACCENT, #2f7fe0), so the HUD reads as APEX, not as an error.
+COLOR = (0x2f / 255, 0x7f / 255, 0xe0 / 255)
 ROOT_NAME = "CangiHud"
 
 
