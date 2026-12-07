@@ -25,7 +25,9 @@ def test_decode_audio_accepts_pcm():
 
 @pytest.mark.parametrize("audio", [None, 5, "not base64!", base64.b64encode(b"\0" * 10).decode(),
                                    base64.b64encode(b"\0" * 8001).decode(),
-                                   "A" * (4 * MAX_AUDIO_BYTES // 3 + 8)])
+                                   "A" * (4 * MAX_AUDIO_BYTES // 3 + 8)],
+                         # short ids: pytest puts the test id in an env var, limited to 32767 chars on Windows
+                         ids=["none", "not-text", "not-base64", "too-short", "odd-length", "too-long"])
 def test_decode_audio_rejects_bad_recordings(audio):
     with pytest.raises(VoiceError):
         decode_audio(audio)
