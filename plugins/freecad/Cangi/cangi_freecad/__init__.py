@@ -9,6 +9,7 @@ def start(host=None, port=None):
         return
     import FreeCAD
     import FreeCADGui as Gui
+    from .cadstate import StatePublisher
     from .client import Client
     from .hud import Hud
     from .observers import DocObserver, GuiDocObserver, SelObserver, context
@@ -39,8 +40,10 @@ def start(host=None, port=None):
               scope=lambda: _active_scope(tracker),
               on_rendered=lambda finding_id: client.send(
                   {"op": "rendered", "finding_id": finding_id, "t_ns": time.monotonic_ns()}))
+    publisher = StatePublisher(client.send, schedule=lambda ms, fn: QtCore.QTimer.singleShot(ms, fn))
     bridge.frame.connect(hud.apply)
     bridge.connected.connect(watcher.reconnected)
+    bridge.connected.connect(publisher.reconnected)
     bridge.connected.connect(lambda: hud.set_connected(True))
     bridge.disconnected.connect(lambda: hud.set_connected(False))
     watcher.on_focus = hud.rerender
@@ -48,19 +51,23 @@ def start(host=None, port=None):
     def emit(kind, entity_id, entity_type, props=None):
         client.send({"ts": time.time_ns(), "kind": kind, "id": entity_id,
                      "type": entity_type, "props": props or {}, "cmd": context()})
+        publisher.changed()
 
     doc_obs = DocObserver(emit, on_activate=hud.rerender, watcher=watcher)
     sel_obs = SelObserver(emit)
-    gui_obs = GuiDocObserver(watcher)
+    gui_obs = GuiDocObserver(watcher, on_change=publisher.changed)
     FreeCAD.addDocumentObserver(doc_obs)
     Gui.Selection.addObserver(sel_obs)
     try:
         Gui.addDocumentObserver(gui_obs)
     except Exception:
         gui_obs = None
+    workbench_signal = getattr(Gui.getMainWindow(), "workbenchActivated", None)
+    if workbench_signal is not None:
+        workbench_signal.connect(lambda *_: publisher.changed())
     client.start()
     _running.update(client=client, hud=hud, bridge=bridge, doc_obs=doc_obs, sel_obs=sel_obs,
-                    gui_obs=gui_obs, watcher=watcher)
+                    gui_obs=gui_obs, watcher=watcher, publisher=publisher)
 
 
 def stop():

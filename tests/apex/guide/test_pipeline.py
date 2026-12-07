@@ -97,3 +97,31 @@ def test_guide_disabled_reports_how_to_enable(connect):
         assert frame["status"]["state"] == "error" and "--guide" in frame["status"]["text"]
     finally:
         p.stop()
+
+
+def test_cad_state_from_the_plugin_reaches_the_prompt(connect):
+    """A model open before APEX started is sent on connect and shows up in the guide's prompt."""
+    prompts = []
+
+    class Chat:
+        def complete(self, messages):
+            prompts.append(messages[1]["content"])
+            return PLAN
+
+    state = {"workbench": "PartDesignWorkbench", "active_document": "Plate", "edit": None, "selection": [],
+             "documents": [{"name": "Plate", "label": "Plate", "file": "/tmp/plate.FCStd", "objects": [
+                 {"name": "Body", "label": "Body", "type": "PartDesign::Body", "parent": None,
+                  "props": {"features": ["Pad"], "tip": "Pad"}},
+                 {"name": "Pad", "label": "Pad", "type": "PartDesign::Pad", "parent": "Body",
+                  "props": {"Length": "10 mm"}}]}]}
+    p = ApexApp(port=0, chat=Chat())
+    p.start()
+    try:
+        c = connect(p.hub_address)
+        c.send({"platform": "freecad", "op": "cad_state", "reason": "connect", "state": state})
+        ask(c, "make the plate thicker")
+        frames_until(c, lambda f: has(f, "guide:panel"))
+        assert "- Pad [PartDesign::Pad]: Length 10 mm" in prompts[0]
+        assert "already had work open" in prompts[0] and "already has a model in Plate" in prompts[0]
+    finally:
+        p.stop()

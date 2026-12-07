@@ -143,6 +143,9 @@ class Dashboard:
             return self._json(h, self.api.exercises())
         if path == "/api/chat":
             return self._json(h, self.guide.state())
+        if path == "/api/guide-context":
+            q = {k: v[0] for k, v in parse_qs(url.query).items()}
+            return self._json(h, self.guide.context(q.get("platform", "freecad")))
         name = "index.html" if path in ("/", "") else path.lstrip("/")
         file = (STATIC / name).resolve()
         if STATIC.resolve() not in file.parents or not file.is_file():

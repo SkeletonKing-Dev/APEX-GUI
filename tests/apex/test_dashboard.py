@@ -142,3 +142,29 @@ def test_chat_from_the_dashboard_drives_the_same_guide_the_plugin_sees():
         assert json.loads(body)["active"]["index"] == 0
     finally:
         d.stop()
+
+
+def test_guide_context_shows_what_the_model_is_told(dash):
+    _, body = get(dash, "/api/guide-context")
+    assert json.loads(body)["enabled"] is False
+
+    from apex.guide.api import GuideAPI
+    from apex.guide.service import GuideService
+    from cangi.presenter import OverlayPresenter
+    from cangi.walkthrough import WalkthroughController
+
+    controller = WalkthroughController()
+    guide = GuideService(None, controller, OverlayPresenter(controller, []))
+    d = Dashboard(BrainAPI(DiagnosticService(lambda s: None, synchronous=True)), port=0, guide=GuideAPI(guide))
+    d.start()
+    try:
+        ctx = json.loads(get(d, "/api/guide-context")[1])
+        assert ctx["enabled"] and not ctx["has_state"] and ctx["history"] == []
+        guide.context.set_state("freecad", {"documents": [], "active_document": None}, "connect")
+        guide.context.set_state("freecad", {"documents": [{"name": "Unnamed", "objects": []}],
+                                            "active_document": "Unnamed"})
+        ctx = json.loads(get(d, "/api/guide-context?platform=freecad")[1])
+        assert ctx["has_state"] and ctx["history"] == ["opened document Unnamed"]
+        assert "Starting point: document Unnamed is open and empty" in ctx["text"]
+    finally:
+        d.stop()

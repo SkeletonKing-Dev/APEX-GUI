@@ -29,8 +29,29 @@ PLAN = json.dumps({"title": "Plate with a hole", "steps": [
 class ScriptedChat:
     """Stands in for the model service so the smoke test is offline and deterministic."""
 
+    def __init__(self):
+        self.prompts = []
+
     def complete(self, messages):
+        self.prompts.append(messages[-1]["content"])
         return PLAN
+
+
+# What the guide's prompt must contain: the document opened before the plugin connected, the
+# sketch being edited, and changes recorded after connecting.
+CAD_CONTEXT = ("Existing (1 object, never saved)", "already had work open", "Editing Sketch in document SmokePart",
+               "- opened document SmokePart", "- opened Sketch for editing", "Sketch: geometry 0 -> 5",
+               "Starting point: the user already has a model in SmokePart")
+
+
+def check_cad_context(prompts):
+    if not prompts:
+        print("guide CAD context: no prompt was sent")
+        return False
+    missing = [c for c in CAD_CONTEXT if c not in prompts[0]]
+    print("guide CAD context: %s" % ("all %d checks present" % len(CAD_CONTEXT) if not missing
+                                     else "MISSING %s\n--- prompt ---\n%s" % (missing, prompts[0])))
+    return not missing
 
 
 def mirror_dashboard_jump(app):
@@ -75,7 +96,8 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="apex-smoke-") as tmp:
         port = free_port()
         recording = os.path.join(tmp, "recording.jsonl")
-        app = ApexApp(port=port, record=recording, inferrer=LearnedInferrer.load(), chat=ScriptedChat())
+        chat = ScriptedChat()
+        app = ApexApp(port=port, record=recording, inferrer=LearnedInferrer.load(), chat=chat)
         mirror_dashboard_jump(app)
         app.start()
         env = dict(os.environ, FREECAD_USER_HOME=os.path.join(tmp, "home"), CANGI_AUTOSTART="0",
@@ -113,8 +135,10 @@ def main() -> int:
             print("receive->decision ms: max %.1f, median %.1f" % (max(timings), sorted(timings)[len(timings) // 2]))
         if acks:
             print("publish->HUD render ms: %s" % ", ".join("%.1f" % a["publish_to_render_ms"] for a in acks))
-        print("SMOKE TEST %s" % ("PASSED" if report["ok"] and rep["match"] else "FAILED"))
-        return 0 if report["ok"] and rep["match"] else 1
+        context_ok = check_cad_context(chat.prompts)
+        ok = report["ok"] and rep["match"] and context_ok
+        print("SMOKE TEST %s" % ("PASSED" if ok else "FAILED"))
+        return 0 if ok else 1
 
 
 if __name__ == "__main__":

@@ -575,12 +575,28 @@ function renderChat() {
     : `<span class="muted small">None. Retrieval adds FreeCAD documentation passages here when the knowledge base is on.</span>`;
 }
 
+/* ----- render: what the guide knows (polled while the Guide tab is open) ------------------ */
+let contextTimer = null;
+async function refreshContext() {
+  try {
+    const c = await api("/api/guide-context");
+    $("ctx-meta").textContent = !c.enabled ? "guide off" : c.has_state ? `${c.history.length} change(s) recorded` : "no CAD state yet";
+    $("chat-context").textContent = !c.enabled ? c.reason
+      : c.has_state ? c.text : "No CAD state yet. It arrives when the FreeCAD plugin connects.\n\n" + c.text;
+  } catch (e) { /* dashboard offline: keep the last text */ }
+}
+function watchContext(on) {
+  clearInterval(contextTimer); contextTimer = null;
+  if (on) { refreshContext(); if (!SCREENSHOT) contextTimer = setInterval(refreshContext, 2000); }
+}
+
 /* ----- events ---------------------------------------------------------------------------- */
 function bind() {
   for (const b of document.querySelectorAll(".tabs button")) b.addEventListener("click", () => {
     document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("active", x === b));
     document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x.id === "tab-" + b.dataset.tab));
     if (b.dataset.tab === "model") renderModel();
+    watchContext(b.dataset.tab === "guide");
     if (b.dataset.tab === "fixtures" && !$("fixtures-table").querySelector("tbody").children.length) runFixtures();
   });
   $("scope-select").addEventListener("change", (e) => { S.selected = e.target.value; refresh(); });

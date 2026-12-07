@@ -93,6 +93,27 @@ Each step shows:
 - Back, Next and Stop buttons. A step also advances by itself when the model's expected event
   happens (for example a sketch is created). Wrong or missing expectations never block Next.
 
+### What the guide knows about the open model
+
+The FreeCAD plugin reads the whole application state (`cangi_freecad/cadstate.py`): open documents,
+the model tree with the key dimensions of each feature (Pad length, box size, sketch geometry and
+constraint counts, named constraints, degrees of freedom), objects that fail to recompute, the
+workbench, the object being edited and the selection. It sends it as
+
+    {"op": "cad_state", "reason": "connect" | "change", "state": {...}}
+
+- **on every connection**, so a model that was open before APEX started is known in full;
+- **after changes**, at most every 0.6 s and only when something differs (document and object
+  changes, selection, entering or leaving edit mode, switching workbench).
+
+The core (`apex/guide/context.py`) keeps the latest state and a history of changes, made by comparing
+each state with the previous one; repeated edits of one object, such as a drag, merge into one entry.
+Every question to the model carries the model tree, the recent changes and a *starting point*: nothing
+open (start with a new document), an empty document (build in it), or an existing model (work on its
+objects by name and skip what already exists). The dashboard's **Guide** tab shows this text under
+*What the guide knows*. AutoCAD and QCAD do not send a state yet; for them the guide sees object names
+from telemetry only.
+
 Plans are validated before use. Tool ids outside `src/apex/guide/catalog.py` and malformed regions
 are dropped, and a reply that is not valid JSON is retried once. Errors such as a bad key or a rate
 limit are shown in the dock.

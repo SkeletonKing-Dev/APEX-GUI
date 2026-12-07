@@ -177,6 +177,13 @@
         <header class="card-head"><h2>Sources</h2><span class="muted small">retrieved knowledge used for the plan</span></header>
         <div id="chat-sources" class="chat-sources"></div>
       </article>
+      <article class="card guide-context-card">
+        <header class="card-head"><h2>What the guide knows</h2><span id="ctx-meta" class="muted small"></span></header>
+        <p class="muted small">Sent to the model with every question: the open FreeCAD model, what is being edited, the
+          learner's recent changes and where the plan should start. Read in full when FreeCAD connects, so a model
+          opened before APEX is known too.</p>
+        <pre id="chat-context" class="inspect">Waiting for FreeCAD...</pre>
+      </article>
     </div>
   </section>
 

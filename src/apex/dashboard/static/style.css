@@ -197,6 +197,7 @@ td.num, th.num { text-align: right; font-family: var(--mono); }
 
 /* ----- guide chat ------------------------------------------------------------------------- */
 .grid.guide-grid { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+.guide-context-card { grid-column: 1 / -1; }
 .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--good); margin-left: 4px; vertical-align: middle; }
 .pill.ok { border-color: var(--good); color: var(--good-ink); }
 .pill.warn { border-color: var(--warning); color: var(--warning-ink); }

@@ -52,6 +52,7 @@ class ApexApp:
             self.pipeline.add_message_handler(self._guide_message)
         else:
             self.pipeline.add_message_handler(self._guide_off)
+        self.pipeline.add_message_handler(self._cad_state)
         self.dashboard = None
         if dashboard_port is not None and self.brain is not None:
             from .brain.api import BrainAPI
@@ -64,6 +65,15 @@ class ApexApp:
         if message.get("op") != "guide":
             return False
         self.guide.handle_message(message)
+        return True
+
+    def _cad_state(self, message: dict) -> bool:
+        """Full CAD state from a plugin (on connect and after changes): context for the guide."""
+        if message.get("op") != "cad_state":
+            return False
+        if self.guide is not None:
+            self.guide.context.set_state(str(message.get("platform") or "freecad"), message.get("state"),
+                                         str(message.get("reason") or "change"))
         return True
 
     def _guide_off(self, message: dict) -> bool:
