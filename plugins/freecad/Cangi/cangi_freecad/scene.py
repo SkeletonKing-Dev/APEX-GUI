@@ -93,18 +93,50 @@ def _label(coin, at, text):
     return sep
 
 
+def scene_graph():
+    """The scene graph of the active 3D view, or None when there is no 3D view."""
+    try:
+        import FreeCADGui as Gui
+        doc = Gui.ActiveDocument
+        view = doc.ActiveView if doc is not None else None
+        return view.getSceneGraph() if view is not None and hasattr(view, "getSceneGraph") else None
+    except Exception:
+        return None
+
+
+RETRY_MS = 500
+
+
+def _qt_schedule(ms, fn):
+    from .qt import QtCore
+    QtCore.QTimer.singleShot(ms, fn)
+
+
 class SceneOverlay:
-    def __init__(self):
+    def __init__(self, schedule=_qt_schedule, graph=None):
+        """schedule(ms, fn) runs fn later on the GUI thread; graph() finds the 3D view's scene graph."""
         self._root = None
         self._graph = None
+        self._schedule = schedule
+        self._find_graph = graph or scene_graph
+        self._pending = None
+        self._retrying = False
 
     def show(self, markers, regions):
         self.clear()
         if not markers and not regions:
             return
+        graph = self._find_graph()
+        if graph is None:
+            # No 3D view yet (Start page, no document, or a non-3D tab). Keep the graphics and try
+            # again shortly, so they appear once a 3D view exists.
+            log.debug("no 3D view to draw in; overlay deferred")
+            self._pending = (markers, regions)
+            if not self._retrying:
+                self._retrying = True
+                self._schedule(RETRY_MS, self._retry)
+            return
         try:
-            import FreeCADGui as Gui
-            graph = Gui.ActiveDocument.ActiveView.getSceneGraph()
             root = build(markers, resolve_regions(regions))
             graph.addChild(root)
         except Exception:
@@ -112,7 +144,13 @@ class SceneOverlay:
             return
         self._root, self._graph = root, graph
 
+    def _retry(self):
+        self._retrying = False
+        if self._pending is not None:
+            self.show(*self._pending)
+
     def clear(self):
+        self._pending = None
         if self._root is not None:
             try:
                 self._graph.removeChild(self._root)

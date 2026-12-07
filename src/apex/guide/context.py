@@ -17,6 +17,7 @@ from collections import deque
 from typing import Deque, Dict, List, Optional
 
 from cangi.schema import Event
+from . import shape as sketch_shape
 
 MAX_LISTED = 30          # objects named in the event-only summary
 MAX_TREE = 60            # objects described in the model tree
@@ -87,7 +88,7 @@ def _object_changes(old: Dict, new: Dict) -> List[str]:
     changes = []
     po, pn = old.get("props") or {}, new.get("props") or {}
     for key in list(dict.fromkeys(list(po) + list(pn))):
-        if key in ("features", "tip", "fully_constrained"):
+        if key in ("features", "tip", "fully_constrained", "shape"):
             continue
         if key == "named":
             a, b = po.get(key) or {}, pn.get(key) or {}
@@ -288,6 +289,8 @@ def _tree(doc: Dict) -> str:
             props = _props_text(o)
             out.append("%s- %s [%s]%s%s" % ("  " * depth, _shown(o), o["type"], (": " + props) if props else "",
                                             "  FAILS TO RECOMPUTE" if o.get("error") else ""))
+            for line in sketch_shape.describe((o.get("props") or {}).get("shape") or []):
+                out.append("%s    %s" % ("  " * depth, line))
             walk(o["name"], depth + 1)
     walk(None, 0)
     more = len(objs) - count[0]

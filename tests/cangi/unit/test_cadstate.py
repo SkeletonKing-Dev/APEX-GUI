@@ -9,6 +9,16 @@ class Quantity:
         self.Value, self.Unit, self.UserString = value, "mm", text
 
 
+class Vec:
+    def __init__(self, x, y):
+        self.x, self.y, self.z = x, y, 0.0
+
+
+class LineSegment:
+    def __init__(self, a, b):
+        self.StartPoint, self.EndPoint = Vec(*a), Vec(*b)
+
+
 class Obj:
     def __init__(self, name, type_id, parent=None, state=("Up-to-date",), in_list=(), **props):
         self.Name, self.Label, self.TypeId = name, props.pop("Label", name), type_id
@@ -23,7 +33,9 @@ def model():
     body = Obj("Body", "PartDesign::Body")
     origin = Obj("Origin", "App::Origin", body)
     plane = Obj("XY_Plane", "App::Plane", body, in_list=[origin])
-    sketch = Obj("Sketch", "Sketcher::SketchObject", body, Geometry=[1, 2, 3], DoF=4, FullyConstrained=False,
+    triangle = [LineSegment((0, 0), (60, 0)), LineSegment((60, 0), (30, 40)), LineSegment((30, 40), (0, 0)),
+                LineSegment((0, 0), (30.00001, 40))]
+    sketch = Obj("Sketch", "Sketcher::SketchObject", body, Geometry=triangle, DoF=4, FullyConstrained=False,
                  Constraints=[NS(Name="Width", Value=80.0), NS(Name="", Value=1.0)],
                  AttachmentSupport=[(plane, ("",))])
     pad = Obj("Pad", "PartDesign::Pad", body, Length=Quantity(10.5, "10.50 mm"),
@@ -31,6 +43,7 @@ def model():
               Midplane=False, Reversed=False, Profile=(sketch, []))
     pocket = Obj("Pocket", "PartDesign::Pocket", body, state=("Invalid", "Error"), Length=Quantity(5, "5.00 mm"),
                  Type="Length", BaseFeature=pad)
+    sketch.getConstruction = lambda i: i == 3
     body.Group, body.Tip = [origin, plane, sketch, pad, pocket], pocket
     box = Obj("Box", "Part::Box", Label="Base plate", Length=Quantity(10, "10.00 mm"), MapMode="Deactivated")
     return NS(Name="Plate", Label="Plate", FileName="", Objects=[body, origin, plane, sketch, pad, pocket, box])
@@ -53,9 +66,12 @@ def test_feature_dimensions_are_readable_and_defaults_dropped():
 
 def test_sketch_summary_and_recompute_errors():
     objs = model().Objects
-    assert describe_object(objs[3])["props"] == {"geometry": 3, "constraints": 2, "dof": 4,
-                                                 "fully_constrained": False, "named": {"Width": 80.0},
-                                                 "on": "XY_Plane"}
+    props = describe_object(objs[3])["props"]
+    shape = props.pop("shape")
+    assert props == {"geometry": 4, "constraints": 2, "dof": 4, "fully_constrained": False,
+                     "named": {"Width": 80.0}, "on": "XY_Plane"}
+    assert shape[0] == {"kind": "line", "start": [0.0, 0.0], "end": [60.0, 0.0]}
+    assert shape[3] == {"kind": "line", "start": [0.0, 0.0], "end": [30.0, 40.0], "construction": True}
     assert describe_object(objs[5])["error"] is True and describe_object(objs[4])["error"] is False
 
 

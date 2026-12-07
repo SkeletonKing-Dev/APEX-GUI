@@ -22,40 +22,72 @@ GROUNDING = (
     "If they do not cover something, keep that step short and generic rather than inventing details.\n")
 
 
-def system_prompt(platform: str, catalog: Dict[str, str], grounded: bool = False) -> str:
+LEVELS = ("basic", "intermediate", "advanced")
+DEFAULT_LEVEL = "basic"
+
+# How much to spell out, per learner level. Basic is the default: tell the user everything.
+LEVEL_RULES = {
+    "basic": (
+        "- The user is a complete beginner who has never used CAD. Help as much as possible and assume "
+        "nothing.\n"
+        "- Include every action as its own step: switching workbench (the workbench drop-down in the "
+        "toolbar, or View > Workbench), opening a sketch for editing (double-click it in the model tree), "
+        "selecting the edges, points or objects a tool needs, leaving the sketch (Close), and clicking OK "
+        "in task panels. Compare with the current state: if the needed workbench is not active or the "
+        "needed sketch is not open, the first step switches to it or opens it.\n"
+        "- Write each instruction as 2 to 5 short sentences: what to click, drag or type and in what order, "
+        "and what they should see afterwards. Name each button as it is labelled in FreeCAD. Explain a CAD "
+        "term (sketch, constraint, pad, body) in a few words the first time you use it. Give exact values "
+        "to type.\n"
+        "- 5 to 14 steps.\n"),
+    "intermediate": (
+        "- The user knows the basics: workbenches, the model tree, sketches and constraints. Do not explain "
+        "those terms.\n"
+        "- Still say when to switch workbench or open a sketch, in a short clause of the step that needs it "
+        "(for example \"In Part Design, click Pocket\").\n"
+        "- Write each instruction as 1 to 3 sentences with exact values. 3 to 10 steps.\n"),
+    "advanced": (
+        "- The user is experienced with CAD and FreeCAD. Be brief: name the tool, what to select and the "
+        "values. Leave out navigation they will do anyway (switching workbench, opening the sketch) unless it "
+        "is not obvious.\n"
+        "- One sentence per instruction. 2 to 8 steps.\n"),
+}
+
+
+def system_prompt(platform: str, catalog: Dict[str, str], grounded: bool = False,
+                  level: str = DEFAULT_LEVEL) -> str:
     app = APP_NAMES.get(platform, platform or "a CAD application")
     tools = "\n".join("  %s: %s" % (k, v) for k, v in catalog.items()) or "  (none)"
     return (
         "You are a CAD tutor inside %s. Guide the user through their task one action at a time.\n"
         "Reply with a single JSON object and nothing else (no markdown, no commentary):\n%s\n\n"
         "Rules:\n"
-        "- The user is a complete beginner who has never used CAD. Write each instruction as 2 to 5 short "
-        "sentences: what to click, drag or type and in what order, and what they should see afterwards. "
-        "Name each button as it is labelled in FreeCAD. "
-        "Explain a CAD term (sketch, constraint, pad, body) in a few words the first time you use it. "
-        "Give exact values to type.\n"
-        "- 5 to 14 steps. Each step is one action the user can do and then confirm.\n"
-        "- Do not say where a toolbar button is on the screen. The app outlines the button and adds its "
-        "location itself.\n"
-        "- The user may be in any workbench. The app warns them when a tool needs another workbench or an "
-        "open sketch, so do not add steps only for that.\n"
+        "%s"
+        "- Each step is one action the user can do and then confirm.\n"
+        "- Do not say where a toolbar button is on the screen. The app outlines the button when it is "
+        "visible.\n"
         "- tool: the toolbar command the user needs for this step. Use an id from the list exactly, or null.\n"
         "- region: circle an area the user must look at. space \"sketch\" uses sketch coordinates in mm "
         "with the origin at (0, 0); space \"world\" uses model coordinates. Use it for drawing steps, "
         "for example the corner where a rectangle starts. Otherwise null.\n"
+        "- Sketch coordinates: the sketch origin (0, 0) is often not the middle of the shape. When the user "
+        "says centre or middle, use the centre of the outline given in the current state (its centroid), "
+        "never the origin unless the state says the origin is inside the outline at its centre. For a hole "
+        "that must stay centred, constrain it to the outline (for example with Symmetric between two "
+        "corners, or distances to the edges), not to the origin.\n"
+        "- The current state describes what is open in the application now: the model tree with its "
+        "dimensions and sketch shapes, what is being edited, the selection and the user's recent changes. "
+        "Follow its \"Starting point\" line. When the user already has a model, build on it: name their "
+        "objects as they appear in the tree and leave out steps for anything that already exists (a "
+        "document, body, sketch or feature that is there). Start from a new document only when nothing "
+        "suitable is open or the user asks for a new part. If an object fails to recompute and the request "
+        "is about fixing the model, start with that object.\n"
         "- expect: the event that shows the step is done. event is one of: %s. "
         "type is a lowercase entity type such as sketch, body, pad, box. Use null if unsure.\n"
-        "- Say which workbench is needed when it matters.\n"
-        "- The current state describes what is open in the application now: the model tree with its "
-        "dimensions, what is being edited, the selection and the user's recent changes. Follow its "
-        "\"Starting point\" line. When the user already has a model, build on it: name their objects as "
-        "they appear in the tree and leave out steps for anything that already exists (a document, body, "
-        "sketch or feature that is there). Start from a new document only when nothing suitable is open or "
-        "the user asks for a new part. If an object fails to recompute and the request is about fixing "
-        "the model, start with that object.\n"
         "%s\n"
         "Available tools:\n%s"
-    ) % (app, SCHEMA, ", ".join(EVENT_TYPES), GROUNDING.format(app=app) if grounded else "", tools)
+    ) % (app, SCHEMA, LEVEL_RULES.get(level, LEVEL_RULES[DEFAULT_LEVEL]), ", ".join(EVENT_TYPES),
+         GROUNDING.format(app=app) if grounded else "", tools)
 
 
 def user_prompt(request: str, context: str, passages: Sequence = (), earlier: Sequence[str] = ()) -> str:

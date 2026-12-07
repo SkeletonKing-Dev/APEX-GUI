@@ -4,6 +4,8 @@ Messages (from a CAD plugin over the hub, or from the dashboard):
   {"op": "guide", "action": "ask", "text": str, "platform": str}
   {"op": "guide", "action": "next" | "back" | "stop" | "clear"}
   {"op": "guide", "action": "goto", "index": int}           jump to a step of the active plan
+  {"op": "guide", "action": "level", "level": "basic" | "intermediate" | "advanced"}
+                                                             how much the plans spell out
 
 After every change the service publishes one chat state (see chat.ChatLog.state): to the CAD
 plugins as a "chat" overlay step next to the usual panel/highlight/region steps, and to listeners
@@ -46,7 +48,7 @@ class GuideService:
     def __init__(self, client: ChatClient, controller: WalkthroughController,
                  presenter: OverlayPresenter, catalogs: Optional[Dict[str, Dict[str, str]]] = None,
                  executor: Executor = thread_executor, knowledge=None, backend: str = "",
-                 extra_context: Optional[Callable[[], str]] = None):
+                 extra_context: Optional[Callable[[], str]] = None, level: str = prompts.DEFAULT_LEVEL):
         """knowledge: optional retriever with search(query, platform) -> list of passages (RAG).
         extra_context: optional text about the learner's current work (e.g. the brain's view of the
         active sketch), added to the prompt so the guide agrees with the diagnostic."""
@@ -57,6 +59,7 @@ class GuideService:
         self.knowledge = knowledge
         self.backend = backend
         self.extra_context = extra_context
+        self.level = level if level in prompts.LEVELS else prompts.DEFAULT_LEVEL
         self.context = ContextTracker()
         self.chat = ChatLog()
         self._executor = executor
@@ -74,7 +77,10 @@ class GuideService:
 
     def state(self) -> Dict:
         with self._lock:
-            return self.chat.state(self._session, self._session_turn, self._status, True, self.backend)
+            return self._state_locked()
+
+    def _state_locked(self) -> Dict:
+        return self.chat.state(self._session, self._session_turn, self._status, True, self.backend, self.level)
 
     # ----- input -------------------------------------------------------------------------------
 
@@ -87,6 +93,8 @@ class GuideService:
             self._ask(platform, str(msg.get("text", "")).strip(), str(msg.get("origin") or platform))
         elif action in ("next", "back", "stop", "clear"):
             self._navigate(action)
+        elif action == "level":
+            self._set_level(str(msg.get("level", "")))
         elif action == "goto":
             try:
                 self._goto(int(msg.get("index")))
@@ -146,7 +154,8 @@ class GuideService:
             if extra:
                 context += "\n" + extra
         messages = [
-            {"role": "system", "content": prompts.system_prompt(platform, catalog, grounded=bool(passages))},
+            {"role": "system", "content": prompts.system_prompt(platform, catalog, grounded=bool(passages),
+                                                                    level=self.level)},
             {"role": "user", "content": prompts.user_prompt(text, context, passages, earlier)},
         ]
         reply = self.client.complete(messages)
@@ -191,6 +200,16 @@ class GuideService:
                 return
             self._publish_locked()
 
+    def _set_level(self, level: str) -> None:
+        """Applies to the next question; the current plan is kept."""
+        if level not in prompts.LEVELS:
+            return
+        with self._lock:
+            if level == self.level:
+                return
+            self.level = level
+            self._publish_locked()
+
     def _goto(self, index: int) -> None:
         with self._lock:
             if self._session is None or not self._session.goto(index):
@@ -214,9 +233,9 @@ class GuideService:
 
     def _publish_locked(self) -> None:
         """Send the whole guide state: overlay steps to the plugins, chat state to listeners."""
-        state = self.chat.state(self._session, self._session_turn, self._status, True, self.backend)
+        state = self._state_locked()
         steps = self._session.overlay_steps() if self._session else []
-        if self.chat.turns or self._session:
+        if self.chat.turns or self._session or self.level != prompts.DEFAULT_LEVEL:
             steps.append(Step(CHAT_ID, "chat", 0, FOREVER, state))
         self.controller.show_guide(steps)
         self.presenter.refresh(self._status)

@@ -37,7 +37,7 @@ class DisabledGuide:
         self.reason = reason
 
     def state(self) -> Dict:
-        return {"enabled": False, "reason": self.reason, "turns": [], "active": None,
+        return {"enabled": False, "reason": self.reason, "turns": [], "active": None, "level": "basic",
                 "status": {"state": "idle", "text": ""}, "backend": ""}
 
     def send(self, message: Dict) -> bool:

@@ -75,7 +75,7 @@ def _run(args) -> None:
             backend += " · RAG " + knowledge.describe()["mode"]
     app = ApexApp(
         host=args.host, port=args.port, qcad_in=args.qcad_in, qcad_out=args.qcad_out,
-        chat=chat, demo=args.demo, knowledge=knowledge, guide_backend=backend,
+        chat=chat, demo=args.demo, knowledge=knowledge, guide_backend=backend, guide_level=args.guide_level,
         on_event=(lambda e: print(e.to_json(), flush=True)) if args.echo else None,
         brain=not args.no_brain, brain_config=brain_config(args), record=args.record,
         inferrer=None if args.no_brain else load_inferrer(args),
@@ -280,6 +280,9 @@ def build_parser() -> argparse.ArgumentParser:
                    help="read the guide's settings (CANGI_LLM_API_KEY, CANGI_LLM_BASE_URL, CANGI_LLM_MODEL) from "
                         "this file; default: .env in the current folder, else in the project folder. "
                         "Variables already set in the shell take priority")
+    r.add_argument("--guide-level", choices=["basic", "intermediate", "advanced"], default="basic",
+                   help="how much the guide spells out: basic (default; every click, including switching "
+                        "workbench), intermediate or advanced. Can be changed in the FreeCAD dock and dashboard")
     r.add_argument("--no-rag", action="store_true", help="guide without the local knowledge base")
     r.add_argument("--rag-mode", choices=["hybrid", "bm25", "vector"], default="bm25",
                    help="retrieval: BM25 (default; best on the retrieval eval, no model needed), "

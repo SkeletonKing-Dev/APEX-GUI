@@ -23,7 +23,7 @@ class ApexApp:
                  tick_s: float = 0.1, brain: bool = True,
                  brain_config: Optional[ServiceConfig] = None, inferrer=None,
                  record: Optional[str] = None, dashboard_port: Optional[int] = None,
-                 knowledge=None, guide_backend: str = ""):
+                 knowledge=None, guide_backend: str = "", guide_level: str = "basic"):
         diagnoser = None
         if demo:
             from cangi.demo import demo_diagnoser
@@ -47,7 +47,8 @@ class ApexApp:
                 from .brain.api import BrainAPI
                 context = BrainAPI(self.brain).context_text
             self.guide = GuideService(chat, self.pipeline.controller, self.pipeline.presenter,
-                                      knowledge=knowledge, backend=guide_backend, extra_context=context)
+                                      knowledge=knowledge, backend=guide_backend, extra_context=context,
+                                      level=guide_level)
             self.pipeline.add_event_listener(self.guide.on_event)
             self.pipeline.add_message_handler(self._guide_message)
         else:

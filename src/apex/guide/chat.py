@@ -51,10 +51,10 @@ class ChatLog:
         return [t["text"] for t in self.turns if t["role"] == "user"][-n:]
 
     def state(self, session: Optional[GuideSession], session_turn: Optional[int], status: Dict,
-              enabled: bool = True, backend: str = "") -> Dict:
+              enabled: bool = True, backend: str = "", level: str = "basic") -> Dict:
         active = None
         if session is not None:
             active = {"turn": session_turn, "index": session.index, "total": len(session.plan.steps),
                       "title": session.plan.title, "platform": session.platform}
-        return {"enabled": enabled, "backend": backend, "status": dict(status),
+        return {"enabled": enabled, "backend": backend, "level": level, "status": dict(status),
                 "turns": [dict(t) for t in self.turns], "active": active}
