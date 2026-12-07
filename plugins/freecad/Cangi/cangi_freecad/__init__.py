@@ -1,7 +1,9 @@
+import logging
 import os
 import time
 
 _running = {}
+log = logging.getLogger("cangi.plugin")
 
 
 def start(host=None, port=None):
@@ -25,9 +27,13 @@ def start(host=None, port=None):
     host = host or os.environ.get("CANGI_HOST", "127.0.0.1")
     port = int(port or os.environ.get("CANGI_PORT", "8765"))
 
+    from . import logs
     bridge = Bridge()
     client = Client("freecad", host, port, on_frame=bridge.frame.emit, on_connect=bridge.connected.emit,
                     on_disconnect=bridge.disconnected.emit)
+    log_file = logs.setup(send=client.send)
+    log.info("APEX plugin starting (FreeCAD %s), APEX at %s:%d; log file %s",
+             ".".join(FreeCAD.Version()[:3]), host, port, log_file or "not writable")
     tracker = SnapshotTracker(client.send, ".".join(FreeCAD.Version()[:3]))
     watcher = SketchWatcher(
         tracker,
@@ -73,6 +79,7 @@ def start(host=None, port=None):
 def stop():
     if not _running:
         return
+    log.info("APEX plugin stopping")
     import FreeCAD
     import FreeCADGui as Gui
 

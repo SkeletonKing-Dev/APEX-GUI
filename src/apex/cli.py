@@ -5,6 +5,8 @@ import sys
 import threading
 from pathlib import Path
 
+from cangi.logs import add_log_options, configure_logging
+
 from .app import ApexApp
 
 log = logging.getLogger("apex")
@@ -304,7 +306,7 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--no-inferred-warnings", action="store_true",
                    help="show inferred intent on request only (by default a confident inference may warn; "
                         "experimental, the model is trained on synthetic data)")
-    r.add_argument("--log-level", default="INFO")
+    add_log_options(r)
     r.set_defaults(func=_run)
 
     c = sub.add_parser("check", help="check one recorded snapshot (or a demo fixture) without CAD")
@@ -362,8 +364,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv=None) -> None:
     args = build_parser().parse_args(argv)
-    logging.basicConfig(level=getattr(args, "log_level", "INFO"),
-                        format="%(levelname)s %(name)s: %(message)s")
+    configure_logging(args, args.cmd == "run")
     code = args.func(args)
     if code:
         sys.exit(code)

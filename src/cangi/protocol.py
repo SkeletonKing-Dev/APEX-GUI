@@ -2,7 +2,10 @@
 
 plugin -> core, event:  {"platform", "ts", "kind", "id", "type", "props", "cmd"}
 plugin -> core, guide:  {"platform", "op": "guide", "action": "ask" | "next" | "back" | "stop", "text": str}
+plugin -> core, log:    {"platform", "op": "log", "level": "DEBUG" | "INFO" | "WARN" | "ERROR",
+                         "source": "<platform>/<module>", "message": str}
 core -> plugin:         {"op": "overlay", "seq": int, "steps": [step, ...], "status": status}
+core -> plugin, on connect: {"op": "log_config", "levels": {"freecad": "INFO", "autocad": ..., "qcad": ...}}
 
 An overlay frame always carries the full set of active steps. An empty list clears the overlay.
 status is {"state": "idle" | "thinking" | "error" | "done", "text": str}.
@@ -25,6 +28,13 @@ def encode(obj: dict) -> bytes:
 
 
 IDLE = {"state": "idle", "text": ""}
+
+
+def log_config_frame() -> dict:
+    """The level each plugin should log at, from the core's log settings (see cangi.logs)."""
+    from . import logs
+    settings = logs.settings()
+    return {"op": "log_config", "levels": {p: settings.plugin_level(p) for p in logs.PLUGINS}}
 
 
 def overlay_frame(seq: int, steps: Iterable[Step], status: Optional[dict] = None) -> dict:

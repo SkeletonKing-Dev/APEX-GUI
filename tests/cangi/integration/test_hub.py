@@ -55,3 +55,27 @@ def test_disconnected_client_is_removed(hub, connect):
     c.close()
     assert wait_for(lambda: hub.client_count() == 0)
     hub.send({"op": "overlay", "seq": 1, "steps": []})
+
+
+def test_plugins_get_their_log_level_on_connect_and_can_send_logs(connect, tmp_path, caplog):
+    import logging
+
+    from cangi import logs
+    from cangi.app import Pipeline
+    logs._settings = logs.Settings(logging.INFO, {"freecad": logging.DEBUG}, None)
+    p = Pipeline(port=0)
+    p.start()
+    try:
+        c = connect(p.hub.address)
+        hello = c.recv(greetings=True)
+        assert hello == {"op": "log_config", "levels": {"freecad": "DEBUG", "autocad": "INFO", "qcad": "INFO"}}
+        with caplog.at_level(logging.INFO, logger="plugin"):
+            c.send({"platform": "autocad", "op": "log", "level": "WARN", "source": "autocad/link",
+                    "message": "reconnecting"})
+            from tests.helpers import wait_for
+            wait_for(lambda: any(r.getMessage() == "reconnecting" for r in caplog.records))
+        rec = next(r for r in caplog.records if r.getMessage() == "reconnecting")
+        assert rec.levelno == logging.WARNING and rec.source == "autocad/link"
+    finally:
+        p.stop()
+        logs._settings = None

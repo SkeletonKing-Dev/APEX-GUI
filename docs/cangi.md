@@ -11,13 +11,14 @@ the CAD application. It knows nothing about diagnosis; APEX features attach thro
 - The Python side normalizes events, decides what to show, and sends the full list of active steps.
 - Overlays use each application's own facilities, not a separate window, so they stay on top and
   follow the application.
-- FreeCAD and AutoCAD talk to `cangi run` over TCP (127.0.0.1:8765). QCAD uses two files.
+- All three plugins talk to `cangi run` over TCP (127.0.0.1:8765, `CANGI_HOST`/`CANGI_PORT`).
+  The core still accepts the older QCAD file pair (`--qcad-in`, `--qcad-out`) for other scripts.
 
 | | events out | overlay in | overlay drawn with |
 |---|---|---|---|
 | FreeCAD | TCP | TCP | Coin3D markers in the 3D view, toolbar button style, dock panel |
 | AutoCAD | TCP | TCP | transient graphics in the drawing, palette panel |
-| QCAD | JSONL file | JSON file | dock panel |
+| QCAD | TCP | TCP | dock panel |
 
 Wire format: `src/cangi/protocol.py`.
 
@@ -32,7 +33,45 @@ Requires Python 3.10+ and [uv](https://docs.astral.sh/uv/). The core has no runt
 `--demo` shows a fixed overlay on every object change, so you can check a plugin end to end.
 Without it the overlay stays empty until a real diagnoser is plugged in (see below).
 
-Options for `cangi run`: `--host`, `--port`, `--qcad-in`, `--qcad-out`, `--guide`, `--demo`, `--echo`, `--log-level`.
+Options for `cangi run`: `--host`, `--port`, `--qcad-in`, `--qcad-out`, `--demo`, `--echo`, and the
+logging options below.
+
+## Logging
+
+APEX and the three plugins write one log format, so a session can be read in one place:
+
+    2026-12-07 16:42:10.123 | ERROR | freecad/scene    | scene overlay failed
+        Traceback (most recent call last): ...
+
+The columns are time, level (DEBUG, INFO, WARN, ERROR) and source: `apex/<module>` for the core
+(for example `apex/guide`, `apex/hub`) and `freecad/...`, `autocad/...`, `qcad/...` for the plugins.
+
+| where | what |
+|---|---|
+| APEX terminal | everything at or above the level, time only, level coloured on a terminal |
+| `apex.log` | the same with the date (written by `run` only) |
+| `freecad-plugin.log`, `autocad-plugin.log`, `qcad-plugin.log` | each plugin's own lines, written even when APEX is not running |
+| inside the CAD app | FreeCAD: Report view; QCAD: the terminal QCAD was started from; AutoCAD: command line (WARN and ERROR) |
+
+Plugin lines also reach APEX while connected, so the APEX terminal and `apex.log` hold all sources.
+
+Log folder (rotated at 1 MB, 3 old copies kept):
+
+| OS | folder |
+|---|---|
+| Linux | `~/.local/state/apex-gui/logs` (`$XDG_STATE_HOME/apex-gui/logs`) |
+| macOS | `~/Library/Logs/APEX-GUI` |
+| Windows | `%LOCALAPPDATA%\APEX-GUI\Logs` |
+
+Options (for `apex run` and `cangi run`):
+
+- `--log-level SPEC`: a level, optionally per source, for example `INFO,guide=DEBUG,freecad=DEBUG`.
+  Keys are core modules (`guide`, `hub`, `brain`, ...), `apex` (the whole core), a plugin
+  (`freecad`, `autocad`, `qcad`) or `plugins` (all three). Plugins receive their level when they
+  connect.
+- `--log-dir PATH`: another folder. `--no-log-file`: terminal only.
+- `APEX_LOG_LEVEL` and `APEX_LOG_DIR` set the same from the environment. A plugin started with
+  `APEX_LOG_LEVEL` set keeps that level instead of the one APEX sends.
 
 ## FreeCAD
 
@@ -124,13 +163,17 @@ limit are shown in the dock.
     dotnet build -p:AutoCadDir="C:\Program Files\Autodesk\AutoCAD 2025"
 
 Start `cangi run`, then in AutoCAD run `NETLOAD` and select `bin/Debug/net8.0-windows/Cangi.AutoCad.dll`.
-`CANGI_HOST` and `CANGI_PORT` are honoured.
+`CANGI_HOST` and `CANGI_PORT` are honoured. The plugin logs to `autocad-plugin.log`, to the debugger
+output and, for warnings and errors, to the command line.
 
 ## QCAD
 
-1. Optionally edit `EVENTS_PATH` and `FRAMES_PATH` at the top of `plugins/qcad/telemetry.js`.
-2. Run `uv run cangi run --qcad-in /tmp/cangi_qcad.jsonl --qcad-out /tmp/cangi_qcad_overlay.json`.
-3. In QCAD run the script (Misc > Development > Run Script).
+1. Start `uv run cangi run` (or `apex run`).
+2. In QCAD run `plugins/qcad/telemetry.js` (Misc > Development > Run Script), or start QCAD with
+   `qcad -autostart plugins/qcad/telemetry.js`.
+3. The script connects to `CANGI_HOST`/`CANGI_PORT` (default 127.0.0.1:8765), queues events while
+   APEX is down and reconnects every second. Its log lines are printed to the terminal QCAD was
+   started from and written to `qcad-plugin.log`. Tested with QCAD Community Edition 3.32.6.
 
 ## Plugging in a diagnoser
 

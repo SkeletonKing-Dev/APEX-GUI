@@ -33,9 +33,12 @@ class Hub:
     """TCP endpoint for plugins. Reads events into the bus and broadcasts overlay frames to every client."""
 
     def __init__(self, bus: EventBus, host: str = "127.0.0.1", port: int = 8765,
-                 on_message: Optional[Callable[[dict], None]] = None):
+                 on_message: Optional[Callable[[dict], None]] = None,
+                 greeting: Optional[Callable[[], Optional[dict]]] = None):
+        """greeting() returns a message sent to every client when it connects (e.g. its log level)."""
         self.bus = bus
         self._on_message = on_message
+        self._greeting = greeting
         self._clients: Set[_Client] = set()
         self._lock = threading.Lock()
         self._last: Optional[bytes] = None
@@ -84,6 +87,14 @@ class Hub:
         with self._lock:
             self._clients.add(client)
             last = self._last
+        hello = None
+        if self._greeting is not None:
+            try:
+                hello = self._greeting()
+            except Exception:
+                log.exception("greeting failed")
+        if hello:
+            client.send(encode(hello))
         if last:
             client.send(last)
         try:

@@ -66,6 +66,13 @@ Other commands:
 | `uv run python tools/run_gui_smoke.py` | Drives a real FreeCAD GUI session (offscreen, isolated user directory) against the brain. |
 | `uv run python tools/record_freecad_fixtures.py` | Re-records the FreeCAD capture fixtures. |
 
+Logs: APEX and the FreeCAD, AutoCAD and QCAD plugins all log in one format
+(`time | LEVEL | source | message`, for example `freecad/scene` or `apex/guide`). `apex run` writes
+`apex.log` and each plugin its own `<app>-plugin.log` in `~/.local/state/apex-gui/logs` (macOS
+`~/Library/Logs/APEX-GUI`, Windows `%LOCALAPPDATA%\APEX-GUI\Logs`). Use
+`--log-level INFO,guide=DEBUG,freecad=DEBUG` for more detail, `--log-dir PATH` or `--no-log-file`;
+plugins take their level from APEX when they connect. Details in `docs/cangi.md` (Logging).
+
 Useful `apex run` flags: `--backend freecad` (live probes in a detached FreeCAD process; slow),
 `--level socratic|confirmatory`, `--no-inferred`, `--no-inferred-warnings` (by default a confident
 inferred intent may warn; experimental), `--no-brain` (telemetry only), `--guide` (LLM guide, see below).
