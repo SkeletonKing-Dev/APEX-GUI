@@ -16,47 +16,60 @@ Constraint...).
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Dict, List, Optional, Set
 
 DATA = Path(__file__).with_name("data") / "freecad_commands.json"
 
 # Not a FreeCAD command: the plugin outlines the workbench drop-down for it.
 WORKBENCH_SELECTOR = "Std_Workbench"
 
-# Toolbar -> section of the tool list in the prompt.
+# Sections of the tool list in the prompt: (title, workbench, toolbars). A tool goes to the section of
+# its toolbar, else of its workbench; tools of other workbenches get a "<name> workbench" line.
 SECTIONS = (
-    ("Part Design (Part Design workbench)", ("Part Design Helper Features", "Part Design Modeling Features",
-                                            "Part Design Dress-Up Features", "Part Design Transformation Features")),
-    ("Sketch editing (only while a sketch is open)", ("Edit Mode", "Geometries", "Constraints", "Sketcher Tools",
-                                                      "B-Spline Tools", "Visual Helpers", "Sketcher")),
-    ("Part (Part workbench)", ("Solids", "Part Tools", "Boolean Tools", "Structure")),
-    ("General", ("View", "File", "Edit", "Workbench")),
+    ("Part Design workbench", "PartDesignWorkbench", ("Part Design Helper Features", "Part Design Modeling Features",
+                                                      "Part Design Dress-Up Features",
+                                                      "Part Design Transformation Features")),
+    ("Sketch editing (only while a sketch is open)", "SketcherWorkbench", (
+        "Edit Mode", "Geometries", "Constraints", "Sketcher Tools", "B-Spline Tools", "Visual Helpers", "Sketcher")),
+    ("Part workbench", "PartWorkbench", ("Solids", "Part Tools", "Boolean Tools", "Structure")),
+    ("General", "General", ("View", "File", "Edit", "Workbench")),
 )
 
 
-def _load_freecad() -> Tuple[Dict[str, str], Dict[str, str], Set[str]]:
-    """({id: label}, {id: toolbar}, ids that are entries of a drop-down group)."""
-    commands = json.loads(DATA.read_text(encoding="utf-8"))["commands"]
+# Always in the prompt: the workbenches a learner mostly uses (other tools are retrieved per question,
+# see toolsearch.py).
+CORE_WORKBENCHES = ("PartDesignWorkbench", "SketcherWorkbench", "PartWorkbench", "General")
+
+
+def _load_freecad():
+    """({id: label}, {id: toolbar}, drop-down entries, {id: tool info}, {workbench: name}, core ids)."""
+    data = json.loads(DATA.read_text(encoding="utf-8"))
+    commands = data["commands"]
     labels = {k: v["label"] for k, v in commands.items()}
     toolbars = {k: v["toolbar"] for k, v in commands.items()}
     grouped = {k for k, v in commands.items() if v.get("group")}
-    for name, label in (("Std_New", "New"), ("Std_Save", "Save")):
-        labels.setdefault(name, label)
-        toolbars.setdefault(name, "File")
+    tools = {k: dict(v) for k, v in commands.items()}
     labels[WORKBENCH_SELECTOR] = "workbench drop-down (for a step that switches workbench)"
     toolbars[WORKBENCH_SELECTOR] = "Workbench"
-    return labels, toolbars, grouped
+    tools[WORKBENCH_SELECTOR] = {"label": "Workbench", "tip": "switch workbench", "toolbar": "Workbench",
+                                 "workbenches": ["General"]}
+    names = dict(data.get("workbenches") or {}, General="General")
+    core = {k for k, v in tools.items() if set(v.get("workbenches") or []) & set(CORE_WORKBENCHES)}
+    return labels, toolbars, grouped, tools, names, core
 
 
-FREECAD, FREECAD_TOOLBARS, FREECAD_GROUPED = _load_freecad()
+FREECAD, FREECAD_TOOLBARS, FREECAD_GROUPED, FREECAD_TOOLS, FREECAD_WORKBENCHES, FREECAD_CORE = _load_freecad()
 
 APP_NAMES = {"freecad": "FreeCAD 1.x", "autocad": "AutoCAD", "qcad": "QCAD"}
 CATALOGS: Dict[str, Dict[str, str]] = {"freecad": FREECAD}
 TOOLBARS: Dict[str, Dict[str, str]] = {"freecad": FREECAD_TOOLBARS}
+TOOLS: Dict[str, Dict[str, Dict]] = {"freecad": FREECAD_TOOLS}            # full info, for retrieval
+WORKBENCHES: Dict[str, Dict[str, str]] = {"freecad": FREECAD_WORKBENCHES}
+CORE: Dict[str, Set[str]] = {"freecad": FREECAD_CORE}
 # Base entries a live registry may not list although they exist (drop-down entries, pseudo ids).
 KEEP: Dict[str, Set[str]] = {"freecad": FREECAD_GROUPED | {WORKBENCH_SELECTOR}}
 
-MAX_ADDED = 80          # buttons from the user's toolbars added to the list (keeps the prompt small)
+MAX_ADDED = 2000        # buttons from the user's toolbars added (only retrieved ones reach the prompt)
 MAX_LABEL = 60
 
 
@@ -120,19 +133,33 @@ def merge_live(base: Dict[str, str], base_toolbars: Dict[str, str], keep: Set[st
     return out
 
 
-def tools_text(catalog: Dict[str, str], toolbars: Optional[Dict[str, str]] = None) -> str:
-    """The tool list for the prompt: one line per section, "id=Label" entries."""
+def home_workbench(tool: str, workbenches: List[str]) -> str:
+    """The workbench a tool is filed under: a core one, else the one its id names (Draft_Line -> Draft),
+    else the first."""
+    prefix = tool.split("_", 1)[0].lower()
+    ranked = sorted(workbenches, key=lambda w: (w not in CORE_WORKBENCHES, not w.lower().startswith(prefix), w))
+    return ranked[0] if ranked else ""
+
+
+def tools_text(catalog: Dict[str, str], toolbars: Optional[Dict[str, str]] = None,
+               tools: Optional[Dict[str, Dict]] = None, workbench_names: Optional[Dict[str, str]] = None) -> str:
+    """The tool list for the prompt: one line per section, "id=Label" entries. Core tools by toolbar
+    section; others (retrieved for the question) by workbench."""
     if not catalog:
         return "  (none)"
     toolbars = FREECAD_TOOLBARS if toolbars is None else toolbars
-    placed = set()
-    lines: List[str] = []
-    for title, names in SECTIONS:
-        ids = [k for k in catalog if toolbars.get(k) in names]
-        if ids:
-            lines.append("  %s: %s" % (title, "; ".join("%s=%s" % (k, catalog[k]) for k in ids)))
-            placed.update(ids)
-    rest = [k for k in catalog if k not in placed]
-    if rest:
-        lines.append("  Other: %s" % "; ".join("%s=%s" % (k, catalog[k]) for k in rest))
-    return "\n".join(lines)
+    tools = FREECAD_TOOLS if tools is None else tools
+    workbench_names = FREECAD_WORKBENCHES if workbench_names is None else workbench_names
+    section_of_toolbar = {bar: title for title, _, bars in SECTIONS for bar in bars}
+    section_of_workbench = {wb: title for title, wb, _ in SECTIONS}
+    groups: Dict[str, List[str]] = {title: [] for title, _, _ in SECTIONS}
+    for k in catalog:
+        title = section_of_toolbar.get(toolbars.get(k))
+        if title is None:
+            wb = home_workbench(k, (tools.get(k) or {}).get("workbenches") or [])
+            title = section_of_workbench.get(wb) or ("%s workbench" % workbench_names.get(wb, wb) if wb else "Other")
+        groups.setdefault(title, []).append(k)
+    core_titles = [title for title, _, _ in SECTIONS]
+    order = core_titles + sorted((t for t in groups if t not in core_titles), key=lambda t: (t == "Other", t))
+    return "\n".join("  %s: %s" % (t, "; ".join("%s=%s" % (k, catalog[k]) for k in groups[t]))
+                     for t in order if groups.get(t))

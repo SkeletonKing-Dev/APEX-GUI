@@ -19,7 +19,7 @@ from cangi.presenter import OverlayPresenter
 from cangi.protocol import IDLE
 from cangi.schema import Event
 from cangi.walkthrough import Step, WalkthroughController
-from . import prompts
+from . import prompts, toolsearch
 from . import catalog as tool_catalog
 from .catalog import CATALOGS
 from .chat import ChatLog
@@ -59,6 +59,11 @@ class GuideService:
         self.catalogs = dict(CATALOGS if catalogs is None else catalogs)
         self.base_catalogs = dict(self.catalogs)   # before any live list from a plugin
         self.toolbars = dict(tool_catalog.TOOLBARS)
+        self._command_summary: Dict[str, str] = {}
+        self.tools = {k: dict(v) for k, v in tool_catalog.TOOLS.items()}   # full info per platform, for retrieval
+        self._tool_index: Dict[str, toolsearch.ToolIndex] = {}
+        self.tools_k = toolsearch.DEFAULT_TOOLS
+        self.last_tools: Dict[str, Dict] = {}   # what the last question's prompt listed (for the dashboard)
         self.knowledge = knowledge
         self.backend = backend
         self.extra_context = extra_context
@@ -110,10 +115,20 @@ class GuideService:
         base = self.base_catalogs.get(platform, {})
         merged = tool_catalog.merge_live(base, tool_catalog.TOOLBARS.get(platform, {}),
                                          tool_catalog.KEEP.get(platform, set()), message)
+        tools = dict(tool_catalog.TOOLS.get(platform, {}))
+        for k, label in merged.labels.items():
+            info = dict(tools.get(k) or {"tip": "", "workbenches": []})
+            info.update(label=label, toolbar=merged.toolbars.get(k, info.get("toolbar", "")))
+            tools[k] = info
         with self._lock:
             self.catalogs[platform] = merged.labels
             self.toolbars[platform] = merged.toolbars
-        log.info("%s %s command list: %s", platform, message.get("version") or "", merged.summary())
+            self.tools[platform] = tools
+            self._tool_index.pop(platform, None)   # rebuilt on the next question
+        summary = merged.summary()
+        level = logging.DEBUG if self._command_summary.get(platform) == summary else logging.INFO
+        self._command_summary[platform] = summary
+        log.log(level, "%s %s command list: %s", platform, message.get("version") or "", summary)
         if merged.dropped:
             log.debug("not in this %s: %s", platform, ", ".join(merged.dropped))
 
@@ -169,10 +184,11 @@ class GuideService:
                 extra = ""
             if extra:
                 context += "\n" + extra
+        shown = self._prompt_tools(platform, catalog, text, passages)
         messages = [
-            {"role": "system", "content": prompts.system_prompt(platform, catalog, grounded=bool(passages),
-                                                                    level=self.level,
-                                                                    toolbars=self.toolbars.get(platform))},
+            {"role": "system", "content": prompts.system_prompt(
+                platform, shown, grounded=bool(passages), level=self.level, toolbars=self.toolbars.get(platform),
+                tools=self.tools.get(platform), workbenches=tool_catalog.WORKBENCHES.get(platform))},
             {"role": "user", "content": prompts.user_prompt(text, context, passages, earlier)},
         ]
         log.debug("asking the model (%s level, %d passages, context %d chars): %s", self.level, len(passages),
@@ -206,6 +222,26 @@ class GuideService:
                 log.warning("asking for the complete plan failed (%s); keeping the short plan", exc)
         self._log_plan(plan)
         return plan, [p.citation() for p in passages]
+
+    def _prompt_tools(self, platform: str, catalog: Dict[str, str], text: str, passages) -> Dict[str, str]:
+        """Core tools plus the ones retrieved for this question (see toolsearch); all tools when the
+        platform has no tool info. The plan is still validated against the full catalog."""
+        tools = self.tools.get(platform)
+        core = tool_catalog.CORE.get(platform)
+        if not tools or core is None:
+            return catalog
+        index = self._tool_index.get(platform)
+        if index is None:
+            index = self._tool_index[platform] = toolsearch.ToolIndex(tools, tool_catalog.WORKBENCHES.get(platform, {}))
+        state = self.context.state(platform) or {}
+        picks = index.select(text, passages, workbench=state.get("workbench") or "", k=self.tools_k, exclude=core)
+        shown = toolsearch.prompt_tools(catalog, core, picks)
+        self.last_tools[platform] = {"core": len([k for k in shown if k in core]),
+                                     "retrieved": [{"tool": p.tool, "label": catalog.get(p.tool, ""), "reason": p.reason}
+                                                   for p in picks if p.tool in catalog]}
+        log.debug("tools in the prompt: %d core + %d retrieved: %s", self.last_tools[platform]["core"],
+                  len(self.last_tools[platform]["retrieved"]), toolsearch.describe(picks))
+        return shown
 
     def _log_plan(self, plan: GuidePlan) -> None:
         log.info('plan "%s": %d step%s (%s level)', plan.title, len(plan.steps),

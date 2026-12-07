@@ -359,3 +359,24 @@ def test_live_command_list_names_and_allows_the_users_buttons():
     assert "PartDesign_Body=Neuer Körper" in system and "Gears_Involute=Involute Gear" in system
     assert [s.tool for s in service._session.plan.steps] == ["Gears_Involute", "PartDesign_Body"]
     assert service.base_catalogs["freecad"]["PartDesign_Body"] == "New Body"   # base list untouched
+
+
+def test_prompt_lists_core_tools_plus_retrieved_ones_and_all_workbenches():
+    chat = FakeChat(PLAN)
+    service, _ = build(chat)
+    ask(service, "make a 2D drawing page with a diameter dimension in TechDraw")
+    system = chat.calls[0][0]["content"]
+    assert "PartDesign_Body=New Body" in system                       # core
+    assert "TechDraw workbench: " in system and "TechDraw_DiameterDimension" in system   # retrieved
+    assert "Workbenches in this application (switch with Std_Workbench): " in system and "FEM" in system
+    assert "Arch_Stairs" not in system                                # unrelated, not retrieved
+    seen = service.last_tools["freecad"]
+    assert seen["core"] > 150 and any(t["tool"] == "TechDraw_DiameterDimension" for t in seen["retrieved"])
+
+
+def test_a_real_tool_not_shown_is_still_accepted():
+    stairs = json.dumps({"title": "Stairs", "steps": [{"instruction": "Click Stairs", "tool": "Arch_Stairs"},
+                                                      {"instruction": "Set the height", "tool": None}]})
+    service, _ = build(FakeChat(stairs))
+    ask(service, "make a pocket")
+    assert service._session.plan.steps[0].tool == "Arch_Stairs"

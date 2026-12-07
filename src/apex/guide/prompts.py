@@ -55,9 +55,15 @@ LEVEL_RULES = {
 
 
 def system_prompt(platform: str, catalog: Dict[str, str], grounded: bool = False,
-                  level: str = DEFAULT_LEVEL, toolbars: Optional[Dict[str, str]] = None) -> str:
+                  level: str = DEFAULT_LEVEL, toolbars: Optional[Dict[str, str]] = None,
+                  tools: Optional[Dict[str, Dict]] = None, workbenches: Optional[Dict[str, str]] = None) -> str:
+    """catalog: the tools to list (core plus those retrieved for the question); workbenches: {id: name}
+    of every workbench, listed so the model knows they exist."""
     app = APP_NAMES.get(platform, platform or "a CAD application")
-    tools = tools_text(catalog, toolbars)
+    tool_list = tools_text(catalog, toolbars, tools, workbenches)
+    if workbenches:
+        tool_list += "\n  Workbenches in this application (switch with %s): %s" % (
+            WORKBENCH_SELECTOR, ", ".join(sorted(n for n in workbenches.values() if n != "General")))
     return (
         "You are a CAD tutor inside %s. Guide the user through their task one action at a time.\n"
         "Reply with a single JSON object and nothing else (no markdown, no commentary):\n%s\n\n"
@@ -102,7 +108,7 @@ def system_prompt(platform: str, catalog: Dict[str, str], grounded: bool = False
         "%s\n"
         "Available tools (id=label as shown in FreeCAD):\n%s"
     ) % (app, SCHEMA, LEVEL_RULES.get(level, LEVEL_RULES[DEFAULT_LEVEL]), WORKBENCH_SELECTOR, ", ".join(EVENT_TYPES),
-         GROUNDING.format(app=app) if grounded else "", tools)
+         GROUNDING.format(app=app) if grounded else "", tool_list)
 
 
 def user_prompt(request: str, context: str, passages: Sequence = (), earlier: Sequence[str] = ()) -> str:

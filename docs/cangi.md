@@ -155,27 +155,37 @@ from telemetry only.
 
 ### Which buttons the guide knows
 
-The tool list in the prompt has two sources, merged in `apex/guide/catalog.py` (`merge_live`):
+**The full list.** `uv run python tools/update_freecad_commands.py` opens every built-in workbench (and a
+sketch) in a throwaway FreeCAD and writes every toolbar command, with FreeCAD's own label, tooltip,
+toolbar and workbenches, to `src/apex/guide/data/freecad_commands.json` (FreeCAD 1.1.3: 574 commands in
+19 workbenches, including drop-down entries such as Triangle). Rerun it after a FreeCAD upgrade.
 
-- **Base list**, generated from a real FreeCAD with `uv run python tools/update_freecad_commands.py`
-  into `src/apex/guide/data/freecad_commands.json`: every toolbar command of Part Design, Part and
-  Sketcher, including the entries of drop-down groups (Triangle, Horizontal Constraint, Additive
-  Box...), with FreeCAD's own labels ("New Body"). The tool switches workbenches and opens a sketch in
-  a throwaway FreeCAD, so the list is complete even before the user has opened anything.
-- **Live list** from the plugin (`cangi_freecad/commands.py`), sent on connect and again after a
-  workbench switch or opening a sketch when it grew:
+**Live list from the plugin** (`cangi_freecad/commands.py`), sent on connect and again when it grows
+(workbench switch, sketch opened):
 
-      {"op": "cad_commands", "version": "1.1.3", "labels": {id: label}, "toolbar": {id: [label, toolbar]}}
+    {"op": "cad_commands", "version": "1.1.3", "labels": {id: label}, "toolbar": {id: [label, toolbar]}}
 
-  It never switches the user's workbench: labels come from FreeCAD's command registry, toolbars from
-  the layout of every loaded workbench (hidden toolbars too) and from the toolbars on screen (addon
-  and custom toolbars). On FreeCAD 1.1.3 it finds 167 of the 168 base commands at startup in 5 ms.
+It never switches the user's workbench: labels come from FreeCAD's command registry, toolbars from the
+layout of every loaded workbench (hidden toolbars too) and from the toolbars on screen (addons, custom
+toolbars). The user's labels win and their extra buttons are added; base commands it does not mention
+stay (FreeCAD registers some only once their workbench was opened). Any application's plugin can send
+`cad_commands`; one without a generated list works from the live list alone.
 
-The user's labels win (their FreeCAD version and language), and buttons on their toolbars that the
-base list lacks are added (at most 80). Base commands the live list does not mention stay, because
-FreeCAD registers some only once their workbench was opened. Any application's plugin can send
-`cad_commands`; one without a base list works from the live list alone. `Std_Workbench` stands for
-the workbench drop-down: a step that switches workbench uses it and the plugin outlines the selector.
+**What one question's prompt lists** (`apex/guide/toolsearch.py`), like the knowledge base retrieves
+passages:
+
+- the core tools always: Part Design, Sketcher, Part, general commands and `Std_Workbench` (the
+  workbench drop-down, which the plugin outlines);
+- up to `DEFAULT_TOOLS` (30) more for the question: first the tools the retrieved knowledge passages
+  name, then BM25 over each tool's label, tooltip, workbench and toolbar, with the question expanded
+  by a small synonym list ("hole" -> pocket, hole) and the current workbench;
+- the names of all workbenches.
+
+A real command the model uses although it was not listed is still accepted. `apex rag eval-tools`
+measures whether a wanted tool reaches the prompt for team-written questions (`src/apex/guide/eval/
+tool_queries.json`); CI requires 85% for questions that need a non-core tool
+(`docs/evidence/tool-retrieval.txt`). The dashboard's *What the guide knows* card lists the tools
+retrieved for the last question, and `--log-level INFO,guide=DEBUG` logs them with the reason.
 
 Plans are validated before use. Tool ids outside the merged list and malformed regions are dropped,
 and a reply that is not valid JSON is retried once. A plan shorter than the level expects (basic 3,

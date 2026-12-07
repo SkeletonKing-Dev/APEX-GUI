@@ -110,10 +110,11 @@ Learner level: **Explain for** in the dock and on the dashboard (mirrored), or `
 tool is not on screen, FreeCAD's workbench drop-down is highlighted and the dock says which workbench
 to choose, that the sketch must be opened, or, if the toolbar is hidden, the menu path to use.
 
-Buttons are named and highlighted from a list of every Part Design, Part and Sketcher command with
+Buttons are named and highlighted from a list of every toolbar command of every built-in workbench with
 FreeCAD's own labels (generated from FreeCAD, `tools/update_freecad_commands.py`), updated live by the
-plugin with the user's own labels and toolbar buttons (see `docs/cangi.md`, *Which buttons the guide
-knows*).
+plugin with the user's own labels and toolbar buttons. Each question's prompt lists the core tools (Part
+Design, Sketcher, Part) plus the 30 tools retrieved for it, RAG-style; `apex rag eval-tools` measures
+it (see `docs/cangi.md`, *Which buttons the guide knows*).
 
 | Command | What it does |
 |---|---|
@@ -121,6 +122,7 @@ knows*).
 | `apex rag import-wiki` | Fetches selected FreeCAD wiki pages once (online) into `~/.local/share/apex/rag/wiki` for offline use. |
 | `apex rag build` | Embeds the corpus with Ollama `nomic-embed-text` (cached in `~/.cache/apex`); only needed for `--rag-mode hybrid/vector`. |
 | `apex rag eval` | MRR@3 and recall@3 for BM25, vector and hybrid retrieval on 40 learner-style questions (`--check` fails below 0.85; CI runs it). |
+| `apex rag eval-tools` | Whether a wanted tool reaches the guide prompt for 32 learner questions (`--check` fails below 85% for questions needing a non-core tool; CI runs it). |
 
 Retrieval defaults to BM25 (`--rag-mode bm25|hybrid|vector`, `--no-rag` to switch it off): on the
 evaluation it scores MRR 0.863, at least as well as hybrid, without an embedding model. See

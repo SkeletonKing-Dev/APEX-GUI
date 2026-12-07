@@ -60,7 +60,9 @@ def test_without_a_registry_nothing_is_dropped():
     assert m.labels == {"A_One": "One"} and not m.dropped
 
 
-def test_additions_are_capped_and_labels_cleaned():
+def test_additions_are_capped_and_labels_cleaned(monkeypatch):
+    from apex.guide import catalog
+    monkeypatch.setattr(catalog, "MAX_ADDED", 80)
     toolbar = {"X_%d" % i: ["  Label\n %d " % i, "T"] for i in range(200)}
     m = merge_live({}, {}, set(), {"toolbar": toolbar})
     assert m.added == 80 and m.labels["X_0"] == "Label 0"

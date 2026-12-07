@@ -166,5 +166,9 @@ def test_guide_context_shows_what_the_model_is_told(dash):
         ctx = json.loads(get(d, "/api/guide-context?platform=freecad")[1])
         assert ctx["has_state"] and ctx["history"] == ["opened document Unnamed"]
         assert "Starting point: document Unnamed is open and empty" in ctx["text"]
+        assert ctx["tools"] is None                                     # no question asked yet
+        guide._prompt_tools("freecad", guide.catalogs["freecad"], "add a balloon to the drawing", [])
+        ctx = json.loads(get(d, "/api/guide-context?platform=freecad")[1])
+        assert any(t["tool"] == "TechDraw_Balloon" for t in ctx["tools"]["retrieved"])
     finally:
         d.stop()

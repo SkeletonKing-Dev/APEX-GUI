@@ -584,8 +584,12 @@ async function refreshContext() {
   try {
     const c = await api("/api/guide-context");
     $("ctx-meta").textContent = !c.enabled ? "guide off" : c.has_state ? `${c.history.length} change(s) recorded` : "no CAD state yet";
-    $("chat-context").textContent = !c.enabled ? c.reason
-      : c.has_state ? c.text : "No CAD state yet. It arrives when the FreeCAD plugin connects.\n\n" + c.text;
+    const tools = c.tools
+      ? `\n\nTools listed with the last question: ${c.tools.core} core tools, plus ${c.tools.retrieved.length} retrieved for it:\n`
+        + (c.tools.retrieved.map((t) => `- ${t.label} (${t.tool}, ${t.reason})`).join("\n") || "- none")
+      : "";
+    $("chat-context").textContent = (!c.enabled ? c.reason
+      : c.has_state ? c.text : "No CAD state yet. It arrives when the FreeCAD plugin connects.\n\n" + c.text) + tools;
   } catch (e) { /* dashboard offline: keep the last text */ }
 }
 function watchContext(on) {

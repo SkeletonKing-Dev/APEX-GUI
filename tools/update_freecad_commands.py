@@ -2,10 +2,10 @@
 
     uv run python tools/update_freecad_commands.py
 
-Starts FreeCAD offscreen with a throwaway user folder, reads every toolbar command of Part Design,
-Part and Sketcher with FreeCAD's own labels, and writes src/apex/guide/data/freecad_commands.json.
-The guide shows the model these labels, so it names buttons as FreeCAD does ("New Body"), and any of
-these commands can be highlighted.
+Starts FreeCAD offscreen with a throwaway user folder, opens every built-in workbench (and a sketch),
+reads every toolbar command with FreeCAD's own label, tooltip, toolbar and workbenches, and writes
+src/apex/guide/data/freecad_commands.json. The guide picks the tools for each question from this list
+(apex.guide.toolsearch), names buttons as FreeCAD does ("New Body"), and can highlight any of them.
 """
 import json
 import os
@@ -18,10 +18,16 @@ from apex.hosts.freecad.runner import find_freecadcmd
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "src" / "apex" / "guide" / "data" / "freecad_commands.json"
-PREFIXES = ("PartDesign_", "Sketcher_", "Part_")
 STD = ("Std_New", "Std_Open", "Std_Save", "Std_ViewFitAll", "Std_ViewIsometric", "Std_ViewFront", "Std_ViewTop",
        "Std_ViewRight", "Std_Measure")
 TIP_CHARS = 110
+
+
+SHARED = 10   # on the toolbars of this many workbenches or more: a general tool
+
+
+def _owners(workbenches) -> list:
+    return ["General"] if len(set(workbenches)) >= SHARED else sorted(set(workbenches))
 
 
 def short_tip(tip: str) -> str:
@@ -42,21 +48,25 @@ def main() -> int:
         env = dict(os.environ, FREECAD_USER_HOME=str(Path(tmp) / "home"), APEX_COMMANDS_OUT=str(raw),
                    APEX_LOG_DIR=str(Path(tmp) / "logs"), QT_QPA_PLATFORM="offscreen")
         subprocess.run(gui + [str(ROOT / "tools" / "freecad" / "dump_commands.py")], env=env,
-                       capture_output=True, timeout=180)
+                       capture_output=True, timeout=600)
         if not raw.exists():
             print("FreeCAD wrote no command list", file=sys.stderr)
             return 1
         data = json.loads(raw.read_text())
     commands = {}
     for name, c in sorted(data["commands"].items()):
-        if "_Comp" in name or not (name.startswith(PREFIXES) or name in STD) or not c["label"]:
+        if "_Comp" in name or (name.startswith("Std_") and name not in STD) or not c["label"]:
             continue
         commands[name] = {"label": c["label"], "tip": short_tip(c["tip"]), "toolbar": c["toolbar"],
-                          "group": c["group"]}
+                          "group": c["group"], "workbenches": _owners(c["workbenches"])}
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps({"freecad": ".".join(data["freecad"]), "generator": "tools/update_freecad_commands.py",
-                               "commands": commands}, indent=1, ensure_ascii=False) + "\n")
-    print("%d commands from FreeCAD %s -> %s" % (len(commands), ".".join(data["freecad"]), OUT.relative_to(ROOT)))
+                               "workbenches": data["workbenches"], "commands": commands},
+                              indent=1, ensure_ascii=False) + "\n")
+    print("%d commands in %d workbenches from FreeCAD %s -> %s" % (
+        len(commands), len(data["workbenches"]), ".".join(data["freecad"]), OUT.relative_to(ROOT)))
+    for wb, error in sorted(data.get("failed", {}).items()):
+        print("  could not open %s: %s" % (wb, error))
     return 0
 
 
