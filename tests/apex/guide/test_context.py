@@ -170,7 +170,7 @@ def test_selected_sketch_beats_the_last_one():
 def test_last_sketch_is_opened_first():
     text = focus(with_second_sketch(state()))
     assert text.startswith("Sketch Holes (Sketch001) is the most recent sketch")
-    assert "the first step opens it (double-click it in the model tree)" in text
+    assert "begin with a step that opens it (double-click it in the model tree), then continue" in text
 
 
 def test_no_sketch_needs_a_new_one():

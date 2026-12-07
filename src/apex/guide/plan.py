@@ -85,8 +85,13 @@ def _region(raw: Any) -> Optional[Region]:
         return None
 
 
+# Selecting is not proof that a step is done (clicking a sketch in the tree would finish "open the
+# sketch" at once), so a selection_changed expectation is dropped and the user presses Next instead.
+WEAK_EVENTS = ("selection_changed",)
+
+
 def _expect(raw: Any) -> Optional[Expect]:
-    if not isinstance(raw, dict) or raw.get("event") not in EVENT_TYPES:
+    if not isinstance(raw, dict) or raw.get("event") not in EVENT_TYPES or raw.get("event") in WEAK_EVENTS:
         return None
     return Expect(raw["event"], _text(raw.get("type")).lower())
 

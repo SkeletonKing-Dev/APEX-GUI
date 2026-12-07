@@ -352,6 +352,7 @@ def sketch_focus(state: Dict, doc: Dict) -> str:
         return "Sketch %s is open for editing now. %s; it is already open, so do not tell them to open it." % (
             shown, unless)
     where = "selected" if how == "selected" else "the most recent sketch"
-    return ("Sketch %s is %s; no sketch is open for editing. %s; the first step opens it (double-click it "
-            "in the model tree)." % (shown, where, unless))
+    return ("Sketch %s is %s; no sketch is open for editing. %s; begin with a step that opens it "
+            "(double-click it in the model tree), then continue with the steps that make the change."
+            % (shown, where, unless))
 

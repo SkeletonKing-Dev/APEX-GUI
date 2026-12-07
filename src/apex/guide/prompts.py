@@ -64,6 +64,9 @@ def system_prompt(platform: str, catalog: Dict[str, str], grounded: bool = False
         "Rules:\n"
         "%s"
         "- Each step is one action the user can do and then confirm.\n"
+        "- The plan takes the user from the current state to the finished result of the whole request. "
+        "Opening a sketch, selecting something or switching workbench only prepares; such a step is never "
+        "the whole plan, so always continue with the steps that do what was asked.\n"
         "- Do not say where a toolbar button is on the screen. The app outlines the button when it is "
         "visible.\n"
         "- tool: the toolbar command the user needs for this step. Use an id from the list exactly, or null.\n"
@@ -86,7 +89,10 @@ def system_prompt(platform: str, catalog: Dict[str, str], grounded: bool = False
         "change that sketch; create a new sketch only when the user asks for one, no sketch exists, or the "
         "feature needs another plane or face.\n"
         "- expect: the event that shows the step is done. event is one of: %s. "
-        "type is a lowercase entity type such as sketch, body, pad, box. Use null if unsure.\n"
+        "type is a lowercase entity type such as sketch, body, pad, box. Opening a sketch for editing is "
+        "command_start with type sketch and closing it is command_end with type sketch; use these two only "
+        "for opening and closing. Drawing or constraining inside a sketch is object_modified with type "
+        "sketch. Do not use selection_changed. Use null if unsure.\n"
         "%s\n"
         "Available tools:\n%s"
     ) % (app, SCHEMA, LEVEL_RULES.get(level, LEVEL_RULES[DEFAULT_LEVEL]), ", ".join(EVENT_TYPES),
@@ -103,6 +109,18 @@ def user_prompt(request: str, context: str, passages: Sequence = (), earlier: Se
             "[%d] %s: %s" % (i + 1, p.title, p.text) for i, p in enumerate(passages)))
     parts.append("User request: %s" % request)
     return "\n\n".join(parts)
+
+
+# A plan shorter than this for the level is probably cut short (e.g. only "open the sketch").
+MIN_STEPS = {"basic": 3, "intermediate": 2, "advanced": 1}
+
+
+def short_plan_prompt(count: int) -> str:
+    return ("That plan has only %d step%s. It must take the user all the way to the finished result of the "
+            "request, not stop after preparing (opening a sketch, selecting, switching workbench). Reply "
+            "again with the complete plan as the JSON object described in the instructions. If the request "
+            "really needs only %s, reply with the same plan." % (count, "" if count == 1 else "s",
+                                                               "this step" if count == 1 else "these steps"))
 
 
 def repair_prompt(error: str) -> str:

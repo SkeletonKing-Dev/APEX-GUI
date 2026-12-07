@@ -91,3 +91,29 @@ def test_hidden_button_points_to_the_menu():
     assert "toolbar Part Design Modeling Features is hidden" in text
     assert text.endswith("Use the menu Part Design > Create a subtractive feature > Pocket instead.")
     assert hidden_tool("X_Y", [], []) == "The Y button is not shown."
+
+
+def test_unknown_workbench_says_nothing():
+    assert missing_tool("PartDesign_Pocket", "", False) is None
+
+
+class GroupButton(Widget):
+    def __init__(self, group, entries):
+        super().__init__(command=group)
+        self.entries = entries
+
+    def menu(self):
+        return NS(actions=lambda: [NS(objectName=lambda n=n: n, text=lambda t=t: t) for n, t in self.entries])
+
+
+def test_tool_inside_a_drop_down_highlights_the_group_button(monkeypatch):
+    group = GroupButton("Sketcher_CompCreateConic", [("Sketcher_CreateCircle", "&Circle"),
+                                                     ("Sketcher_CreateEllipseByCenter", "Ellipse")])
+    bar = toolbar(monkeypatch, [group], "SketcherWorkbench", editing=True)
+    text = bar.set(("Sketcher_CreateCircle", False))
+    assert "border" in group.sheet
+    assert text == "Circle is in the drop-down of the highlighted button: click the small arrow next to it and choose Circle."
+
+
+def test_opening_a_sketch_needs_no_open_sketch():
+    assert missing_tool("Sketcher_EditSketch", "PartDesignWorkbench", False) is None

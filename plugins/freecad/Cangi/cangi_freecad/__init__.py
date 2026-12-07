@@ -61,7 +61,7 @@ def start(host=None, port=None):
 
     doc_obs = DocObserver(emit, on_activate=hud.rerender, watcher=watcher)
     sel_obs = SelObserver(emit)
-    gui_obs = GuiDocObserver(watcher, on_change=publisher.changed)
+    gui_obs = GuiDocObserver(watcher, on_change=publisher.changed, emit=emit)
     FreeCAD.addDocumentObserver(doc_obs)
     Gui.Selection.addObserver(sel_obs)
     try:

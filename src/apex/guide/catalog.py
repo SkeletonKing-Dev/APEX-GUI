@@ -11,6 +11,7 @@ FREECAD: Dict[str, str] = {
     "PartDesign_Fillet": "round edges",
     "PartDesign_Chamfer": "chamfer edges",
     "Sketcher_NewSketch": "create a new sketch",
+    "Sketcher_EditSketch": "open the selected sketch for editing (same as double-clicking it in the tree)",
     "Sketcher_LeaveSketch": "close the sketch",
     "Sketcher_CreateLine": "draw a line",
     "Sketcher_CreateRectangle": "draw a rectangle",

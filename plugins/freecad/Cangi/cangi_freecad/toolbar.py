@@ -1,7 +1,7 @@
 import logging
 
 from .qt import QtWidgets
-from .toolhint import hidden_tool, missing_tool
+from .toolhint import grouped_tool, hidden_tool, missing_tool
 
 log = logging.getLogger("cangi.toolbar")
 
@@ -29,6 +29,20 @@ def _editing_sketch():
         return False
 
 
+def _menu_entry(button, command):
+    """The text of command in the button's drop-down menu, or None."""
+    try:
+        menu = button.menu()
+        if menu is None:
+            return None
+        for action in menu.actions():
+            if action.objectName() == command:
+                return action.text().replace("&", "").rstrip(". ") or command
+    except Exception:
+        return None
+    return None
+
+
 class ToolbarHighlight:
     """Outlines the toolbar buttons of a FreeCAD command and restores them afterwards.
 
@@ -50,8 +64,15 @@ class ToolbarHighlight:
             return ""
         command, subtle = tool
         style = STYLE_SUBTLE if subtle else STYLE_STRONG
-        buttons = [b for b in self.main_window.findChildren(QtWidgets.QToolButton)
-                   if b.defaultAction() is not None and b.defaultAction().objectName() == command]
+        buttons, grouped = [], []
+        for b in self.main_window.findChildren(QtWidgets.QToolButton):
+            action = b.defaultAction()
+            if action is not None and action.objectName() == command:
+                buttons.append(b)
+            else:
+                entry = _menu_entry(b, command)
+                if entry is not None:
+                    grouped.append((b, entry))
         visible = [b for b in buttons if b.isVisible()]
         for button in visible:
             self._style(button, style)
@@ -59,6 +80,16 @@ class ToolbarHighlight:
             self._report(("button", command), logging.DEBUG, "highlighting %s (%d button%s)", command,
                          len(visible), "" if len(visible) == 1 else "s")
             return ""
+        shown_groups = [(b, entry) for b, entry in grouped if b.isVisible()]
+        if shown_groups:
+            # FreeCAD 1.x groups tools (Circle, Rectangle, Dimension...) under one button with an arrow.
+            button, entry = shown_groups[0]
+            self._style(button, style)
+            group = button.defaultAction().objectName()
+            self._report(("group", command), logging.INFO, "%s is in the drop-down of %s; highlighting that button",
+                         command, group)
+            return grouped_tool(entry)
+        buttons += [b for b, _ in grouped]
         workbench = self._workbench()
         hint = missing_tool(command, workbench, self._editing())
         if hint is None:

@@ -17,7 +17,7 @@ WORKBENCHES = (
 
 # Shown only while a sketch is in edit mode, whatever the workbench.
 EDIT_ONLY_PREFIX = "Sketcher_"
-EDIT_ANYWHERE = ("Sketcher_NewSketch",)
+EDIT_ANYWHERE = ("Sketcher_NewSketch", "Sketcher_EditSketch")
 
 
 def _label(command):
@@ -31,7 +31,8 @@ def _workbench_name(workbench):
 def missing_tool(command, workbench, editing_sketch):
     """Why command's button is not visible and what to do: {"switch_to": workbench id or None,
     "text": message for the dock}. None when the command has no known place (just not shown)."""
-    workbench = workbench or ""
+    if not workbench:
+        return None   # unknown (e.g. while switching): say nothing rather than something wrong
     for prefix, homes, suggest, menu in WORKBENCHES:
         if not command.startswith(prefix):
             continue
@@ -58,3 +59,9 @@ def hidden_tool(command, toolbars, menu_path):
     if menu_path:
         text += " Use the menu %s instead." % " > ".join(menu_path)
     return text
+
+
+def grouped_tool(entry):
+    """Message when the tool is inside a highlighted button's drop-down (FreeCAD 1.x tool groups)."""
+    return ("%s is in the drop-down of the highlighted button: click the small arrow next to it and choose %s."
+            % (entry, entry))

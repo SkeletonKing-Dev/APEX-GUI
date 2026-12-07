@@ -158,14 +158,45 @@ class GuideService:
                                                                     level=self.level)},
             {"role": "user", "content": prompts.user_prompt(text, context, passages, earlier)},
         ]
+        log.debug("asking the model (%s level, %d passages, context %d chars): %s", self.level, len(passages),
+                  len(context), text)
         reply = self.client.complete(messages)
+        log.debug("model reply: %s", reply)
         try:
             plan = parse_plan(reply, catalog)
         except PlanError as exc:
+            log.info("model reply unusable (%s); asking again", exc)
             messages += [{"role": "assistant", "content": reply},
                          {"role": "user", "content": prompts.repair_prompt(str(exc))}]
-            plan = parse_plan(self.client.complete(messages), catalog)
+            reply = self.client.complete(messages)
+            log.debug("model reply: %s", reply)
+            plan = parse_plan(reply, catalog)
+        minimum = prompts.MIN_STEPS.get(self.level, 1)
+        if len(plan.steps) < minimum:
+            log.info("plan has %d step(s), fewer than %d expected for the %s level; asking for the complete plan",
+                     len(plan.steps), minimum, self.level)
+            messages += [{"role": "assistant", "content": reply},
+                         {"role": "user", "content": prompts.short_plan_prompt(len(plan.steps))}]
+            try:
+                reply = self.client.complete(messages)
+                log.debug("model reply: %s", reply)
+                longer = parse_plan(reply, catalog)
+                if len(longer.steps) > len(plan.steps):
+                    plan = longer
+                else:
+                    log.info("the model kept the %d-step plan", len(plan.steps))
+            except Exception as exc:   # a usable plan is never lost to the retry
+                log.warning("asking for the complete plan failed (%s); keeping the short plan", exc)
+        self._log_plan(plan)
         return plan, [p.citation() for p in passages]
+
+    def _log_plan(self, plan: GuidePlan) -> None:
+        log.info('plan "%s": %d step%s (%s level)', plan.title, len(plan.steps),
+                 "" if len(plan.steps) == 1 else "s", self.level)
+        for i, step in enumerate(plan.steps, 1):
+            log.debug("  %d. %s [tool %s, expect %s%s]", i, step.instruction, step.tool or "-",
+                      "%s %s" % (step.expect.event_type, step.expect.entity_type) if step.expect else "Next button",
+                      ", region" if step.region else "")
 
     def _finish_ask(self, token: int, plan: Optional[GuidePlan], sources: list, platform: str,
                     error: str) -> None:

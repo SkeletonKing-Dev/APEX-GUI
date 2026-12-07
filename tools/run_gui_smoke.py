@@ -99,6 +99,9 @@ def main() -> int:
         chat = ScriptedChat()
         app = ApexApp(port=port, record=recording, inferrer=LearnedInferrer.load(), chat=chat)
         mirror_dashboard_jump(app)
+        edits = []   # opening/closing a sketch arrives as command_start/command_end (guide steps wait on it)
+        app.pipeline.add_event_listener(
+            lambda e: edits.append(e.event_type) if e.entity_type == "sketch" and e.event_type.startswith("command_") else None)
         app.start()
         env = dict(os.environ, FREECAD_USER_HOME=os.path.join(tmp, "home"), CANGI_AUTOSTART="0",
                    APEX_SMOKE_PORT=str(port), APEX_PLUGIN_PATH=str(ROOT / "plugins" / "freecad" / "Cangi"),
@@ -136,7 +139,9 @@ def main() -> int:
         if acks:
             print("publish->HUD render ms: %s" % ", ".join("%.1f" % a["publish_to_render_ms"] for a in acks))
         context_ok = check_cad_context(chat.prompts)
-        ok = report["ok"] and rep["match"] and context_ok
+        edits_ok = "command_start" in edits and "command_end" in edits
+        print("sketch open/close events: %s (%s)" % ("ok" if edits_ok else "MISSING", ", ".join(edits) or "none"))
+        ok = report["ok"] and rep["match"] and context_ok and edits_ok
         print("SMOKE TEST %s" % ("PASSED" if ok else "FAILED"))
         return 0 if ok else 1
 
