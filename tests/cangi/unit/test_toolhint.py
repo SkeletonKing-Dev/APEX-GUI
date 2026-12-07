@@ -145,3 +145,17 @@ def test_command_publisher_survives_a_failed_read(caplog):
     sent = []
     CommandPublisher(sent.append, None, read_fn=boom).publish(force=True)
     assert sent == [] and "could not read FreeCAD's commands" in caplog.text
+
+
+def test_tool_without_a_button_on_screen_is_looked_for_again(monkeypatch):
+    # a new document: FreeCAD builds the Tasks panel's New Body entry a moment after the step is shown
+    button = Widget(command="PartDesign_Body", visible=False)
+    button.parent = lambda: None
+    bar = toolbar(monkeypatch, [button], "PartDesignWorkbench")
+    bar.set(("PartDesign_Body", False))
+    assert bar.pending
+    button.visible = True
+    assert bar.set(("PartDesign_Body", False)) == "" and not bar.pending
+    assert "border" in button.sheet
+    bar.set(None)
+    assert not bar.pending

@@ -64,10 +64,15 @@ class ToolbarHighlight:
         self._styled = {}
         self._outlines = None
         self._last = None
+        # True while the step's tool has no button on screen: FreeCAD may still be building it (the
+        # Tasks panel's New Body entry and the Part Design toolbars appear only after a new document),
+        # so the HUD checks again shortly.
+        self.pending = False
 
     def set(self, tool):
         """tool is (command name, subtle) or None. Returns a message for the dock, or ""."""
         self._restore()
+        self.pending = False
         if not tool:
             self._last = None
             return ""
@@ -77,6 +82,7 @@ class ToolbarHighlight:
             selectors = self._selectors()
             for widget in selectors:
                 self._style(widget, style)
+            self.pending = not selectors
             self._report(("selector",), logging.INFO, "step switches workbench; highlighting the workbench "
                          "selector (%d found)", len(selectors))
             return "" if selectors else "Choose the workbench in the workbench drop-down (View > Workbench)."
@@ -106,6 +112,7 @@ class ToolbarHighlight:
                          command, group)
             return grouped_tool(entry)
         buttons += [b for b, _ in grouped]
+        self.pending = True
         workbench = self._workbench()
         hint = missing_tool(command, workbench, self._editing())
         if hint is None:
