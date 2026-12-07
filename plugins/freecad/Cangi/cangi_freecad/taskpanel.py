@@ -1,8 +1,9 @@
 """Fields and buttons of the open task panel: listed for the guide, and outlined for a step.
 
 A guide step may name what it uses in the panel a tool opens, by the label the user sees ("Length",
-"Reversed", "OK"). The plugin finds it in FreeCAD's Tasks panel (Gui::TaskView::TaskView), outlines
-it (for a label, also the input next to it) and scrolls it into view. Matching is by visible text, so
+"Reversed", "OK"), or an entry of the panel shown when no tool is open ("New Body", "New Sketch").
+The plugin finds it in FreeCAD's Tasks panel (Gui::TaskView::TaskView), outlines it with a frame
+drawn on top (outline.py; for a label, also the input next to it) and scrolls it into view. Matching is by visible text, so
 it works for any dialog without knowing its internals; normalize() and score() are pure (unit-tested).
 """
 import logging
@@ -10,7 +11,6 @@ import re
 
 log = logging.getLogger("cangi.taskpanel")
 
-STYLE = "border: 2px solid #ffc800; background: rgba(255, 200, 0, 40);"
 TASK_VIEW = "Gui::TaskView::TaskView"
 MAX_FIELDS = 40
 TEXT_CLASSES = ("QLabel", "QCheckBox", "QRadioButton", "QPushButton", "QToolButton", "QGroupBox")
@@ -68,7 +68,8 @@ def _texts(main_window):
     out = []
     for view in task_views(main_window):
         for w in view.findChildren(QtWidgets.QWidget):
-            if w.isVisible() and w.metaObject().className() in TEXT_CLASSES:
+            if w.isVisible() and (w.metaObject().className() in TEXT_CLASSES
+                                  or isinstance(w, QtWidgets.QAbstractButton)):
                 text = _text_of(w)
                 if normalize(text):
                     out.append((w, text))
@@ -147,6 +148,19 @@ def find(main_window, wanted):
     return out
 
 
+def in_task_panel(widget):
+    """True for a widget inside the Tasks panel, where entries ignore style sheets."""
+    try:
+        parent = widget.parentWidget()
+        while parent is not None:
+            if parent.metaObject().className() == TASK_VIEW:
+                return True
+            parent = parent.parentWidget()
+    except (AttributeError, RuntimeError):
+        pass
+    return False
+
+
 def _scroll_to(widget):
     from .qt import QtWidgets
     parent = widget.parentWidget()
@@ -164,10 +178,10 @@ class TaskPanelHighlight:
     the label is wanted but not found yet (the user has not opened the tool's panel yet); the HUD then
     checks again shortly."""
 
-    def __init__(self, main_window, finder=find):
+    def __init__(self, main_window, finder=find, outlines=None):
         self.main_window = main_window
         self._find = finder
-        self._styled = {}
+        self._outlines = outlines
         self._last = None
         self.pending = False
 
@@ -183,9 +197,11 @@ class TaskPanelHighlight:
             log.debug("task panel lookup failed", exc_info=True)
             widgets = []
         if widgets:
+            if self._outlines is None:
+                from .outline import Outlines
+                self._outlines = Outlines()
             for w in widgets:
-                self._styled[w] = w.styleSheet()
-                w.setStyleSheet(STYLE)
+                self._outlines.show(w)
             _scroll_to(widgets[-1])
             self._report(("found", label), logging.INFO, "outlining %r in the task panel", label)
             return ""
@@ -202,9 +218,5 @@ class TaskPanelHighlight:
             log.log(level, msg, *args)
 
     def _restore(self):
-        for widget, old in self._styled.items():
-            try:
-                widget.setStyleSheet(old)
-            except RuntimeError:
-                pass
-        self._styled = {}
+        if self._outlines is not None:
+            self._outlines.clear()

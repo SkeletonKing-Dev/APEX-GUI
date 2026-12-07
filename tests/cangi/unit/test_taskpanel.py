@@ -15,28 +15,27 @@ def test_score_prefers_exact_then_prefix_then_contains():
     assert score("OK", "Cancel") == 0 and score("", "x") == 0
 
 
-class Field:
+class Frames:
+    """Records what Outlines would draw a frame over."""
     def __init__(self):
-        self.sheet = ""
+        self.shown = []
 
-    def styleSheet(self):
-        return self.sheet
+    def show(self, widget):
+        self.shown.append(widget)
 
-    def setStyleSheet(self, s):
-        self.sheet = s
-
-    def parentWidget(self):
-        return None
+    def clear(self):
+        self.shown = []
 
 
 def test_found_field_is_outlined_and_restored(monkeypatch):
-    label, spin = Field(), Field()
-    bar = TaskPanelHighlight(None, finder=lambda mw, wanted: [label, spin] if wanted == "Length" else [])
+    label, spin, frames = object(), object(), Frames()
+    bar = TaskPanelHighlight(None, finder=lambda mw, wanted: [label, spin] if wanted == "Length" else [],
+                             outlines=frames)
     monkeypatch.setattr(taskpanel, "_scroll_to", lambda w: None)
     assert bar.set("Length") == "" and not bar.pending
-    assert "border" in label.sheet and "border" in spin.sheet
+    assert frames.shown == [label, spin]
     bar.set(None)
-    assert label.sheet == spin.sheet == ""
+    assert frames.shown == []
 
 
 def test_waits_for_the_panel_then_says_where_to_look(monkeypatch):

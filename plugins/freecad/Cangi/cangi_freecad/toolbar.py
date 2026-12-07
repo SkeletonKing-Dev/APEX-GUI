@@ -1,12 +1,17 @@
 import logging
 
 from .qt import QtWidgets
+from .taskpanel import in_task_panel
 from .toolhint import grouped_tool, hidden_tool, missing_tool
 
 log = logging.getLogger("cangi.toolbar")
 
 STYLE_STRONG = "border: 2px solid #ffc800; background: rgba(255, 200, 0, 60);"
 STYLE_SUBTLE = "border: 1px solid rgba(255, 200, 0, 140);"
+# The style is scoped to the highlighted widget by a property: a bare style sheet would also colour the
+# widget's hover tooltip, which inherits it.
+PROPERTY = "apexHighlight"
+SCOPED = '*[apexHighlight="true"] { %s }'
 
 # Not a FreeCAD command: the guide's id for "the workbench drop-down" (apex.guide.catalog).
 WORKBENCH_SELECTOR = "Std_Workbench"
@@ -57,6 +62,7 @@ class ToolbarHighlight:
         self._workbench = workbench
         self._editing = editing
         self._styled = {}
+        self._outlines = None
         self._last = None
 
     def set(self, tool):
@@ -156,8 +162,16 @@ class ToolbarHighlight:
                 if w.metaObject().className() in SELECTOR_CLASSES and w.isVisible()]
 
     def _style(self, widget, style):
+        if in_task_panel(widget):
+            # Tasks panel entries (New Body, New Sketch) ignore style sheets: draw a frame over them.
+            if self._outlines is None:
+                from .outline import Outlines
+                self._outlines = Outlines()
+            self._outlines.show(widget)
+            return
         self._styled[widget] = widget.styleSheet()
-        widget.setStyleSheet(style)
+        _mark(widget, True)
+        widget.setStyleSheet(SCOPED % style)
 
     def _report(self, key, level, msg, *args):
         """Log once per situation, not on every re-render."""
@@ -168,7 +182,17 @@ class ToolbarHighlight:
     def _restore(self):
         for widget, old in self._styled.items():
             try:
+                _mark(widget, False)
                 widget.setStyleSheet(old)
             except RuntimeError:
                 pass
         self._styled = {}
+        if self._outlines is not None:
+            self._outlines.clear()
+
+
+def _mark(widget, on):
+    try:
+        widget.setProperty(PROPERTY, on)
+    except AttributeError:
+        pass
