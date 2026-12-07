@@ -40,7 +40,7 @@ def test_stop_drains_queue(make_raw):
     got = []
     bus = EventBus()
     bus.subscribe(got.append)
-    for i in range(50):
+    for _ in range(50):
         bus.publish("freecad", make_raw(ts=time.time_ns()))
     bus.start()
     bus.stop()

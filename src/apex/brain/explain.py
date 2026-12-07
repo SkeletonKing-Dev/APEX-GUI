@@ -6,7 +6,7 @@ rephrase these, but the template stays the fallback and the probe stays authorit
 from typing import Dict, List, Optional
 
 from .graph import Driver
-from .records import CENTERED, FIXED_LEFT, FIXED_RIGHT, ProbeResult, Relationship
+from .records import CENTERED, FIXED_LEFT, ProbeResult, Relationship
 
 LEVELS = ("instructional", "socratic", "confirmatory")
 DEFAULT_LEVEL = "instructional"

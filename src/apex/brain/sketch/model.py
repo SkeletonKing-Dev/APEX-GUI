@@ -124,7 +124,7 @@ class SketchModel:
             try:
                 out[key] = value(key)
             except expressions.ExpressionError as exc:
-                raise UnsupportedSketch(["expression on %s: %s" % (key, exc)])
+                raise UnsupportedSketch(["expression on %s: %s" % (key, exc)]) from exc
         return out
 
     def depends_on(self, key: str) -> List[str]:
@@ -155,7 +155,7 @@ class SketchModel:
         try:
             return self.index[(geometry, name)]
         except KeyError:
-            raise UnsupportedSketch(["no variable %s.%s" % (geometry, name)])
+            raise UnsupportedSketch(["no variable %s.%s" % (geometry, name)]) from None
 
     def point(self, x: Sequence[float], ref: Ref) -> Point:
         g = ref.geometry
@@ -356,7 +356,7 @@ class SketchModel:
         cost = sum(e * e for e in r)
         lam = 1e-6
         it = 0
-        for it in range(1, max_iter + 1):
+        for it in range(1, max_iter + 1):  # noqa: B007 - the count is read after the loop
             if linalg.norm_inf(r) < tol or not r:
                 break
             J = self.jacobian(x, pins)
