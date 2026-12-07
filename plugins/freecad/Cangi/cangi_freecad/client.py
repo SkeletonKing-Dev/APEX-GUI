@@ -51,12 +51,14 @@ class Client:
                 self._stop.wait(self.retry_s)
                 continue
             sock.settimeout(None)
+            log.info("connected to APEX at %s:%d", self.host, self.port)
             if self.on_connect:
                 try:
                     self.on_connect()
                 except Exception:
                     log.exception("connect handler failed")
             self._session(sock)
+            log.info("disconnected from APEX; retrying every %.0f s", self.retry_s)
             if self.on_disconnect:
                 try:
                     self.on_disconnect()
@@ -107,6 +109,10 @@ class Client:
             frame = json.loads(line)
         except ValueError:
             log.warning("bad frame")
+            return
+        if frame.get("op") == "log_config":
+            from . import logs
+            logs.apply_config(frame)
             return
         if frame.get("op") != "overlay":
             return

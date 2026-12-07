@@ -4,6 +4,7 @@ import signal
 import threading
 
 from .app import Pipeline
+from .logs import add_log_options, configure_logging
 from .demo import demo_diagnoser
 
 
@@ -39,12 +40,12 @@ def main(argv=None) -> None:
     r.add_argument("--qcad-out", help="frame file read by the QCAD plugin")
     r.add_argument("--demo", action="store_true", help="show a fixed overlay on every object change")
     r.add_argument("--echo", action="store_true", help="print normalized events")
-    r.add_argument("--log-level", default="INFO")
+    add_log_options(r)
     r.set_defaults(func=_run)
 
     b = sub.add_parser("bench", help="measure bus latency")
     b.set_defaults(func=_bench)
 
     args = p.parse_args(argv)
-    logging.basicConfig(level=getattr(args, "log_level", "INFO"), format="%(levelname)s %(name)s: %(message)s")
+    configure_logging(args, args.cmd == "run")
     args.func(args)

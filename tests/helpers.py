@@ -26,7 +26,15 @@ class LineSocket:
     def send(self, obj):
         self.sock.sendall((json.dumps(obj) + "\n").encode())
 
-    def recv(self, timeout=3.0):
+    def recv(self, timeout=3.0, greetings=False):
+        """The next frame. The log_config greeting sent on connect is skipped unless greetings=True."""
+        while True:
+            frame = self._recv_line(timeout)
+            if greetings or frame.get("op") != "log_config":
+                return frame
+            self.greeting = frame
+
+    def _recv_line(self, timeout):
         self.sock.settimeout(timeout)
         while b"\n" not in self.buf:
             data = self.sock.recv(65536)
