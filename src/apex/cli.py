@@ -1,24 +1,57 @@
 import argparse
-import importlib.util
 import logging
-import os
 import signal
 import sys
 import threading
+from pathlib import Path
+
+from cangi.logs import add_log_options, configure_logging
 
 from .app import ApexApp
 
 log = logging.getLogger("apex")
 
 
-def _chat_client():
+def _chat_client(kind: str, env_file=None):
+    """kind: "cloud" (OpenAI-compatible service from .env) or "local" (Ollama on this machine).
+    env_file: a .env chosen by the user; otherwise the default locations (see apex.envfile)."""
+    from . import envfile
     from .guide import LLMConfig, LLMError, OpenAICompatClient
-    try:
-        config = LLMConfig.from_env()
-    except LLMError as exc:
-        sys.exit("error: %s" % exc)
-    log.info("guide enabled, model %s (sends requests to %s)", config.model, config.base_url)
-    return OpenAICompatClient(config)
+    if env_file:
+        path = Path(env_file).expanduser()
+        if not path.is_file():
+            sys.exit("error: --env-file %s: no such file" % path)
+        found = envfile.load([path])
+    else:
+        found = envfile.load()
+    if found:
+        log.info("settings read from %s", found)
+    if kind == "local":
+        config = LLMConfig.local()
+    else:
+        try:
+            config = LLMConfig.from_env()
+        except LLMError as exc:
+            where = found or "a .env file in %s or %s" % (Path.cwd(), envfile.PROJECT)
+            sys.exit("error: %s; looked in the environment and %s. Use --env-file PATH for another file, "
+                     "or --guide local" % (exc, where))
+    where = "on this machine" if config.is_local else "ONLINE, requests go to %s" % config.base_url
+    log.info("guide enabled: %s (%s)", config.model, where)
+    return OpenAICompatClient(config), "%s · %s" % (config.model, "local" if config.is_local else "cloud")
+
+
+def _knowledge(args):
+    """The local knowledge base for the guide, or None with --no-rag."""
+    if getattr(args, "no_rag", False):
+        return None
+    from .rag import KnowledgeBase
+    from .rag.embed import OllamaEmbedder
+    embedder = None if args.rag_mode == "bm25" else OllamaEmbedder()
+    kb = KnowledgeBase.load(embedder, mode=args.rag_mode)
+    d = kb.describe()
+    log.info("knowledge base: %d documents (%d from the FreeCAD wiki), %s retrieval%s", d["documents"],
+             d["wiki_documents"], d["mode"], (" (%s)" % d["vector_error"]) if d["vector_error"] and embedder else "")
+    return kb
 
 
 def _wait_for_signal() -> None:
@@ -32,27 +65,39 @@ def brain_config(args):
     from .brain.policy import PolicyConfig
     from .brain.service import ServiceConfig
     return ServiceConfig(backend=args.backend, feedback_level=args.level,
-                         policy=PolicyConfig(allow_inferred_warnings=getattr(args, "allow_inferred_warnings", False)))
+                         policy=PolicyConfig(allow_inferred_warnings=not getattr(args, "no_inferred_warnings", False)))
+
+
+def _transcriber(args):
+    """Local Whisper for push-to-talk questions, or None without --voice."""
+    if not args.voice:
+        return None
+    if not args.guide:
+        sys.exit("error: --voice needs --guide (spoken questions go to the guide)")
+    if args.host not in ("127.0.0.1", "localhost", "::1"):
+        sys.exit("error: --voice only listens on this machine; drop --host or use 127.0.0.1")
+    from .guide import voice
+    if not voice.available():
+        sys.exit("error: voice needs faster-whisper: uv sync --extra voice")
+    log.info("voice: push-to-talk, local Whisper (%s)", voice.WHISPER_MODEL)
+    return voice.WhisperTranscriber()
 
 
 def _run(args) -> None:
-    transcribe = None
-    if args.voice:
-        if not args.guide or args.host not in ("127.0.0.1", "localhost"):
-            sys.exit("error: --voice requires --guide and a loopback host")
-        if importlib.util.find_spec("faster_whisper") is None:
-            sys.exit("error: install the voice extra with uv sync --extra voice")
-        from .guide.voice import WhisperTranscriber
-        transcribe = WhisperTranscriber(os.getenv("CANGI_WHISPER_MODEL") or "base",
-                                        os.getenv("CANGI_WHISPER_LANGUAGE") or "")
+    chat, backend, knowledge = None, "", None
+    transcribe = _transcriber(args)
+    if args.guide:
+        chat, backend = _chat_client(args.guide, args.env_file)
+        knowledge = _knowledge(args)
+        if knowledge is not None:
+            backend += " · RAG " + knowledge.describe()["mode"]
     app = ApexApp(
         host=args.host, port=args.port, qcad_in=args.qcad_in, qcad_out=args.qcad_out,
-        chat=_chat_client() if args.guide else None, demo=args.demo,
+        chat=chat, demo=args.demo, knowledge=knowledge, guide_backend=backend, guide_level=args.guide_level,
         on_event=(lambda e: print(e.to_json(), flush=True)) if args.echo else None,
         brain=not args.no_brain, brain_config=brain_config(args), record=args.record,
         inferrer=None if args.no_brain else load_inferrer(args),
-        dashboard_port=args.dashboard_port if args.dashboard else None,
-        transcribe=transcribe)
+        dashboard_port=args.dashboard_port if args.dashboard else None, transcribe=transcribe)
     if app.brain and args.exercise:
         from .brain import exercises
         decl = app.brain.declare(exercises.load(args.exercise))
@@ -94,14 +139,17 @@ def load_inferrer(args):
     if inferrer is None:
         log.info("no trained intent model found; run `apex train-intent` (declared intent still works)")
     else:
-        log.info("learned intent %s (%s), shown on request only%s", inferrer.version, inferrer.variant,
-                 "; inferred warnings ENABLED" if getattr(args, "allow_inferred_warnings", False) else "")
+        log.info("learned intent %s (%s); %s", inferrer.version, inferrer.variant,
+                 "inferred warnings off (shown on request only)" if getattr(args, "no_inferred_warnings", False)
+                 else "EXPERIMENTAL: confident inferred intent may raise warnings")
     return inferrer
 
 
 def _replay(args) -> int:
     from .brain.replay import read, replay
     result = replay(read(args.recording))
+    if result.get("warning"):
+        print("warning: " + result["warning"])
     print("%d recorded decisions, %d replayed, %d stale results were dropped live" % (
         len(result["recorded"]), len(result["replayed"]), result["stale_recorded"]))
     for key in result["missing"]:
@@ -196,6 +244,54 @@ def _verify(args) -> int:
     return 1 if bad else 0
 
 
+def _rag(args) -> int:
+    from pathlib import Path
+    from .rag import KnowledgeBase
+    from .rag.corpus import CURATED
+    from .rag.embed import OllamaEmbedder
+    if args.rag_cmd == "import-wiki":
+        from .rag.wiki import PAGES, import_pages
+        result = import_pages(args.pages or PAGES)
+        print("%d pages imported into %s, %d failed" % (len(result["imported"]), result["folder"][0],
+                                                       len(result["failed"])))
+        print("Run `apex rag build` to embed them.")
+        return 1 if not result["imported"] else 0
+    folders = [CURATED] if getattr(args, "curated_only", False) else None
+    if args.rag_cmd == "eval-tools":
+        from .guide import tooleval
+        kb = KnowledgeBase.load(None, folders=folders, mode="bm25")
+        result = tooleval.evaluate(tooleval.load_queries(), kb=kb)
+        text = tooleval.report(result)
+        print(text)
+        if args.report:
+            Path(args.report).parent.mkdir(parents=True, exist_ok=True)
+            Path(args.report).write_text(text + "\n")
+        return 1 if args.check and tooleval.best(result)["retrieval_hit"] < result["target"] else 0
+    embedder = None if args.mode == "bm25" else OllamaEmbedder()
+    kb = KnowledgeBase.load(embedder, folders=folders, mode=args.mode)
+    d = kb.describe()
+    if args.rag_cmd == "build":
+        print("%d documents (%d from the FreeCAD wiki), %d passages; retrieval %s%s"
+              % (d["documents"], d["wiki_documents"], d["passages"], d["mode"],
+                 (" (vector search off: %s)" % d["vector_error"]) if d["vector_error"] and embedder else ""))
+        return 0
+    if args.rag_cmd == "search":
+        for i, p in enumerate(kb.search(args.query, "freecad", args.k), 1):
+            print("[%d] %.4f  %s  (%s)\n    %s" % (i, p.score, p.title, p.source, p.citation()["snippet"]))
+        return 0
+    from .rag.evaluate import evaluate, load_queries, report
+    modes = ("bm25",) if args.mode == "bm25" else ("bm25", "vector", "hybrid")
+    result = evaluate(kb, load_queries(), modes)
+    text = report(result)
+    print(text)
+    if args.report:
+        Path(args.report).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.report).write_text(text + "\n")
+    if args.check and result["modes"]["bm25"]["mrr"] < result["target_mrr"]:
+        return 1
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="apex", description="APEX GUI: on-device CAD tutor")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -205,9 +301,23 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--port", type=int, default=8765)
     r.add_argument("--qcad-in", help="JSONL file written by the QCAD plugin")
     r.add_argument("--qcad-out", help="frame file read by the QCAD plugin")
-    r.add_argument("--guide", action="store_true",
-                   help="enable the LLM guide (needs a configured model endpoint)")
-    r.add_argument("--voice", action="store_true", help="enable local Whisper capture for the FreeCAD guide")
+    r.add_argument("--guide", nargs="?", const="cloud", choices=["cloud", "local"],
+                   help="enable the LLM guide: cloud (default; online, needs CANGI_LLM_API_KEY, see "
+                        "--env-file) or local (Ollama, model APEX_LOCAL_LLM_MODEL, default qwen3.5:4b)")
+    r.add_argument("--env-file", metavar="PATH",
+                   help="read the guide's settings (CANGI_LLM_API_KEY, CANGI_LLM_BASE_URL, CANGI_LLM_MODEL) from "
+                        "this file; default: .env in the current folder, else in the project folder. "
+                        "Variables already set in the shell take priority")
+    r.add_argument("--guide-level", choices=["basic", "intermediate", "advanced"], default="basic",
+                   help="how much the guide spells out: basic (default; every click, including switching "
+                        "workbench), intermediate or advanced. Can be changed in the FreeCAD dock and dashboard")
+    r.add_argument("--voice", action="store_true",
+                   help="ask the guide by voice: hold Alt+Space in FreeCAD. Transcribed on this machine with "
+                        "Whisper (needs uv sync --extra voice; Linux, parec); only the text reaches the guide")
+    r.add_argument("--no-rag", action="store_true", help="guide without the local knowledge base")
+    r.add_argument("--rag-mode", choices=["hybrid", "bm25", "vector"], default="bm25",
+                   help="retrieval: BM25 (default; best on the retrieval eval, no model needed), "
+                        "BM25 + Ollama embeddings, or embeddings only")
     r.add_argument("--demo", action="store_true", help="cangi's fixed demo overlay on every change")
     r.add_argument("--echo", action="store_true", help="print normalized events")
     r.add_argument("--no-brain", action="store_true", help="telemetry only, no diagnostics")
@@ -222,9 +332,10 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--open", action="store_true", help="open the dashboard in a browser")
     r.add_argument("--no-inferred", action="store_true", help="do not load the learned intent model")
     r.add_argument("--intent-variant", choices=["temporal", "static"], default="temporal")
-    r.add_argument("--allow-inferred-warnings", action="store_true",
-                   help="EXPERIMENTAL: let calibrated inferred intent raise warnings (off by default)")
-    r.add_argument("--log-level", default="INFO")
+    r.add_argument("--no-inferred-warnings", action="store_true",
+                   help="show inferred intent on request only (by default a confident inference may warn; "
+                        "experimental, the model is trained on synthetic data)")
+    add_log_options(r)
     r.set_defaults(func=_run)
 
     c = sub.add_parser("check", help="check one recorded snapshot (or a demo fixture) without CAD")
@@ -256,6 +367,28 @@ def build_parser() -> argparse.ArgumentParser:
     t.add_argument("--report", help="also write the text report here")
     t.set_defaults(func=_train_intent)
 
+    g = sub.add_parser("rag", help="local knowledge base for the guide: build, search, evaluate, import")
+    gs = g.add_subparsers(dest="rag_cmd", required=True)
+    gb = gs.add_parser("build", help="embed the corpus now (otherwise done on first use)")
+    gq = gs.add_parser("search", help="show what the guide would retrieve for a question")
+    gq.add_argument("query")
+    gq.add_argument("-k", type=int, default=4)
+    ge = gs.add_parser("eval", help="MRR@3 and recall@3 for BM25, vector and hybrid retrieval")
+    ge.add_argument("--report", help="also write the text report here")
+    ge.add_argument("--curated-only", action="store_true", help="leave out imported wiki pages")
+    ge.add_argument("--check", action="store_true", help="exit 1 when BM25 (the default) is below the MRR target")
+    gb.add_argument("--mode", choices=["hybrid", "bm25", "vector"], default="hybrid")
+    gq.add_argument("--mode", choices=["hybrid", "bm25", "vector"], default="bm25")
+    ge.add_argument("--mode", choices=["hybrid", "bm25", "vector"], default="hybrid",
+                    help="bm25: BM25 only; otherwise compare all three")
+    gt = gs.add_parser("eval-tools", help="which tools reach the guide prompt: hit rate on team-written questions")
+    gt.add_argument("--report", help="also write the text report here")
+    gt.add_argument("--curated-only", action="store_true", help="leave out imported wiki pages")
+    gt.add_argument("--check", action="store_true", help="exit 1 when the hit rate is below the target")
+    gw = gs.add_parser("import-wiki", help="fetch selected FreeCAD wiki pages once (online), for offline use")
+    gw.add_argument("pages", nargs="*", help="page names (default: the built-in list)")
+    g.set_defaults(func=_rag)
+
     rp = sub.add_parser("replay", help="replay a recording and check its decisions reproduce")
     rp.add_argument("recording")
     rp.set_defaults(func=_replay)
@@ -264,8 +397,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv=None) -> None:
     args = build_parser().parse_args(argv)
-    logging.basicConfig(level=getattr(args, "log_level", "INFO"),
-                        format="%(levelname)s %(name)s: %(message)s")
+    configure_logging(args, args.cmd == "run")
     code = args.func(args)
     if code:
         sys.exit(code)

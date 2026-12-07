@@ -38,18 +38,40 @@ namespace Cangi
 
         void Run()
         {
+            bool wasConnected = false;
+            bool downReported = false;   // report an unreachable APEX once, not every retry
             while (!stop)
             {
-                try { Session(); }
-                catch (System.Exception) { }
+                try
+                {
+                    Session(ref wasConnected);
+                }
+                catch (SocketException ex)
+                {
+                    if (!downReported)
+                        Log.Info("link", "APEX not reachable at " + host + ":" + port + " (" + ex.SocketErrorCode + "); retrying every 1 s");
+                    downReported = true;
+                }
+                catch (System.Exception ex)
+                {
+                    if (!stop) Log.Warn("link", "connection error", ex);
+                }
+                if (wasConnected)
+                {
+                    wasConnected = false;
+                    downReported = false;
+                    if (!stop) Log.Info("link", "disconnected from APEX; retrying every 1 s");
+                }
                 if (!stop) Thread.Sleep(1000);
             }
         }
 
-        void Session()
+        void Session(ref bool connected)
         {
             using (var client = new TcpClient(host, port))
             {
+                connected = true;
+                Log.Info("link", "connected to APEX at " + host + ":" + port);
                 var stream = client.GetStream();
                 bool readerDone = false;
                 var reader = new Thread(() =>
@@ -62,7 +84,10 @@ namespace Cangi
                             while ((line = r.ReadLine()) != null) onFrame(line);
                         }
                     }
-                    catch (System.Exception) { }
+                    catch (System.Exception ex)
+                    {
+                        if (!stop) Log.Debug("link", "reader stopped: " + ex.Message);
+                    }
                     readerDone = true;
                 }) { IsBackground = true, Name = "cangi-link-read" };
                 reader.Start();

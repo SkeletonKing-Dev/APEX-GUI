@@ -2,10 +2,12 @@ import logging
 import threading
 from typing import Callable, List, Optional
 
+from . import logs
 from .bus import EventBus
 from .files import FileSink, FileTailIngest
 from .hub import Hub
 from .presenter import OverlayPresenter
+from .protocol import log_config_frame
 from .schema import Event
 from .walkthrough import Diagnosis, WalkthroughController
 
@@ -31,7 +33,7 @@ class Pipeline:
                  tick_s: float = 0.1):
         self.bus = EventBus()
         self.controller = WalkthroughController()
-        self.hub = Hub(self.bus, host, port, on_message=self._on_message)
+        self.hub = Hub(self.bus, host, port, on_message=self._on_message, greeting=log_config_frame)
         sinks = [self.hub]
         if qcad_out:
             sinks.append(FileSink(qcad_out))
@@ -54,6 +56,9 @@ class Pipeline:
         self._listeners.append(listener)
 
     def _on_message(self, message: dict) -> None:
+        if message.get("op") == "log":
+            logs.forward(message)
+            return
         for handler in list(self._handlers):
             try:
                 if handler(message):

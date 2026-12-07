@@ -7,6 +7,8 @@ from typing import List, Optional, Protocol
 
 DEFAULT_BASE_URL = "https://api.groq.com/openai/v1"
 DEFAULT_MODEL = "openai/gpt-oss-20b"
+LOCAL_BASE_URL = "http://127.0.0.1:11434/v1"
+LOCAL_MODEL = "qwen3.5:4b"
 USER_AGENT = "apex-gui/0.3"
 
 
@@ -25,22 +27,29 @@ class LLMConfig:
     max_tokens: int = 4096
     temperature: float = 0.2
     reasoning_effort: Optional[str] = "low"
-    compact_walkthroughs: bool = False
 
     @classmethod
     def from_env(cls) -> "LLMConfig":
         key = os.environ.get("CANGI_LLM_API_KEY") or os.environ.get("GROQ_API_KEY")
         if not key:
             raise LLMError("no API key: set CANGI_LLM_API_KEY (or GROQ_API_KEY)")
-        compact = os.environ.get("CANGI_LLM_COMPACT") == "1"
         return cls(
             api_key=key,
             base_url=os.environ.get("CANGI_LLM_BASE_URL", DEFAULT_BASE_URL),
-            model=os.environ.get("CANGI_LLM_MODEL", DEFAULT_MODEL),
-            timeout_s=25.0 if compact else 60.0,
-            max_tokens=256 if compact else 4096,
-            reasoning_effort=None if compact else "low",
-            compact_walkthroughs=compact)
+            model=os.environ.get("CANGI_LLM_MODEL", DEFAULT_MODEL))
+
+    @classmethod
+    def local(cls) -> "LLMConfig":
+        """A model served by Ollama on this machine. Thinking is switched off: small reasoning
+        models otherwise spend the whole token budget thinking and return an empty reply."""
+        return cls(api_key="ollama",
+                   base_url=os.environ.get("APEX_LOCAL_LLM_URL", LOCAL_BASE_URL),
+                   model=os.environ.get("APEX_LOCAL_LLM_MODEL", LOCAL_MODEL),
+                   timeout_s=300.0, reasoning_effort="none")
+
+    @property
+    def is_local(self) -> bool:
+        return self.base_url.startswith(("http://127.0.0.1", "http://localhost"))
 
 
 class ChatClient(Protocol):
@@ -66,7 +75,7 @@ class OpenAICompatClient:
         try:
             content = data["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError):
-            raise LLMError("unexpected response from the model service")
+            raise LLMError("unexpected response from the model service") from None
         if not content or not content.strip():
             raise LLMError("the model returned an empty reply")
         return content
@@ -81,11 +90,11 @@ class OpenAICompatClient:
             with urllib.request.urlopen(req, timeout=self.config.timeout_s) as resp:
                 return json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
-            raise LLMError(_http_message(exc), exc.code)
+            raise LLMError(_http_message(exc), exc.code) from exc
         except (urllib.error.URLError, OSError) as exc:
-            raise LLMError("cannot reach the model service: %s" % getattr(exc, "reason", exc))
+            raise LLMError("cannot reach the model service: %s" % getattr(exc, "reason", exc)) from exc
         except ValueError:
-            raise LLMError("the model service returned invalid JSON")
+            raise LLMError("the model service returned invalid JSON") from None
 
 
 def _http_message(exc: urllib.error.HTTPError) -> str:

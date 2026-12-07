@@ -1,3 +1,7 @@
+import logging
+
+log = logging.getLogger("cangi.observers")
+
 SKETCH = "Sketcher::SketchObject"
 SKETCH_PROPS = ("Constraints", "Geometry")
 WATCHED_PROPS = ("Constraints", "Geometry", "ExpressionEngine", "Placement")
@@ -57,7 +61,7 @@ class DocObserver:
             try:
                 getattr(self.watcher, method)(*args)
             except Exception:
-                pass
+                log.exception("sketch watcher %s failed", method)
 
     def slotCreatedDocument(self, doc):
         self.emit("slotCreatedDocument", doc.Name, "document")
@@ -113,20 +117,31 @@ class DocObserver:
 
 
 class GuiDocObserver:
-    """Sketch edit mode entry and exit (FreeCADGui document observer)."""
+    """Edit mode entry and exit (FreeCADGui document observer).
 
-    def __init__(self, watcher):
+    Sketches go to the watcher; on_change() is called for any object, so the CAD state follows edits."""
+
+    def __init__(self, watcher, on_change=None, emit=None):
+        """emit(kind, id, type, props): reports entering and leaving edit mode as events, so a guide
+        step such as "open the sketch" can complete."""
         self.watcher = watcher
+        self.on_change = on_change
+        self.emit = emit
+
+    def _edit(self, view_provider, entered):
+        obj = getattr(view_provider, "Object", None)
+        if obj is not None and obj.TypeId == SKETCH:
+            self.watcher.edit_changed(obj, entered)
+        if obj is not None and self.emit is not None:
+            self.emit("slotInEdit" if entered else "slotResetEdit", obj.Name, obj.TypeId, {"edit": entered})
+        if self.on_change is not None:
+            self.on_change()
 
     def slotInEdit(self, view_provider):
-        obj = getattr(view_provider, "Object", None)
-        if obj is not None and obj.TypeId == SKETCH:
-            self.watcher.edit_changed(obj, True)
+        self._edit(view_provider, True)
 
     def slotResetEdit(self, view_provider):
-        obj = getattr(view_provider, "Object", None)
-        if obj is not None and obj.TypeId == SKETCH:
-            self.watcher.edit_changed(obj, False)
+        self._edit(view_provider, False)
 
 
 class SelObserver:

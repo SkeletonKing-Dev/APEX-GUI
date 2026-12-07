@@ -14,6 +14,7 @@
   </div>
   <nav class="tabs" role="tablist">
     <button role="tab" data-tab="live" class="active">Live</button>
+    <button role="tab" data-tab="guide">Guide <span id="guide-dot" class="dot" hidden></span></button>
     <button role="tab" data-tab="fixtures">Demo fixtures</button>
     <button role="tab" data-tab="model">Intent model</button>
     <button role="tab" data-tab="how">How it works</button>
@@ -85,20 +86,25 @@
         <article class="card">
           <header class="card-head"><h2>Design intent</h2><span id="intent-meta" class="muted small"></span></header>
           <div class="intent-declare">
-            <span class="muted small">Declared (authoritative):</span>
+            <span class="muted small">Declared (authoritative). Applies at once and mirrors the FreeCAD dock:</span>
             <div class="seg">
+              <button class="btn" data-intent="clear">Auto (infer)</button>
               <button class="btn" data-intent="centered_between_sides">Stay centred</button>
-              <button class="btn" data-intent="fixed_offset_from_left">From left
-                <input type="number" id="intent-distance" value="40" step="1" aria-label="distance in mm"> mm</button>
+              <button class="btn" data-intent="fixed_offset_from_left">From left</button>
+              <button class="btn" data-intent="fixed_offset_from_right">From right</button>
               <button class="btn" data-intent="free_position">Free</button>
-              <button class="btn ghost" data-intent="clear">Clear</button>
+              <label class="field small">distance <input type="number" id="intent-distance" value="40" step="1" aria-label="distance in mm"> mm</label>
             </div>
             <div id="intent-declared" class="declared"></div>
+            <div id="intent-inuse" class="inuse"></div>
           </div>
           <div class="intent-learned">
             <div class="row-between">
               <span class="muted small">Learned (experimental, synthetic training data):</span>
-              <label class="switch small"><input type="checkbox" id="use-inferred" checked> use when nothing is declared</label>
+              <span>
+                <label class="switch small"><input type="checkbox" id="use-inferred" checked> use when nothing is declared</label>
+                <label class="switch small" title="Experimental: a confident inference may raise a warning"><input type="checkbox" id="inferred-warn" checked> may warn</label>
+              </span>
             </div>
             <div id="belief-bars" class="bars"></div>
             <div id="belief-verdict" class="verdict"></div>
@@ -118,6 +124,7 @@
           <div class="dock">
             <div class="dock-title">APEX · Design intent</div>
             <div id="hud-body" class="dock-body"></div>
+            <div id="hud-guide" class="dock-guide" hidden></div>
             <div class="dock-actions">
               <button class="btn small" id="hud-check">Check now</button>
               <button class="btn small" id="hud-dismiss">Dismiss hint</button>
@@ -139,6 +146,51 @@
           <pre id="inspect" class="inspect" hidden></pre>
         </article>
       </div>
+    </div>
+  </section>
+
+  <!-- GUIDE ------------------------------------------------------------------------------- -->
+  <section id="tab-guide" class="tab">
+    <div class="grid guide-grid">
+      <article class="card chat-card">
+        <header class="card-head">
+          <h2>Guide chat</h2>
+          <span><span id="chat-backend" class="muted small"></span> <span id="chat-status" class="pill"></span></span>
+        </header>
+        <p class="muted small">The same conversation as the APEX dock in FreeCAD. Ask, step or jump from either side.</p>
+        <label class="chat-level muted small">Explain for
+          <select id="guide-level" title="How much the guide spells out. Applies to the next question.">
+            <option value="basic">Beginner (explain everything)</option>
+            <option value="intermediate">Intermediate</option>
+            <option value="advanced">Advanced (brief)</option>
+          </select>
+        </label>
+        <div id="chat-log" class="chat-log" aria-live="polite"></div>
+        <div class="chat-nav">
+          <button class="btn small" id="chat-back">◀ Back</button>
+          <button class="btn small primary" id="chat-next">Next ▶</button>
+          <button class="btn small" id="chat-stop">Stop</button>
+          <span class="grow"></span>
+          <button class="btn small ghost" id="chat-clear">Clear chat</button>
+        </div>
+        <form id="chat-form" class="chat-form">
+          <input id="chat-input" type="text" autocomplete="off" placeholder="Ask for help, e.g. make a plate with a centred hole">
+          <button class="btn primary" type="submit">Ask</button>
+        </form>
+      </article>
+      <article class="card">
+        <header class="card-head"><h2>Current step</h2><span id="chat-step-meta" class="muted small"></span></header>
+        <div id="chat-current" class="chat-current"></div>
+        <header class="card-head"><h2>Sources</h2><span class="muted small">retrieved knowledge used for the plan</span></header>
+        <div id="chat-sources" class="chat-sources"></div>
+      </article>
+      <article class="card guide-context-card">
+        <header class="card-head"><h2>What the guide knows</h2><span id="ctx-meta" class="muted small"></span></header>
+        <p class="muted small">Sent to the model with every question: the open FreeCAD model, what is being edited, the
+          learner's recent changes and where the plan should start. Read in full when FreeCAD connects, so a model
+          opened before APEX is known too.</p>
+        <pre id="chat-context" class="inspect">Waiting for FreeCAD...</pre>
+      </article>
     </div>
   </section>
 

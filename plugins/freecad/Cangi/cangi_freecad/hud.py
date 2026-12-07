@@ -1,53 +1,94 @@
-import FreeCAD
-import FreeCADGui as Gui
+import logging
 
-from .panel import DiagnosticPanel, GuidePanel
+from .panel import ChatPanel, DiagnosticPanel, HintCard
 from .plan import IDLE, plan
 from .qt import QtCore, QtWidgets
 from .scene import SceneOverlay
+from .style import DOCK, repolish
+from .taskpanel import TaskPanelHighlight
 from .toolbar import ToolbarHighlight
 from .voice_shortcut import PushToTalkShortcut
+
+RECHECK_MS = 500   # how often a step's button or field that is not on screen yet is looked for again
+
+
+log = logging.getLogger("cangi.hud")
 
 
 class Hud:
     """Applies overlay frames: scene graphics, toolbar highlight and the APEX dock.
 
+    on_guide(message)        sends a guide request (ask, next, back, stop, clear, goto)
     on_diagnostic(message)   sends a brain request (intent, check, dismiss, feedback)
     scope()                  the edited sketch {"document", "sketch", "revision"} or None
     on_rendered(finding_id)  called after a diagnostic finding was actually drawn
+    on_voice(audio)          sends a push-to-talk recording (base64 PCM); None: no voice button or shortcut
     Routed steps are checked against scope() on every render, so a late frame for another
     sketch or an older revision is never drawn.
     """
 
-    def __init__(self, main_window, on_action, on_diagnostic=None, scope=None, on_rendered=None,
+    def __init__(self, main_window, on_guide, on_diagnostic=None, scope=None, on_rendered=None,
                  on_voice=None):
         self.main_window = main_window
         self.scope = scope or (lambda: None)
         self.on_rendered = on_rendered
-        self.panel = GuidePanel(on_action, on_voice)
-        self.diagnostics = DiagnosticPanel(on_diagnostic or (lambda message: None))
+        send = on_diagnostic or (lambda message: None)
+        self.hint = HintCard(lambda finding: send({"action": "dismiss", "finding_id": finding}))
+        self.diagnostics = DiagnosticPanel(send)
+        self.panel = ChatPanel(on_guide, on_voice)
         self.scene = SceneOverlay()
         self.toolbar = ToolbarHighlight(main_window)
-        container = QtWidgets.QWidget()
-        layout = QtWidgets.QVBoxLayout(container)
-        layout.setContentsMargins(0, 0, 0, 0)
+        self.task_panel = TaskPanelHighlight(main_window)
+        self._field = None
+        self._tool = None
+        self._notes = ""
+        self._tool_note = self._field_note = ""
+        self._check_queued = False
+
+        title = QtWidgets.QLabel("APEX")
+        title.setObjectName("ApexTitle")
+        self._conn = QtWidgets.QLabel()
+        self._conn.setObjectName("ApexConn")
+        header = QtWidgets.QHBoxLayout()
+        header.addWidget(title)
+        header.addStretch(1)
+        header.addWidget(self._conn)
+
+        root = QtWidgets.QWidget()
+        root.setObjectName("ApexRoot")
+        root.setStyleSheet(DOCK)
+        layout = QtWidgets.QVBoxLayout(root)
+        layout.setContentsMargins(8, 6, 8, 8)
+        layout.addLayout(header)
+        layout.addWidget(self.hint)
         layout.addWidget(self.diagnostics)
-        layout.addWidget(self.panel)
+        layout.addWidget(self.panel, 1)
+        scroll = QtWidgets.QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarAlwaysOff)
+        scroll.setFrameShape(QtWidgets.QFrame.NoFrame)
+        scroll.setWidget(root)
         self.dock = QtWidgets.QDockWidget("APEX", main_window)
         self.dock.setObjectName("CangiPanel")
-        self.dock.setWidget(container)
+        self.dock.setWidget(scroll)
+        self.dock.setMinimumWidth(320)
         main_window.addDockWidget(QtCore.Qt.RightDockWidgetArea, self.dock)
         mic = self.panel.voice_recorder()
         self._shortcut = PushToTalkShortcut(main_window, self.dock, mic) if mic is not None else None
         self._steps = []
         self._status = IDLE
         self._drawn_finding = None
-        self._tool = None
-        self._lines = []
-        self._toolbar_hint = ""
-        self._toolbar_timer = QtCore.QTimer(self.dock)
-        self._toolbar_timer.setInterval(300)
-        self._toolbar_timer.timeout.connect(self._refresh_toolbar)
+        self.set_connected(False)
+        # Switching workbench shows other toolbar buttons: move the highlight to the step's tool.
+        try:
+            main_window.workbenchActivated.connect(lambda *_: self.rerender())
+        except Exception:
+            log.debug("workbenchActivated signal not available; highlight follows the next frame")
+
+    def set_connected(self, online):
+        self._conn.setText("● connected" if online else "○ offline (start apex run)")
+        self._conn.setProperty("online", "true" if online else "false")
+        repolish(self._conn)
 
     def apply(self, frame):
         self._steps = frame.get("steps", [])
@@ -58,45 +99,41 @@ class Hud:
         active = self.scope()
         p = plan(self._steps, active)
         self.scene.show(p["markers"], p["regions"])
-        self._tool, self._lines = p["tool"], p["lines"]
-        self._refresh_toolbar()
-        self._show_panel()
-        if self._tool:
-            self._toolbar_timer.start()
-        else:
-            self._toolbar_timer.stop()
-        self.diagnostics.set_context(active, p["finding"])
+        self._tool, self._field = p["tool"], p["field"]
+        self._highlight()
+        self._watch()
+        self.hint.show_hint(p["hint"], p["message"])
+        self.diagnostics.set_context(active)
+        self.diagnostics.set_intent(p["intent"])
+        self.panel.show_chat(p["chat"], self._status)
         if p["finding"] and p["finding"] != self._drawn_finding and self.on_rendered:
             self.on_rendered(p["finding"])
         self._drawn_finding = p["finding"]
 
-    def _refresh_toolbar(self):
-        target, prerequisite = self._toolbar_target()
-        hint = "\n".join(filter(None, [prerequisite, self.toolbar.set(target)]))
-        if hint != self._toolbar_hint:
-            self._toolbar_hint = hint
-            self._show_panel()
+    def _highlight(self, only_pending=False):
+        """Highlight the step's tool and task panel field; show the dock note only when it changes.
+        only_pending: redo only what was not found yet (a found field is not scrolled to again)."""
+        if not only_pending or self.toolbar.pending:
+            self._tool_note = self.toolbar.set(self._tool)
+        if not only_pending or self.task_panel.pending:
+            self._field_note = self.task_panel.set(self._field)
+        text = " ".join(n for n in (self._tool_note, self._field_note) if n)
+        if text != self._notes:
+            self._notes = text
+            self.panel.show_tool_hint(text)
 
-    def _show_panel(self):
-        status = self._status
-        if self._toolbar_hint:
-            status = dict(status, text="\n".join(filter(None, [status.get("text"), self._toolbar_hint])))
-        self.panel.show_content(self._lines, status)
+    def _watch(self):
+        """The step's button or field is not on screen yet (a dialog not opened yet, or a new document
+        whose Tasks panel and toolbars FreeCAD is still building): look again shortly."""
+        if (self.toolbar.pending or self.task_panel.pending) and not self._check_queued:
+            self._check_queued = True
+            QtCore.QTimer.singleShot(RECHECK_MS, self._recheck)
 
-    def _toolbar_target(self):
-        if not self._tool:
-            return None, ""
-        command, subtle = self._tool
-        document = FreeCAD.ActiveDocument
-        if command.startswith(("Sketcher_", "PartDesign_", "Part_")) and document is None:
-            return ("Std_New", subtle), "Click the highlighted New Document button first."
-        if command.startswith(("Sketcher_Create", "Sketcher_Constrain")) or command == "Sketcher_Dimension":
-            view = Gui.ActiveDocument
-            if view is not None and view.getInEdit() is None:
-                if any(obj.TypeId == "Sketcher::SketchObject" for obj in document.Objects):
-                    return None, "Double-click the sketch in the model tree to show its drawing tools."
-                return ("Sketcher_NewSketch", subtle), "Click Create Sketch first to show its drawing tools."
-        return self._tool, ""
+    def _recheck(self):
+        self._check_queued = False
+        if self.toolbar.pending or self.task_panel.pending:
+            self._highlight(only_pending=True)
+            self._watch()
 
     def close(self):
         if self._shortcut is not None:

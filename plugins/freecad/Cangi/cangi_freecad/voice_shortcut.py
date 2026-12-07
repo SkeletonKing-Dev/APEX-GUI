@@ -5,7 +5,8 @@ SHORTCUT_LABEL = "Alt+Space"
 
 
 class PushToTalkShortcut(QtCore.QObject):
-    """Handle both edges of the chord while the main FreeCAD window has focus."""
+    """Alt+Space push-to-talk: press starts recording, releasing Space asks. Only while the main
+    FreeCAD window has focus; switching away cancels the recording."""
 
     def __init__(self, window, dock, mic):
         super().__init__(dock)

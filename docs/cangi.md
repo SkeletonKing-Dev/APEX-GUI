@@ -11,13 +11,14 @@ the CAD application. It knows nothing about diagnosis; APEX features attach thro
 - The Python side normalizes events, decides what to show, and sends the full list of active steps.
 - Overlays use each application's own facilities, not a separate window, so they stay on top and
   follow the application.
-- FreeCAD and AutoCAD talk to `cangi run` over TCP (127.0.0.1:8765). QCAD uses two files.
+- All three plugins talk to `cangi run` over TCP (127.0.0.1:8765, `CANGI_HOST`/`CANGI_PORT`).
+  The core still accepts the older QCAD file pair (`--qcad-in`, `--qcad-out`) for other scripts.
 
 | | events out | overlay in | overlay drawn with |
 |---|---|---|---|
 | FreeCAD | TCP | TCP | Coin3D markers in the 3D view, toolbar button style, dock panel |
 | AutoCAD | TCP | TCP | transient graphics in the drawing, palette panel |
-| QCAD | JSONL file | JSON file | dock panel |
+| QCAD | TCP | TCP | dock panel |
 
 Wire format: `src/cangi/protocol.py`.
 
@@ -32,7 +33,45 @@ Requires Python 3.10+ and [uv](https://docs.astral.sh/uv/). The core has no runt
 `--demo` shows a fixed overlay on every object change, so you can check a plugin end to end.
 Without it the overlay stays empty until a real diagnoser is plugged in (see below).
 
-Options for `cangi run`: `--host`, `--port`, `--qcad-in`, `--qcad-out`, `--guide`, `--demo`, `--echo`, `--log-level`.
+Options for `cangi run`: `--host`, `--port`, `--qcad-in`, `--qcad-out`, `--demo`, `--echo`, and the
+logging options below.
+
+## Logging
+
+APEX and the three plugins write one log format, so a session can be read in one place:
+
+    2026-12-07 16:42:10.123 | ERROR | freecad/scene    | scene overlay failed
+        Traceback (most recent call last): ...
+
+The columns are time, level (DEBUG, INFO, WARN, ERROR) and source: `apex/<module>` for the core
+(for example `apex/guide`, `apex/hub`) and `freecad/...`, `autocad/...`, `qcad/...` for the plugins.
+
+| where | what |
+|---|---|
+| APEX terminal | everything at or above the level, time only, level coloured on a terminal |
+| `apex.log` | the same with the date (written by `run` only) |
+| `freecad-plugin.log`, `autocad-plugin.log`, `qcad-plugin.log` | each plugin's own lines, written even when APEX is not running |
+| inside the CAD app | FreeCAD: Report view; QCAD: the terminal QCAD was started from; AutoCAD: command line (WARN and ERROR) |
+
+Plugin lines also reach APEX while connected, so the APEX terminal and `apex.log` hold all sources.
+
+Log folder (rotated at 1 MB, 3 old copies kept):
+
+| OS | folder |
+|---|---|
+| Linux | `~/.local/state/apex-gui/logs` (`$XDG_STATE_HOME/apex-gui/logs`) |
+| macOS | `~/Library/Logs/APEX-GUI` |
+| Windows | `%LOCALAPPDATA%\APEX-GUI\Logs` |
+
+Options (for `apex run` and `cangi run`):
+
+- `--log-level SPEC`: a level, optionally per source, for example `INFO,guide=DEBUG,freecad=DEBUG`.
+  Keys are core modules (`guide`, `hub`, `brain`, ...), `apex` (the whole core), a plugin
+  (`freecad`, `autocad`, `qcad`) or `plugins` (all three). Plugins receive their level when they
+  connect.
+- `--log-dir PATH`: another folder. `--no-log-file`: terminal only.
+- `APEX_LOG_LEVEL` and `APEX_LOG_DIR` set the same from the environment. A plugin started with
+  `APEX_LOG_LEVEL` set keeps that level instead of the one APEX sends.
 
 ## FreeCAD
 
@@ -72,23 +111,93 @@ step-by-step plan, and cangi walks the user through it inside FreeCAD.
 
 3. Start the server with the guide enabled:
 
-       uv run --env-file .env apex run --guide
+       uv run apex run --guide          # reads .env from the current or the project folder
 
-4. In FreeCAD open the "Cangi" dock on the right, type a request such as `help me model a cube`
-   and press Enter.
+4. In FreeCAD use the **Guide** section of the **APEX** dock on the right: type a request such as
+   `help me model a cube` and press Enter. Or ask from the dashboard's **Guide** tab
+   (`apex run --guide --dashboard`).
+
+The conversation is mirrored. The core keeps one chat state (prompts, plans, current step, status)
+and publishes it after every change: to the plugins as a `chat` overlay step and to the dashboard
+as a `chat` event. Ask, Next, Back, Stop, Clear, or clicking a step to jump to it, work from
+either side and show on both. Guide messages are
+`{"op": "guide", "action": "ask" | "next" | "back" | "stop" | "clear" | "goto", "text"?, "index"?}`.
 
 Each step shows:
 
-- an instruction and "Step n/m" in the dock
+- the conversation with the plan's steps (done, current, to do) and the current instruction in the dock
 - a yellow outline on the toolbar button to use (only when that button is on screen, so switch to
   the right workbench first)
+- a yellow outline on the field or button to use in an open task panel (Pad Length, Reversed, OK,
+  ...). A step names it in its `panel` field; it is found by its visible label (exact, then prefix,
+  then contains), together with the input next to the label, and shown once the dialog opens. If it
+  cannot be found the dock says what to look for
 - a red circle in the sketch where to work, drawn in sketch coordinates through the sketch placement
 - Back, Next and Stop buttons. A step also advances by itself when the model's expected event
-  happens (for example a sketch is created). Wrong or missing expectations never block Next.
+  happens (for example a sketch is created). Wrong or missing expectations never block Next. One action finishes at most one
+  step: the burst of events it causes (a rectangle sends 4 lines and their constraints) does not
+  also finish the steps after it (`SETTLE_NS` in `apex/guide/session.py`).
 
-Plans are validated before use. Tool ids outside `src/apex/guide/catalog.py` and malformed regions
-are dropped, and a reply that is not valid JSON is retried once. Errors such as a bad key or a rate
-limit are shown in the dock.
+### What the guide knows about the open model
+
+The FreeCAD plugin reads the whole application state (`cangi_freecad/cadstate.py`): open documents,
+the model tree with the key dimensions of each feature (Pad length, box size, sketch geometry and
+constraint counts, named constraints, degrees of freedom), objects that fail to recompute, the
+workbench, the object being edited, the selection and, while a dialog is open, the fields and buttons of
+the task panel (`task_panel`: title and labels), so the plan can name them. It sends it as
+
+    {"op": "cad_state", "reason": "connect" | "change", "state": {...}}
+
+- **on every connection**, so a model that was open before APEX started is known in full;
+- **after changes**, at most every 0.6 s and only when something differs (document and object
+  changes, selection, entering or leaving edit mode, switching workbench).
+
+The core (`apex/guide/context.py`) keeps the latest state and a history of changes, made by comparing
+each state with the previous one; repeated edits of one object, such as a drag, merge into one entry.
+Every question to the model carries the model tree, the recent changes and a *starting point*: nothing
+open (start with a new document), an empty document (build in it), or an existing model (work on its
+objects by name and skip what already exists). The dashboard's **Guide** tab shows this text under
+*What the guide knows*. AutoCAD and QCAD do not send a state yet; for them the guide sees object names
+from telemetry only.
+
+### Which buttons the guide knows
+
+**The full list.** `uv run python tools/update_freecad_commands.py` opens every built-in workbench (and a
+sketch) in a throwaway FreeCAD and writes every toolbar command, with FreeCAD's own label, tooltip,
+toolbar and workbenches, to `src/apex/guide/data/freecad_commands.json` (FreeCAD 1.1.3: 574 commands in
+19 workbenches, including drop-down entries such as Triangle). Rerun it after a FreeCAD upgrade.
+
+**Live list from the plugin** (`cangi_freecad/commands.py`), sent on connect and again when it grows
+(workbench switch, sketch opened):
+
+    {"op": "cad_commands", "version": "1.1.3", "labels": {id: label}, "toolbar": {id: [label, toolbar]}}
+
+It never switches the user's workbench: labels come from FreeCAD's command registry, toolbars from the
+layout of every loaded workbench (hidden toolbars too) and from the toolbars on screen (addons, custom
+toolbars). The user's labels win and their extra buttons are added; base commands it does not mention
+stay (FreeCAD registers some only once their workbench was opened). Any application's plugin can send
+`cad_commands`; one without a generated list works from the live list alone.
+
+**What one question's prompt lists** (`apex/guide/toolsearch.py`), like the knowledge base retrieves
+passages:
+
+- the core tools always: Part Design, Sketcher, Part, general commands and `Std_Workbench` (the
+  workbench drop-down, which the plugin outlines);
+- up to `DEFAULT_TOOLS` (30) more for the question: first the tools the retrieved knowledge passages
+  name, then BM25 over each tool's label, tooltip, workbench and toolbar, with the question expanded
+  by a small synonym list ("hole" -> pocket, hole) and the current workbench;
+- the names of all workbenches.
+
+A real command the model uses although it was not listed is still accepted. `apex rag eval-tools`
+measures whether a wanted tool reaches the prompt for team-written questions (`src/apex/guide/eval/
+tool_queries.json`); CI requires 85% for questions that need a non-core tool
+(`docs/evidence/tool-retrieval.txt`). The dashboard's *What the guide knows* card lists the tools
+retrieved for the last question, and `--log-level INFO,guide=DEBUG` logs them with the reason.
+
+Plans are validated before use. Tool ids outside the merged list and malformed regions are dropped,
+and a reply that is not valid JSON is retried once. A plan shorter than the level expects (basic 3,
+intermediate 2 steps) is asked for once more. Errors such as a bad key or a rate limit are shown in
+the dock.
 
 ## AutoCAD
 
@@ -96,13 +205,17 @@ limit are shown in the dock.
     dotnet build -p:AutoCadDir="C:\Program Files\Autodesk\AutoCAD 2025"
 
 Start `cangi run`, then in AutoCAD run `NETLOAD` and select `bin/Debug/net8.0-windows/Cangi.AutoCad.dll`.
-`CANGI_HOST` and `CANGI_PORT` are honoured.
+`CANGI_HOST` and `CANGI_PORT` are honoured. The plugin logs to `autocad-plugin.log`, to the debugger
+output and, for warnings and errors, to the command line.
 
 ## QCAD
 
-1. Optionally edit `EVENTS_PATH` and `FRAMES_PATH` at the top of `plugins/qcad/telemetry.js`.
-2. Run `uv run cangi run --qcad-in /tmp/cangi_qcad.jsonl --qcad-out /tmp/cangi_qcad_overlay.json`.
-3. In QCAD run the script (Misc > Development > Run Script).
+1. Start `uv run cangi run` (or `apex run`).
+2. In QCAD run `plugins/qcad/telemetry.js` (Misc > Development > Run Script), or start QCAD with
+   `qcad -autostart plugins/qcad/telemetry.js`.
+3. The script connects to `CANGI_HOST`/`CANGI_PORT` (default 127.0.0.1:8765), queues events while
+   APEX is down and reconnects every second. Its log lines are printed to the terminal QCAD was
+   started from and written to `qcad-plugin.log`. Tested with QCAD Community Edition 3.32.6.
 
 ## Plugging in a diagnoser
 
@@ -122,6 +235,7 @@ Step kinds a diagnosis can produce:
 | highlight | tool (command id), subtle | toolbar button highlight (FreeCAD), panel line elsewhere |
 | arrow | world [x, y, z], text | marker and label at the model position |
 | region | space (sketch or world), center, radius, text | circle with a label (FreeCAD only) |
+| field | label | outline on the task panel field or button with that label (FreeCAD only) |
 | panel | lines | text panel |
 
 ## Layout
@@ -137,7 +251,8 @@ Step kinds a diagnosis can produce:
       bench.py                   `cangi bench`
     plugins/
       freecad/Cangi/             FreeCAD Mod: client, observers, snapshot adapter, watcher, plan,
-                                 scene, toolbar, panel (guide + design intent), hud
+                                 scene, toolbar, panel (hint, design intent, guide chat), intent and
+                                 chatview (pure logic for the dock), style, hud
       autocad/                   C# project
       qcad/telemetry.js
     tests/

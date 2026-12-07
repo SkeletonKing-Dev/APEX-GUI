@@ -18,7 +18,7 @@ const ACTION = {
 };
 
 const S = { state: null, view: null, selected: "", traces: [], hud: null, renders: [], model: null,
-  fixtures: [], scrub: 1, playing: false };
+  fixtures: [], scrub: 1, playing: false, chat: null };
 
 /* ----- helpers --------------------------------------------------------------------------- */
 const $ = (id) => document.getElementById(id);
@@ -86,7 +86,8 @@ function connect() {
   const es = new EventSource("/api/events");
   es.addEventListener("hello", () => { setConn(true); refresh(); });
   es.onerror = () => setConn(false);
-  for (const type of ["trace", "snapshot", "hud", "focus", "decision", "intents", "rendered", "settings", "closed"]) {
+  es.addEventListener("chat", (ev) => { S.chat = JSON.parse(ev.data); renderChat(); });
+  for (const type of ["trace", "snapshot", "hud", "focus", "decision", "intents", "rendered", "settings", "closed", "intent_view"]) {
     es.addEventListener(type, (ev) => {
       const rec = JSON.parse(ev.data);
       if (type === "trace") { S.traces.push(rec); S.traces = S.traces.slice(-80); }
@@ -113,6 +114,8 @@ function renderHeader() {
   sel.innerHTML = opts.join("");
   $("level-select").value = st.feedback_level;
   $("use-inferred").checked = !!st.use_inferred;
+  $("inferred-warn").checked = !!st.allow_inferred_warnings;
+  $("inferred-warn").disabled = !st.use_inferred;
   const sc = viewScope(); const pill = $("source-pill");
   if (!sc) { pill.textContent = "no sketch"; pill.className = "pill"; }
   else if (sc.epoch === "sim") { pill.textContent = "Simulator"; pill.className = "pill sim"; }
@@ -272,9 +275,13 @@ function currentDeclaration() {
 }
 function renderIntent() {
   const d = currentDeclaration();
-  for (const b of document.querySelectorAll("[data-intent]")) b.classList.toggle("on", !!d && b.dataset.intent === d.relation);
-  $("intent-declared").innerHTML = d ? `Holes should <strong>${esc(d.relation === "fixed_offset_from_left" ? `stay ${fmt(d.distance_mm)} mm from the left edge` : (CLASS_LABEL[d.relation] || d.relation).toLowerCase())}</strong> <span class="muted small">(${esc(d.source)}${d.exercise ? " · " + esc(d.exercise) : ""})</span>`
-    : `<span class="muted">Nothing declared. The brain will not warn; it can ask on request.</span>`;
+  for (const b of document.querySelectorAll("[data-intent]")) b.classList.toggle("on", d ? b.dataset.intent === d.relation : b.dataset.intent === "clear");
+  const dist = $("intent-distance");
+  if (d && d.distance_mm != null && document.activeElement !== dist) dist.value = d.distance_mm;
+  const side = d && d.relation === "fixed_offset_from_right" ? "right" : "left";
+  $("intent-declared").innerHTML = d ? `Holes should <strong>${esc(d.relation.startsWith("fixed_offset") ? `stay ${fmt(d.distance_mm)} mm from the ${side} edge` : (CLASS_LABEL[d.relation] || d.relation).toLowerCase())}</strong> <span class="muted small">(${esc(d.source)}${d.exercise ? " · " + esc(d.exercise) : ""})</span>`
+    : `<span class="muted">Nothing declared: the brain infers the intent from the sketch.</span>`;
+  renderInUse();
   // learned belief: latest point of the temporal filter, available even when intent is declared
   const ev = latestEval(); const tl = S.view && ev ? (S.view.intent_timeline[ev.target] || []) : [];
   const last = tl.length ? tl[tl.length - 1] : null; const gate = S.model ? S.model.gate : null;
@@ -297,6 +304,14 @@ function renderIntent() {
     ? `${badge({ cls: "neutral", icon: "→", text: "leans" })} <strong>${esc(CLASS_LABEL[sorted[0][0]])}</strong> (p = ${fmt(sorted[0][1], 2)}, margin ${fmt(margin, 2)})${d ? " <span class='muted small'>· declared intent takes precedence</span>" : ""}`
     : `${badge({ cls: "warn", icon: "?", text: "abstains" })} the evidence does not separate <strong>${esc(CLASS_LABEL[sorted[0][0]])}</strong> from <strong>${esc(CLASS_LABEL[sorted[1][0]])}</strong> well enough to act on.`;
   drawTimeline(tl);
+}
+function renderInUse() {
+  /* The intent the brain actually used for each hole: the same view the FreeCAD dock shows. */
+  const v = S.view && S.view.intent_view; const box = $("intent-inuse");
+  if (!v) { box.innerHTML = ""; return; }
+  const src = { declared: { cls: "good", icon: "✓", text: "declared" }, inferred: { cls: "warn", icon: "~", text: "inferred" }, none: { cls: "neutral", icon: "–", text: "not set" } };
+  box.innerHTML = `<div><span class="muted small">In use:</span> <strong>${esc(v.headline)}</strong>${!v.declared && v.holes.some((h) => h.source === "inferred" && h.status === "resolved") ? ` <span class="muted small">${v.inferred_warnings ? "· may warn (experimental)" : "· shown only"}</span>` : ""}</div>` +
+    v.holes.map((h) => `<div class="small">${badge(src[h.source] || src.none)} ${esc(h.label)}: ${esc(h.text)}${h.p != null && h.source === "inferred" ? ` <span class="muted">(${fmt(h.p * 100, 0)}%)</span>` : ""}</div>`).join("");
 }
 function drawTimeline(tl) {
   const svg = $("belief-timeline"); svg.innerHTML = "";
@@ -510,17 +525,91 @@ function renderModel() {
     m.features.map((f, j) => `<tr><td>${esc(f)}</td>${m.classes.map((_, k) => cell(m.weights[k][j])).join("")}</tr>`).join("") + `</tbody>`;
 }
 
+/* ----- render: guide chat ---------------------------------------------------------------- */
+const ORIGIN = { dashboard: "dashboard", freecad: "FreeCAD", autocad: "AutoCAD", qcad: "QCAD" };
+const STATUS = { transcribing: "warn", thinking: "warn", error: "bad", done: "ok", idle: "" };
+function chat(action, extra) {
+  return api("/api/chat", Object.assign({ action }, extra || {})).then((r) => { S.chat = r.state; renderChat(); }).catch((e) => toast(e.message));
+}
+function renderChat() {
+  const c = S.chat; if (!c) return;
+  const active = c.active;
+  $("guide-dot").hidden = !(active || (c.status && ["thinking", "transcribing"].includes(c.status.state)));
+  $("chat-backend").textContent = c.enabled ? (c.backend || "") : "";
+  const st = c.status || { state: "idle", text: "" };
+  $("chat-status").textContent = !c.enabled ? "off" : st.state === "idle" ? (active ? "guiding" : "ready") : st.state;
+  $("chat-status").className = "pill " + (!c.enabled ? "bad" : STATUS[st.state] || (active ? "live" : ""));
+  for (const id of ["chat-back", "chat-next", "chat-stop"]) $(id).disabled = !active;
+  $("chat-back").disabled = !active || active.index === 0;
+  $("chat-clear").disabled = !c.turns.length;
+  $("chat-input").disabled = !c.enabled;
+  const level = $("guide-level");
+  level.disabled = !c.enabled;
+  if (document.activeElement !== level) level.value = c.level || "basic";
+  const log = $("chat-log");
+  if (!c.enabled) { log.innerHTML = `<div class="muted">${esc(c.reason)}</div>`; }
+  else if (!c.turns.length && st.state !== "thinking") { log.innerHTML = `<div class="muted">No conversation yet. Ask here or in the FreeCAD dock.</div>`; }
+  else {
+    log.innerHTML = c.turns.map((t) => {
+      if (t.role === "user") return `<div class="msg user"><div class="bubble">${esc(t.text)}</div><div class="who">from ${esc(ORIGIN[t.origin] || t.origin)}</div></div>`;
+      if (t.kind === "error") return `<div class="msg bot error"><div class="bubble">${badge({ cls: "bad", icon: "!", text: "error" })} ${esc(t.text)}</div></div>`;
+      if (t.kind === "note") return `<div class="msg bot note"><div class="bubble">${esc(t.text)}</div></div>`;
+      const live = active && active.turn === t.id;
+      const steps = t.steps.map((s, i) => {
+        const cls = live ? (i < active.index ? "done" : i === active.index ? "current" : "") : "";
+        return `<li class="${cls}" ${live ? `data-goto="${i}" title="Jump to this step"` : ""}><span class="n">${i + 1}</span><span class="txt">${esc(s.instruction)}${s.tool ? ` <code>${esc(s.tool)}</code>` : ""}</span></li>`;
+      }).join("");
+      const src = t.sources && t.sources.length ? `<div class="cites small muted">Sources: ${t.sources.map((s, i) => `[${i + 1}] ${esc(s.title)}`).join(" · ")}</div>` : "";
+      return `<div class="msg bot ${live ? "live" : ""}"><div class="bubble"><div class="plan-title">${esc(t.title)}${live ? ` <span class="muted small">step ${active.index + 1} of ${active.total}</span>` : ""}</div><ol class="steps">${steps}</ol>${src}</div></div>`;
+    }).join("") + (st.state === "thinking" ? `<div class="msg bot"><div class="bubble typing">Thinking<span>.</span><span>.</span><span>.</span></div></div>` : "");
+    log.scrollTop = log.scrollHeight;
+  }
+  const turn = active ? c.turns.find((t) => t.id === active.turn) : [...c.turns].reverse().find((t) => t.kind === "plan");
+  const cur = active && turn ? turn.steps[active.index] : null;
+  $("chat-step-meta").textContent = active ? `${active.title} · ${active.index + 1}/${active.total}` : "";
+  $("chat-current").innerHTML = cur
+    ? `<div class="big-step">${esc(cur.instruction)}</div>${cur.tool ? `<div class="small">Toolbar button highlighted in FreeCAD: <code>${esc(cur.tool)}</code></div>` : ""}${cur.region ? `<div class="small">Area circled in the sketch: ${esc(cur.region)}</div>` : ""}${cur.expect ? `<div class="small muted">Advances by itself on: ${esc(cur.expect)}</div>` : ""}`
+    : `<span class="muted">${st.state === "error" ? esc(st.text) : st.state === "done" ? esc(st.text) : "No active plan."}</span>`;
+  $("hud-guide").hidden = !cur;
+  $("hud-guide").innerHTML = cur ? `<span class="muted small">Guide · step ${active.index + 1}/${active.total}</span><div>${esc(cur.instruction)}</div>` : "";
+  const sources = turn && turn.sources ? turn.sources : [];
+  $("chat-sources").innerHTML = sources.length
+    ? sources.map((s, i) => `<div class="source"><div><strong>[${i + 1}] ${esc(s.title)}</strong> <span class="muted small">${esc(s.source || "")}${s.score != null ? ` · score ${fmt(s.score, 2)}` : ""}</span></div><div class="small">${esc(s.snippet || "")}</div></div>`).join("")
+    : `<span class="muted small">None. Retrieval adds FreeCAD documentation passages here when the knowledge base is on.</span>`;
+}
+
+/* ----- render: what the guide knows (polled while the Guide tab is open) ------------------ */
+let contextTimer = null;
+async function refreshContext() {
+  try {
+    const c = await api("/api/guide-context");
+    $("ctx-meta").textContent = !c.enabled ? "guide off" : c.has_state ? `${c.history.length} change(s) recorded` : "no CAD state yet";
+    const tools = c.tools
+      ? `\n\nTools listed with the last question: ${c.tools.core} core tools, plus ${c.tools.retrieved.length} retrieved for it:\n`
+        + (c.tools.retrieved.map((t) => `- ${t.label} (${t.tool}, ${t.reason})`).join("\n") || "- none")
+      : "";
+    $("chat-context").textContent = (!c.enabled ? c.reason
+      : c.has_state ? c.text : "No CAD state yet. It arrives when the FreeCAD plugin connects.\n\n" + c.text) + tools;
+  } catch (e) { /* dashboard offline: keep the last text */ }
+}
+function watchContext(on) {
+  clearInterval(contextTimer); contextTimer = null;
+  if (on) { refreshContext(); if (!SCREENSHOT) contextTimer = setInterval(refreshContext, 2000); }
+}
+
 /* ----- events ---------------------------------------------------------------------------- */
 function bind() {
   for (const b of document.querySelectorAll(".tabs button")) b.addEventListener("click", () => {
     document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("active", x === b));
     document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x.id === "tab-" + b.dataset.tab));
     if (b.dataset.tab === "model") renderModel();
+    watchContext(b.dataset.tab === "guide");
     if (b.dataset.tab === "fixtures" && !$("fixtures-table").querySelector("tbody").children.length) runFixtures();
   });
   $("scope-select").addEventListener("change", (e) => { S.selected = e.target.value; refresh(); });
   $("level-select").addEventListener("change", (e) => api("/api/message", { op: "diagnostic", action: "feedback", level: e.target.value }));
   $("use-inferred").addEventListener("change", (e) => api("/api/settings", { use_inferred: e.target.checked }).then(refresh));
+  $("inferred-warn").addEventListener("change", (e) => api("/api/settings", { allow_inferred_warnings: e.target.checked }).then(refresh));
   $("theme-toggle").addEventListener("click", () => {
     const root = document.documentElement;
     const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
@@ -528,15 +617,33 @@ function bind() {
     try { localStorage.setItem("apex-theme", root.dataset.theme); } catch (e) { /* storage unavailable */ }
     render(); renderModel();
   });
-  for (const b of document.querySelectorAll("[data-intent]")) b.addEventListener("click", (e) => {
-    if (e.target.tagName === "INPUT") return;
+  const declare = (rel) => {
     if (!viewScope()) return toast("Open or load a sketch first.");
-    const rel = b.dataset.intent;
     if (rel === "clear") return message("clear_intent");
-    const extra = { relation: rel, source: "learner", trial_width_mm: 100 };
-    if (rel === "fixed_offset_from_left") extra.distance_mm = parseFloat($("intent-distance").value);
-    message("intent", extra);
+    const extra = { relation: rel, source: "learner" };
+    if (rel.startsWith("fixed_offset")) extra.distance_mm = parseFloat($("intent-distance").value);
+    return message("intent", extra);
+  };
+  for (const b of document.querySelectorAll("[data-intent]")) b.addEventListener("click", () => {
+    const rel = b.dataset.intent; const v = S.view && S.view.intent_view;
+    const hole = v && v.holes.length ? v.holes[0] : null;
+    if (hole && rel === "fixed_offset_from_left") $("intent-distance").value = hole.offset_left_mm;
+    if (hole && rel === "fixed_offset_from_right") $("intent-distance").value = hole.offset_right_mm;
+    declare(rel);
   });
+  $("intent-distance").addEventListener("change", () => {
+    const d = currentDeclaration(); if (d && d.relation.startsWith("fixed_offset")) declare(d.relation);
+  });
+  $("chat-form").addEventListener("submit", (e) => {
+    e.preventDefault(); const text = $("chat-input").value.trim(); if (!text) return;
+    $("chat-input").value = ""; chat("ask", { text });
+  });
+  $("chat-back").addEventListener("click", () => chat("back"));
+  $("chat-next").addEventListener("click", () => chat("next"));
+  $("chat-stop").addEventListener("click", () => chat("stop"));
+  $("chat-clear").addEventListener("click", () => chat("clear"));
+  $("guide-level").addEventListener("change", (e) => chat("level", { level: e.target.value }));
+  $("chat-log").addEventListener("click", (e) => { const li = e.target.closest("[data-goto]"); if (li) chat("goto", { index: +li.dataset.goto }); });
   $("hud-check").addEventListener("click", () => message("check"));
   $("hud-dismiss").addEventListener("click", () => message("dismiss", { finding_id: $("hud-dismiss").dataset.finding }));
   $("log").addEventListener("click", (e) => {
@@ -577,6 +684,7 @@ async function init() {
   try { S.fixtures = await api("/api/fixtures"); } catch (e) { S.fixtures = []; }
   try { S.model = await api("/api/model"); } catch (e) { S.model = null; }
   try { S.traces = await api("/api/traces"); } catch (e) { S.traces = []; }
+  try { S.chat = await api("/api/chat"); renderChat(); } catch (e) { S.chat = null; }
   await refresh();
   const tab = new URLSearchParams(location.search).get("tab");
   if (tab) document.querySelector(`.tabs [data-tab="${tab}"]`).click();

@@ -1,13 +1,21 @@
-"""Local transcription of the FreeCAD panel's mono 16 kHz PCM recording."""
+"""Local transcription of the FreeCAD dock's push-to-talk recording (mono 16 kHz PCM).
 
+The audio never leaves this machine: Whisper runs here and only the transcript goes to the guide,
+exactly like a typed question.
+"""
 import base64
 import threading
-
 
 SAMPLE_RATE = 16000
 MAX_RECORDING_SECONDS = 20
 MAX_AUDIO_BYTES = SAMPLE_RATE * 2 * MAX_RECORDING_SECONDS
 MAX_ENCODED_BYTES = 4 * ((MAX_AUDIO_BYTES + 2) // 3)
+MIN_AUDIO_BYTES = SAMPLE_RATE // 2          # a quarter of a second
+MAX_TRANSCRIPT = 1200
+
+WHISPER_MODEL = "base"                      # faster-whisper model name or a local model directory
+WHISPER_LANGUAGE = None                     # None: detect; or a code such as "en"
+HOTWORDS = "FreeCAD, Sketcher, Part Design, constraint, pad, pocket"
 
 
 class VoiceError(ValueError):
@@ -16,18 +24,25 @@ class VoiceError(ValueError):
 
 def decode_audio(encoded: object) -> bytes:
     if not isinstance(encoded, str) or len(encoded) > MAX_ENCODED_BYTES:
-        raise VoiceError("Invalid recording or recording exceeds 20 seconds.")
+        raise VoiceError("Invalid recording or recording exceeds %d seconds." % MAX_RECORDING_SECONDS)
     try:
         pcm = base64.b64decode(encoded, validate=True)
     except ValueError as exc:
         raise VoiceError("Invalid recording data.") from exc
-    if len(pcm) < SAMPLE_RATE // 2 or len(pcm) > MAX_AUDIO_BYTES or len(pcm) % 2:
+    if len(pcm) < MIN_AUDIO_BYTES or len(pcm) > MAX_AUDIO_BYTES or len(pcm) % 2:
         raise VoiceError("Hold the button while you speak, then release to ask.")
     return pcm
 
 
+def available() -> bool:
+    import importlib.util
+    return importlib.util.find_spec("faster_whisper") is not None
+
+
 class WhisperTranscriber:
-    def __init__(self, model: str = "base", language: str = ""):
+    """Callable pcm -> text. Loads the model on first use (downloads it once if not cached)."""
+
+    def __init__(self, model: str = WHISPER_MODEL, language=WHISPER_LANGUAGE):
         self.model_name = model
         self.language = language or None
         self._model = None
@@ -43,6 +58,5 @@ class WhisperTranscriber:
                 self._model = WhisperModel(self.model_name, device="cpu", compute_type="int8")
             segments, _ = self._model.transcribe(
                 audio, language=self.language, beam_size=3, vad_filter=True,
-                condition_on_previous_text=False,
-                hotwords="FreeCAD, Sketcher, Part Design, constraint, pad, pocket")
-            return " ".join(segment.text.strip() for segment in segments).strip()[:1200]
+                condition_on_previous_text=False, hotwords=HOTWORDS)
+            return " ".join(segment.text.strip() for segment in segments).strip()[:MAX_TRANSCRIPT]

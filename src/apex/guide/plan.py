@@ -5,21 +5,13 @@ from dataclasses import dataclass
 from typing import Any, Collection, Optional, Tuple
 
 from cangi.schema import EVENT_TYPES
+from .catalog import WORKBENCH_SELECTOR
 
 MAX_STEPS = 12
 MAX_TEXT = 400
+MAX_PANEL = 60
 MAX_RADIUS = 1e6
 SPACES = ("sketch", "world")
-TOOL_LABELS = {
-    "Std_New": r"new (?:document|file)",
-    "Sketcher_NewSketch": r"(?:create|new|start)(?: a)?(?: new)? sketch",
-    "Sketcher_CreateCircle": r"circle(?: from center)?",
-    "Sketcher_CreateRectangle": r"rectangle",
-    "Sketcher_CreateLine": r"line",
-    "PartDesign_Pad": r"pad|extrude(?: the| a)? sketch",
-    "PartDesign_Pocket": r"pocket",
-    "Part_Box": r"box primitive|create (?:a )?(?:cube|box)",
-}
 
 
 class PlanError(ValueError):
@@ -46,13 +38,13 @@ class GuideStep:
     tool: Optional[str] = None
     region: Optional[Region] = None
     expect: Optional[Expect] = None
+    panel: Optional[str] = None     # label of a field or button in the task panel (e.g. "Length", "OK")
 
 
 @dataclass(frozen=True)
 class GuidePlan:
     title: str
     steps: Tuple[GuideStep, ...]
-    answer: str = ""
 
 
 def extract_json(text: str) -> Any:
@@ -96,28 +88,24 @@ def _region(raw: Any) -> Optional[Region]:
         return None
 
 
+# Selecting is not proof that a step is done (clicking a sketch in the tree would finish "open the
+# sketch" at once), so a selection_changed expectation is dropped and the user presses Next instead.
+WEAK_EVENTS = ("selection_changed",)
+
+
 def _expect(raw: Any) -> Optional[Expect]:
-    if not isinstance(raw, dict) or raw.get("event") not in EVENT_TYPES:
+    if not isinstance(raw, dict) or raw.get("event") not in EVENT_TYPES or raw.get("event") in WEAK_EVENTS:
         return None
     return Expect(raw["event"], _text(raw.get("type")).lower())
 
 
-def _instruction_tool(instruction: str, tools: Collection[str]) -> Optional[str]:
-    exact = set(re.findall(r"\b\w+\b", instruction)).intersection(tools)
-    if exact:
-        return next(iter(exact)) if len(exact) == 1 else None
+def _switches_workbench(instruction: str) -> bool:
     text = instruction.lower()
-    if not re.match(r"(?:first[ ,]+)?(?:click|select|choose|use|draw|create|open|extrude)\b", text):
-        return None
-    # Inspect the immediate action, since later clauses can name a different tool.
-    action = re.split(r"[,;.!?]|\bthen\b|\bto\b", text, maxsplit=1)[0]
-    matches = [tool for tool, label in TOOL_LABELS.items()
-               if tool in tools and re.search(r"\b(?:" + label + r")\b", action)]
-    return matches[0] if len(matches) == 1 else None
+    return "workbench" in text and any(w in text for w in ("switch", "choose", "select", "change", "open the"))
 
 
 def parse_plan(text: str, tools: Collection[str]) -> GuidePlan:
-    """Validate a reply that supplies an answer, a walkthrough, or both."""
+    """Validate a model reply. Unusable optional parts are dropped; a plan needs at least one step."""
     data = extract_json(text)
     if not isinstance(data, dict) or not isinstance(data.get("steps"), list):
         raise PlanError('JSON must be an object with a "steps" list')
@@ -126,33 +114,18 @@ def parse_plan(text: str, tools: Collection[str]) -> GuidePlan:
         if not isinstance(raw, dict):
             continue
         instruction = _text(raw.get("instruction"))
-        if not instruction or instruction.lower().rstrip(".") == "one action the user performs":
+        if not instruction:
             continue
         tool = raw.get("tool")
+        tool = tool if isinstance(tool, str) and tool in tools else None
+        if tool is None and WORKBENCH_SELECTOR in tools and _switches_workbench(instruction):
+            tool = WORKBENCH_SELECTOR   # the model often leaves this out; the drop-down is still the button
         steps.append(GuideStep(
             instruction=instruction,
-            tool=tool if isinstance(tool, str) and tool in tools else _instruction_tool(instruction, tools),
+            tool=tool,
             region=_region(raw.get("region")),
-            expect=_expect(raw.get("expect"))))
-    answer = data.get("answer")
-    answer = answer.strip()[:1200] if isinstance(answer, str) else ""
-    if not steps and not answer:
-        raise PlanError("plan has no usable steps")
-    return GuidePlan(_text(data.get("title")) or "Guide", tuple(steps), answer)
-
-
-def walkthrough_from_answer(plan: GuidePlan, tools: Collection[str], *,
-                            numbered_only: bool = False) -> GuidePlan:
-    """Use a procedural prose answer as manual steps when structured steps are unavailable."""
-    instructions = re.findall(r"(?m)^\s*\d+[.)]\s+(.+)$", plan.answer)
-    if not instructions and not numbered_only:
-        instructions = re.split(r"(?<=[.!?])\s+|\n+", plan.answer)
-    steps = []
-    for instruction in instructions:
-        instruction = _text(re.sub(r"^\s*(?:[-*]\s+|\d+[.)]\s+)", "", instruction))
-        if instruction and not instruction.endswith(":"):
-            tool = _instruction_tool(instruction, tools)
-            steps.append(GuideStep(instruction, tool))
+            expect=_expect(raw.get("expect")),
+            panel=_text(raw.get("panel"))[:MAX_PANEL] or None))
     if not steps:
-        raise PlanError("the guide did not provide an actionable instruction")
-    return GuidePlan(plan.title, tuple(steps[:MAX_STEPS]))
+        raise PlanError("plan has no usable steps")
+    return GuidePlan(_text(data.get("title")) or "Guide", tuple(steps))

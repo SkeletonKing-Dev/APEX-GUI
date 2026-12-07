@@ -1,6 +1,5 @@
 import json
 
-import pytest
 
 from apex.guide.llm import LLMError
 from apex.guide.service import GuideService
@@ -41,11 +40,12 @@ class Recorder:
         return self.frames[-1]
 
 
-def build(chat, executor=lambda fn: fn()):
+def build(chat, executor=lambda fn: fn(), level="intermediate"):
+    """Intermediate by default: PLAN has 2 steps, enough for that level, so no completeness retry."""
     controller = WalkthroughController()
     rec = Recorder()
     presenter = OverlayPresenter(controller, [rec])
-    service = GuideService(chat, controller, presenter, executor=executor)
+    service = GuideService(chat, controller, presenter, executor=executor, level=level)
     return service, rec
 
 
@@ -57,8 +57,18 @@ def nav(service, action):
     service.handle_message({"op": "guide", "action": action, "platform": "freecad"})
 
 
+def overlay(frame):
+    """Overlay steps without the chat state (which every frame carries once a chat exists)."""
+    return [s for s in frame["steps"] if s["id"] != "guide:chat"]
+
+
 def ids(frame):
-    return [s["id"] for s in frame["steps"]]
+    return [s["id"] for s in overlay(frame)]
+
+
+def chat(frame):
+    found = [s["payload"] for s in frame["steps"] if s["id"] == "guide:chat"]
+    return found[0] if found else None
 
 
 def test_ask_shows_thinking_then_first_step():
@@ -92,7 +102,7 @@ def test_next_back_and_finish():
     assert "guide:region" not in ids(rec.last)
     nav(service, "next")
     nav(service, "next")
-    assert rec.last["steps"] == []
+    assert overlay(rec.last) == []
     assert rec.last["status"] == {"state": "done", "text": "Finished: Cube"}
 
 
@@ -100,7 +110,7 @@ def test_stop_clears():
     service, rec = build(FakeChat(PLAN))
     ask(service)
     nav(service, "stop")
-    assert rec.last["steps"] == [] and rec.last["status"]["state"] == "idle"
+    assert overlay(rec.last) == [] and rec.last["status"]["state"] == "idle"
     n = len(rec.frames)
     nav(service, "next")
     assert len(rec.frames) == n
@@ -118,7 +128,7 @@ def test_expected_event_advances():
 def test_bad_json_is_retried_once_with_error_feedback():
     chat = FakeChat("nonsense", PLAN)
     service, rec = build(chat)
-    ask(service, "What is a sketch?")
+    ask(service)
     assert len(chat.calls) == 2
     assert chat.calls[1][-1]["role"] == "user" and "not usable" in chat.calls[1][-1]["content"]
     assert "guide:panel" in ids(rec.last)
@@ -128,7 +138,7 @@ def test_second_bad_reply_reports_error():
     service, rec = build(FakeChat("nonsense", "still nonsense"))
     ask(service)
     assert rec.last["status"]["state"] == "error"
-    assert rec.last["steps"] == []
+    assert overlay(rec.last) == []
 
 
 def test_llm_error_reported_without_retry():
@@ -153,7 +163,7 @@ def test_new_ask_replaces_old_guide_immediately():
     pending.pop()()
     assert "guide:panel" in ids(rec.last)
     ask(service)
-    assert rec.last["steps"] == [] and rec.last["status"]["state"] == "thinking"
+    assert overlay(rec.last) == [] and rec.last["status"]["state"] == "thinking"
 
 
 def test_stale_result_is_discarded():
@@ -175,7 +185,7 @@ def test_stop_while_thinking_discards_result():
     ask(service)
     nav(service, "stop")
     pending[0]()
-    assert rec.last["steps"] == [] and rec.last["status"]["state"] == "idle"
+    assert overlay(rec.last) == [] and rec.last["status"]["state"] == "idle"
 
 
 def test_ignores_other_messages_and_empty_ask():
@@ -185,3 +195,202 @@ def test_ignores_other_messages_and_empty_ask():
     ask(service, "   ")
     nav(service, "dance")
     assert rec.frames == [] and chat.calls == []
+
+
+def test_chat_state_holds_prompt_plan_and_position():
+    service, rec = build(FakeChat(PLAN))
+    seen = []
+    service.subscribe(seen.append)
+    ask(service, "model a cube")
+    state = chat(rec.last)
+    assert [t["role"] for t in state["turns"]] == ["user", "assistant"]
+    assert state["turns"][0]["text"] == "model a cube"
+    plan = state["turns"][1]
+    assert plan["title"] == "Cube" and [s["instruction"] for s in plan["steps"]] == ["Create a body", "Create a sketch"]
+    assert state["active"] == {"turn": plan["id"], "index": 0, "total": 2, "title": "Cube", "platform": "freecad"}
+    assert seen[-1]["type"] == "chat" and seen[-1]["active"] == state["active"]
+    assert seen[0]["status"]["state"] == "thinking"
+
+
+def test_any_side_can_navigate_and_both_see_it():
+    service, rec = build(FakeChat(PLAN))
+    seen = []
+    service.subscribe(seen.append)
+    ask(service)                                                       # from the FreeCAD dock
+    service.handle_message({"op": "guide", "action": "goto", "index": 1, "origin": "dashboard"})
+    assert chat(rec.last)["active"]["index"] == 1 == seen[-1]["active"]["index"]
+    assert "guide:region" in ids(rec.last)
+    service.handle_message({"op": "guide", "action": "goto", "index": 9})
+    assert chat(rec.last)["active"]["index"] == 1
+    nav(service, "next")                                               # finishes the plan
+    state = chat(rec.last)
+    assert state["active"] is None and state["turns"][-1]["text"] == "Finished: Cube"
+    assert service.state()["turns"] == state["turns"]
+
+
+def test_clear_forgets_the_conversation():
+    service, rec = build(FakeChat(PLAN, PLAN), level="basic")   # default level: nothing left to show
+    ask(service)
+    nav(service, "clear")
+    assert rec.last["steps"] == [] and service.state()["turns"] == []
+
+
+def test_errors_are_kept_in_the_chat():
+    service, rec = build(FakeChat(LLMError("rate limited")))
+    ask(service)
+    assert chat(rec.last)["turns"][-1] == {"role": "assistant", "kind": "error", "text": "rate limited",
+                                            "id": 2}
+
+
+def test_follow_up_request_carries_earlier_prompts():
+    chat_client = FakeChat(PLAN, PLAN)
+    service, _ = build(chat_client)
+    ask(service, "make a plate")
+    ask(service, "now add a hole")
+    user = chat_client.calls[1][1]["content"]
+    assert "make a plate" in user and user.endswith("User request: now add a hole")
+
+
+class Passage:
+    def __init__(self, title, text):
+        self.title, self.text = title, text
+
+    def citation(self):
+        return {"title": self.title, "snippet": self.text}
+
+
+class Knowledge:
+    def __init__(self, fail=False):
+        self.fail = fail
+        self.queries = []
+
+    def search(self, query, platform):
+        self.queries.append((query, platform))
+        if self.fail:
+            raise RuntimeError("index broken")
+        return [Passage("Symmetric constraint", "Select two corners then the centre.")]
+
+
+def test_retrieved_passages_ground_the_prompt_and_become_sources():
+    chat_client = FakeChat(PLAN)
+    kb = Knowledge()
+    controller = WalkthroughController()
+    service = GuideService(chat_client, controller, OverlayPresenter(controller, [Recorder()]),
+                           executor=lambda fn: fn(), knowledge=kb, extra_context=lambda: "APEX: editing Sketch",
+                           level="intermediate")
+    ask(service, "centre the hole")
+    system, user = chat_client.calls[0]
+    assert kb.queries == [("centre the hole", "freecad")]
+    assert "Reference passages" in system["content"]
+    assert "[1] Symmetric constraint: Select two corners" in user["content"]
+    assert "APEX: editing Sketch" in user["content"]
+    assert service.state()["turns"][-1]["sources"] == [{"title": "Symmetric constraint",
+                                                        "snippet": "Select two corners then the centre."}]
+
+
+def test_a_broken_knowledge_base_does_not_stop_the_guide():
+    chat_client = FakeChat(PLAN)
+    controller = WalkthroughController()
+    service = GuideService(chat_client, controller, OverlayPresenter(controller, [Recorder()]),
+                           executor=lambda fn: fn(), knowledge=Knowledge(fail=True),
+                           level="intermediate")
+    ask(service)
+    assert "Reference passages" not in chat_client.calls[0][0]["content"]
+    assert service.state()["active"] is not None
+
+
+# ----- plans cut short ------------------------------------------------------------------------
+
+OPEN_ONLY = json.dumps({"title": "Square", "steps": [
+    {"instruction": "Double-click Sketch to open it", "tool": "Sketcher_LeaveSketch",
+     "expect": {"event": "selection_changed", "type": "sketch"}}]})
+FULL = json.dumps({"title": "Square", "steps": [
+    {"instruction": "Double-click Sketch to open it", "tool": "Sketcher_EditSketch",
+     "expect": {"event": "command_start", "type": "sketch"}},
+    {"instruction": "Draw a rectangle around the triangle", "tool": "Sketcher_CreateRectangle"},
+    {"instruction": "Make it square with Equal", "tool": "Sketcher_ConstrainEqual"},
+    {"instruction": "Close the sketch", "tool": "Sketcher_LeaveSketch"}]})
+
+
+def test_a_plan_that_stops_after_preparing_is_asked_again(caplog):
+    chat = FakeChat(OPEN_ONLY, FULL)
+    service, _ = build(chat, level="basic")
+    with caplog.at_level("INFO", logger="apex.guide"):
+        ask(service, "Add square around triangle")
+    assert len(service.state()["active"] and service._session.plan.steps) == 4
+    assert "all the way to the finished result" in chat.calls[1][-1]["content"]
+    assert any("fewer than 3 expected" in r.message for r in caplog.records)
+    assert any('plan "Square": 4 steps' in r.message for r in caplog.records)
+
+
+def test_a_short_plan_is_kept_when_the_model_insists_or_fails():
+    for second in (OPEN_ONLY, LLMError("rate limit")):
+        chat = FakeChat(OPEN_ONLY, second)
+        service, _ = build(chat, level="basic")
+        ask(service, "open the sketch")
+        assert len(service._session.plan.steps) == 1
+
+
+def test_advanced_level_accepts_one_step():
+    chat = FakeChat(OPEN_ONLY)
+    service, _ = build(chat, level="advanced")
+    ask(service, "open the sketch")
+    assert len(chat.calls) == 1
+
+
+def test_selecting_does_not_complete_a_step():
+    chat = FakeChat(OPEN_ONLY, OPEN_ONLY)
+    service, _ = build(chat, level="basic")
+    ask(service, "open the sketch")
+    assert service._session.plan.steps[0].expect is None
+
+
+def test_live_command_list_names_and_allows_the_users_buttons():
+    addon = json.dumps({"title": "Gear", "steps": [
+        {"instruction": "Click Involute Gear", "tool": "Gears_Involute"},
+        {"instruction": "Click Body", "tool": "PartDesign_Body"}]})
+    chat = FakeChat(addon)
+    service, _ = build(chat)
+    service.set_commands("freecad", {"op": "cad_commands", "version": "1.2.0",
+                                     "labels": {"PartDesign_Body": "Neuer Körper"},
+                                     "toolbar": {"Gears_Involute": ["Involute Gear", "Gears"]}})
+    ask(service, "make a gear")
+    system = chat.calls[0][0]["content"]
+    assert "PartDesign_Body=Neuer Körper" in system and "Gears_Involute=Involute Gear" in system
+    assert [s.tool for s in service._session.plan.steps] == ["Gears_Involute", "PartDesign_Body"]
+    assert service.base_catalogs["freecad"]["PartDesign_Body"] == "New Body"   # base list untouched
+
+
+def test_prompt_lists_core_tools_plus_retrieved_ones_and_all_workbenches():
+    chat = FakeChat(PLAN)
+    service, _ = build(chat)
+    ask(service, "make a 2D drawing page with a diameter dimension in TechDraw")
+    system = chat.calls[0][0]["content"]
+    assert "PartDesign_Body=New Body" in system                       # core
+    assert "TechDraw workbench: " in system and "TechDraw_DiameterDimension" in system   # retrieved
+    assert "Workbenches in this application (switch with Std_Workbench): " in system and "FEM" in system
+    assert "Arch_Stairs" not in system                                # unrelated, not retrieved
+    seen = service.last_tools["freecad"]
+    assert seen["core"] > 150 and any(t["tool"] == "TechDraw_DiameterDimension" for t in seen["retrieved"])
+
+
+def test_a_real_tool_not_shown_is_still_accepted():
+    stairs = json.dumps({"title": "Stairs", "steps": [{"instruction": "Click Stairs", "tool": "Arch_Stairs"},
+                                                      {"instruction": "Set the height", "tool": None}]})
+    service, _ = build(FakeChat(stairs))
+    ask(service, "make a pocket")
+    assert service._session.plan.steps[0].tool == "Arch_Stairs"
+
+
+def test_a_step_can_name_a_task_panel_field():
+    pad = json.dumps({"title": "Pad", "steps": [
+        {"instruction": "Click Pad", "tool": "PartDesign_Pad"},
+        {"instruction": "Type 10 mm in Length", "tool": None, "panel": "Length"},
+        {"instruction": "Click OK", "panel": "&OK"}]})
+    service, rec = build(FakeChat(pad))
+    ask(service, "pad the sketch 10 mm")
+    assert [s.panel for s in service._session.plan.steps] == [None, "Length", "&OK"]
+    nav(service, "next")
+    field = [s for s in rec.last["steps"] if s["kind"] == "field"]
+    assert field and field[0]["payload"] == {"label": "Length"}
+

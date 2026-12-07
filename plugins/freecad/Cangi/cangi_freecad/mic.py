@@ -1,4 +1,8 @@
-"""Push-to-talk recording through Linux's PulseAudio-compatible audio server."""
+"""Push-to-talk recording through Linux's PulseAudio-compatible audio server (parec).
+
+Records only while the button or shortcut is held, for at most MAX_SECONDS. The recording is sent to
+the APEX core on this machine for local transcription and is not stored.
+"""
 
 import base64
 import shutil
@@ -83,4 +87,4 @@ class Microphone(QtCore.QObject):
         elif self._send_audio(base64.b64encode(pcm).decode("ascii")):
             self._show_status("Sending recording for local transcription…")
         else:
-            self._show_status("Cangi is disconnected. Start the voice guide and try again.")
+            self._show_status("APEX is not connected. Start apex run --guide --voice and try again.")

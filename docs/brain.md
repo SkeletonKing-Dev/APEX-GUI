@@ -27,7 +27,7 @@ Reference: `neurosymbolic/apex-gui-diagnostic-architecture.md` (plan) and its br
 | Intent resolver | `brain/intent/declared.py`, `intent/learned.py` | A declaration is authoritative, scoped and superseding, and expires when its target disappears. A learned belief is calibrated and abstains. |
 | Rule engine | `brain/rules/hole_position.py` | Capabilities, preconditions, width-parameter resolution, edit scenario and invariant. |
 | Counterfactual evaluator | `brain/probe/analytic.py`, `probe/freecad.py` | Baseline validation, edit, solve and invariant check. `violated` only when the centre is determined; otherwise `possible_violation` with a verified feasible witness. Inconclusive outside the supported subset. |
-| Intervention policy | `brain/policy.py` | Plan decision table: one finding per sketch, deduplication, dismissal, flapping cooldown (undo/redo exempt), inferred-intent gate off by default. |
+| Intervention policy | `brain/policy.py` | Plan decision table: one finding per sketch, deduplication, dismissal, flapping cooldown (undo/redo exempt), inferred-intent gate (min p 0.85, margin 0.3) on by default since 2026-12-04, experimental. |
 | Explanation and HUD | `brain/explain.py`, `service._render`, plugin `hud.py`/`plan.py`/`panel.py` | Reviewed templates in instructional, Socratic and confirmatory forms. The scope is checked at publication and again at render. |
 | Replay and evaluation store | `brain/replay.py`, `apex run --record`, `apex replay` | Opt-in. Records inputs and decisions; a replay must reproduce every recorded decision. |
 
@@ -54,7 +54,7 @@ Reference: `neurosymbolic/apex-gui-diagnostic-architecture.md` (plan) and its br
 | State fidelity | `tests/apex/fixtures/freecad/*`: captures match the builders, analytic DoF equals FreeCAD DoF, and the recorded session keeps scopes distinct through resize, undo and redo | met for rule 1 |
 | Diagnostic correctness | `apex fixtures` 8/8, `apex verify` 8/8 against FreeCAD 1.1.3 (`docs/evidence/verify-freecad.txt`) | met |
 | Live demonstration | `tools/run_gui_smoke.py` (`docs/evidence/gui-smoke.txt`): warning drawn, fix clears it, undo restores it, dismiss, edit exit; stale-revision and document-switch races in `tests/apex/brain/test_service.py`; replay reproducible | met (offscreen GUI; record a screen demo on the presentation laptop) |
-| Learned release | `docs/evidence/intent-eval.txt` | not met by design: synthetic data only; inferred warnings stay off |
+| Learned release | `docs/evidence/intent-eval.txt` | not met: synthetic data only. Inferred warnings are on by team decision (experimental, labelled in both UIs); `--no-inferred-warnings` gives the plan's declared-only release |
 
 ## Next steps (FYP-2)
 

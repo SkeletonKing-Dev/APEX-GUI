@@ -1,5 +1,10 @@
 # APEX GUI
 
+[![CI](https://github.com/SkeletonKing-Dev/APEX-GUI/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/SkeletonKing-Dev/APEX-GUI/actions/workflows/ci.yml)
+[![All branches](https://github.com/SkeletonKing-Dev/APEX-GUI/actions/workflows/branches.yml/badge.svg)](https://github.com/SkeletonKing-Dev/APEX-GUI/actions/workflows/branches.yml)
+[![CodeQL](https://github.com/SkeletonKing-Dev/APEX-GUI/actions/workflows/codeql.yml/badge.svg)](https://github.com/SkeletonKing-Dev/APEX-GUI/actions/workflows/codeql.yml)
+[![Build report](https://img.shields.io/badge/build%20report-GitHub%20Pages-blue)](https://skeletonking-dev.github.io/APEX-GUI/)
+
 An on-device CAD tutor. While a learner builds a FreeCAD sketch, APEX GUI observes the sketch,
 works out which design relationship they want to keep, tests a relevant change on a detached
 copy, and, when the evidence supports it, highlights the affected geometry and explains the
@@ -41,8 +46,11 @@ is printed by `App.getUserAppDataDir()` in the FreeCAD Python console):
     uv run apex run --record session.jsonl                   # opt-in local replay record
 
 Start FreeCAD. The plugin connects to 127.0.0.1:8765. Open a sketch. The **APEX** dock has a
-**Design intent** section where you set the intent, run **Check now**, **Dismiss hint** and choose
-the hint level. The dashboard (http://127.0.0.1:8770/) follows the sketch being edited and also has
+**Design intent** section: choosing an intent from the dropdown applies it at once; **Auto** leaves it
+to the learned model, and the dock shows the inferred intent and its confidence. It also has
+**Check now** and the hint level. A current hint appears at the top of the dock with **Dismiss**.
+Intent chosen in the dock or the dashboard shows in both. With `--guide`, the **Guide** section and
+the dashboard's **Guide** tab show the same conversation, and either can ask or step through it. The dashboard (http://127.0.0.1:8770/) follows the sketch being edited and also has
 a simulated CAD host, so the demo works without FreeCAD.
 
 Other commands:
@@ -58,26 +66,85 @@ Other commands:
 | `uv run python tools/run_gui_smoke.py` | Drives a real FreeCAD GUI session (offscreen, isolated user directory) against the brain. |
 | `uv run python tools/record_freecad_fixtures.py` | Re-records the FreeCAD capture fixtures. |
 
+Logs: APEX and the FreeCAD, AutoCAD and QCAD plugins all log in one format
+(`time | LEVEL | source | message`, for example `freecad/scene` or `apex/guide`). `apex run` writes
+`apex.log` and each plugin its own `<app>-plugin.log` in `~/.local/state/apex-gui/logs` (macOS
+`~/Library/Logs/APEX-GUI`, Windows `%LOCALAPPDATA%\APEX-GUI\Logs`). Use
+`--log-level INFO,guide=DEBUG,freecad=DEBUG` for more detail, `--log-dir PATH` or `--no-log-file`;
+plugins take their level from APEX when they connect. Details in `docs/cangi.md` (Logging).
+
 Useful `apex run` flags: `--backend freecad` (live probes in a detached FreeCAD process; slow),
-`--level socratic|confirmatory`, `--no-inferred`, `--allow-inferred-warnings` (experimental, off by
-default), `--no-brain` (telemetry only), `--guide` (LLM guide using the endpoint in `.env`),
-and `--voice` (local Whisper transcription for the guide).
+`--level socratic|confirmatory`, `--no-inferred`, `--no-inferred-warnings` (by default a confident
+inferred intent may warn; experimental), `--no-brain` (telemetry only), `--guide` (LLM guide, see below),
+`--voice` (ask the guide by voice, see below).
 
-### Ask by voice in FreeCAD
+### Guide and local knowledge base (RAG)
 
-1. Install the FreeCAD Mod from this checkout and make sure `parec` is available on Linux.
-2. Install the speech extra with `uv sync --extra voice` and configure your guide endpoint in `.env`.
-3. Start the guide with `uv run --extra voice --env-file .env apex run --guide --voice`.
-4. In FreeCAD, hold **Alt+Space** while speaking, then release **Space** to submit. The shortcut
-   opens the APEX dock if it is hidden. **Hold to Ask** in the dock works too.
+    uv run apex run --dashboard --guide            # cloud model (online), settings from .env
+    uv run apex run --dashboard --guide local      # Ollama on this machine (APEX_LOCAL_LLM_MODEL, default qwen3.5:4b)
 
-If Alt+Space opens the desktop window menu, reassign that desktop shortcut to free the combination
-for FreeCAD. On Cinnamon, look for **Activate the window menu** in Keyboard Shortcuts.
+The guide turns a request into a step-by-step plan whose buttons are highlighted in FreeCAD. Before
+asking the model it searches a local knowledge base (curated FreeCAD and APEX passages in
+`src/apex/rag/corpus`, plus any imported FreeCAD wiki pages) and puts the best passages in the prompt;
+the chat lists them as sources. The brain's view of the active sketch (hole count, current hint,
+degrees of freedom) is added too, so the guide agrees with the diagnostic.
 
-Whisper runs locally and downloads its model on first use. Set `CANGI_WHISPER_MODEL` to a cached
-model directory to use it offline. The guide endpoint receives the transcript and the same CAD
-context as a typed question. The walkthrough displays steps and highlights tools for you to use.
-For a small local answer model, set `CANGI_LLM_COMPACT=1` in `.env` for shorter walkthrough replies.
+The cloud model's settings (`CANGI_LLM_API_KEY`, `CANGI_LLM_BASE_URL`, `CANGI_LLM_MODEL`, see
+`.env.example`) are read from a `.env` file in the current folder or, failing that, the project
+folder. Use `--env-file PATH` for a file elsewhere. Variables already set in the shell take priority.
+
+The guide also knows the open model. The FreeCAD plugin sends the full state (documents, model tree
+with dimensions, edit mode, selection, workbench) when it connects, so a model opened before APEX
+started is known in full, and again after every change; APEX keeps a history of the learner's changes.
+The prompt says whether to build on the existing model or start a new document. The dashboard's
+**Guide** tab shows exactly what the guide is told (*What the guide knows*); `docs/cangi.md` has the
+message format and `docs/evidence/cad-context-comparison.md` compares plans with and without it.
+
+Sketches are sent with their geometry (lines, circles, arcs, the closed outline and its centroid), so
+"centre" means the centre of the outline, not the sketch origin. A request changes the current sketch
+(the one being edited, else the selected or last one) unless the user asks for a new sketch or none
+exists.
+
+Learner level: **Explain for** in the dock and on the dashboard (mirrored), or `--guide-level`.
+*Beginner* (default) spells out every action, including switching workbench and opening the sketch;
+*Intermediate* names them briefly; *Advanced* gives only tool, selection and values. When a step's
+tool is not on screen, FreeCAD's workbench drop-down is highlighted and the dock says which workbench
+to choose, that the sketch must be opened, or, if the toolbar is hidden, the menu path to use.
+Inside a dialog (Pad, Pocket, ...) the step's field or button in the Tasks panel (Length, Reversed,
+OK) is outlined; the guide sees the open panel's labels.
+
+Buttons are named and highlighted from a list of every toolbar command of every built-in workbench with
+FreeCAD's own labels (generated from FreeCAD, `tools/update_freecad_commands.py`), updated live by the
+plugin with the user's own labels and toolbar buttons. Each question's prompt lists the core tools (Part
+Design, Sketcher, Part) plus the 30 tools retrieved for it, RAG-style; `apex rag eval-tools` measures
+it (see `docs/cangi.md`, *Which buttons the guide knows*).
+
+| Command | What it does |
+|---|---|
+| `apex rag search "make the hole stay centred"` | Shows what the guide would retrieve. |
+| `apex rag import-wiki` | Fetches selected FreeCAD wiki pages once (online) into `~/.local/share/apex/rag/wiki` for offline use. |
+| `apex rag build` | Embeds the corpus with Ollama `nomic-embed-text` (cached in `~/.cache/apex`); only needed for `--rag-mode hybrid/vector`. |
+| `apex rag eval` | MRR@3 and recall@3 for BM25, vector and hybrid retrieval on 40 learner-style questions (`--check` fails below 0.85; CI runs it). |
+| `apex rag eval-tools` | Whether a wanted tool reaches the guide prompt for 32 learner questions (`--check` fails below 85% for questions needing a non-core tool; CI runs it). |
+
+Retrieval defaults to BM25 (`--rag-mode bm25|hybrid|vector`, `--no-rag` to switch it off): on the
+evaluation it scores MRR 0.863, at least as well as hybrid, without an embedding model. See
+`docs/evidence/rag-eval.txt` and `docs/evidence/rag-guide-comparison.md`.
+
+### Ask by voice in FreeCAD (push-to-talk)
+
+1. Linux only for now: recording uses `parec` (`sudo apt install pulseaudio-utils`).
+2. Install the speech extra once: `uv sync --extra voice`.
+3. Start APEX with the guide and voice: `uv run apex run --dashboard --guide --voice`.
+4. In FreeCAD, hold **Alt+Space** while you speak and release **Space** to ask, or hold **Hold to Ask**
+   in the dock. The shortcut opens the APEX dock if it is hidden.
+
+The microphone records only while the shortcut or button is held (at most 20 seconds) and stops if
+FreeCAD loses focus. The recording goes only to APEX on this machine (voice is off when the plugin
+connects to another host), Whisper transcribes it locally, and only the text is asked, exactly like a
+typed question: it appears in the dock and dashboard chat and uses the knowledge base. Whisper
+downloads its model (`base`) on first use. If Alt+Space opens the desktop's window menu, free that
+shortcut in the desktop's keyboard settings (on Cinnamon: *Activate the window menu*).
 
 ## What the brain does (first release)
 
@@ -145,6 +212,20 @@ Evidence from this milestone is in [docs/evidence](docs/evidence):
     uv run pytest                      everything (FreeCAD tests are skipped when FreeCAD is missing)
     uv run pytest -m "not freecad"     no FreeCAD process
     uv run pytest tests/apex/brain     brain only
+    uv run python -m pytest --cov      with coverage (data goes to the temp folder)
+    uv run ruff check .                lint, as CI runs it
+
+## CI/CD (GitHub Actions)
+
+| Workflow | When | What |
+|---|---|---|
+| `ci.yml` | every push to any branch, pull requests, manual | lint → tests on Linux/Windows/macOS × Python 3.10/3.12 with coverage → brain gates (fixtures 8/8, intent model trains) → FreeCAD 1.1.3 job (main, PRs, tags, manual: worker tests, `apex verify`, GUI smoke test) → build wheel, sdist and plugin zip → on main, deploy the build report to GitHub Pages. `CI result` is the single required check. |
+| `branches.yml` | nightly, manual | tests every branch on GitHub, including ones created before CI existed, and writes a pass/fail table per branch. |
+| `release.yml` | tag `v*` | runs the full CI, then publishes a GitHub Release with the packages, plugin zip and evidence. |
+| `codeql.yml` | main, PRs, weekly | security scanning of Python, the dashboard JavaScript and the workflows. |
+
+Dependabot keeps the actions and dev tools current. `main` is protected: changes land through pull
+requests once `CI result` passes. Make a release with `git tag v0.3.0 && git push origin v0.3.0`.
 
 ## Known limits
 
@@ -152,8 +233,15 @@ Evidence from this milestone is in [docs/evidence](docs/evidence):
   change. Sketches outside the supported constraint subset (tangency, angles, external geometry)
   return "inconclusive" and never produce a warning.
 - The learned intent model is trained on simulated sessions. Its numbers validate the pipeline,
-  not learning outcomes. Inferred intent is shown on request only until a consented pilot provides
-  real labels.
+  not learning outcomes. A confident inferred intent may raise a warning (experimental, team
+  decision of 2026-12-04, a deviation from the plan's declared-only release); `--no-inferred-warnings`
+  or the dashboard's *may warn* switch restores the plan's behaviour.
+- The guide's CAD context covers FreeCAD only, describes the active document's tree (at most 60
+  objects) and keeps the last 40 changes; the plugin reads the state on the GUI thread, which is
+  quick for learner-sized models but grows with the number of objects.
 - The FreeCAD dock and HUD were verified in an offscreen GUI session. AutoCAD and QCAD carry
   telemetry and text only; the diagnostic brain does not run on them yet.
+- The retrieval questions and the curated corpus are written by the team, so the retrieval scores
+  come from a development set. A small local model still makes mistakes with RAG on (see
+  `docs/evidence/rag-guide-comparison.md`, prompt 3), and on a 4 GB GPU a plan takes 1 to 2 minutes.
 - Hints are drawn for the sketch in edit mode. A finding for another sketch is kept but not drawn.
