@@ -133,7 +133,8 @@ evaluation it scores MRR 0.863, at least as well as hybrid, without an embedding
 
 ### Ask by voice in FreeCAD (push-to-talk)
 
-1. Linux only for now: recording uses `parec` (`sudo apt install pulseaudio-utils`).
+1. Linux only for now: recording uses `parec` or, if that is missing, `arecord` (packages
+   `pulseaudio-utils` / `alsa-utils`).
 2. Install the speech extra once: `uv sync --extra voice`.
 3. Start APEX with the guide and voice: `uv run apex run --dashboard --guide --voice`.
 4. In FreeCAD, hold **Alt+Space** while you speak and release **Space** to ask, or hold **Hold to Ask**
@@ -143,7 +144,7 @@ The microphone records only while the shortcut or button is held (at most 20 sec
 FreeCAD loses focus. The recording goes only to APEX on this machine (voice is off when the plugin
 connects to another host), Whisper transcribes it locally, and only the text is asked, exactly like a
 typed question: it appears in the dock and dashboard chat and uses the knowledge base. Whisper
-downloads its model (`base`) on first use. If Alt+Space opens the desktop's window menu, free that
+(model `base`, English) is downloaded once and loaded when APEX starts. If Alt+Space opens the desktop's window menu, free that
 shortcut in the desktop's keyboard settings (on Cinnamon: *Activate the window menu*).
 
 ## What the brain does (first release)

@@ -1,17 +1,17 @@
-"""Push-to-talk recording through Linux's PulseAudio-compatible audio server (parec).
+"""Push-to-talk recording with parec or arecord (Linux; see recorder.py).
 
 Records only while the button or shortcut is held, for at most MAX_SECONDS. The recording is sent to
 the APEX core on this machine for local transcription and is not stored.
 """
 
 import base64
-import shutil
 
 from .qt import QtCore
-
+from .recorder import RATE, find_recorder
 
 MAX_SECONDS = 20
-MAX_BYTES = 16000 * 2 * MAX_SECONDS
+MAX_BYTES = RATE * 2 * MAX_SECONDS
+MIN_BYTES = RATE // 2          # a quarter of a second
 
 
 class Microphone(QtCore.QObject):
@@ -19,7 +19,7 @@ class Microphone(QtCore.QObject):
         super().__init__(parent)
         self._send_audio = send_audio
         self._show_status = show_status
-        self._recorder = shutil.which("parec")
+        self._recorder = find_recorder()
         self._process = QtCore.QProcess(self)
         environment = QtCore.QProcessEnvironment.systemEnvironment()
         environment.remove("LD_LIBRARY_PATH")
@@ -44,9 +44,8 @@ class Microphone(QtCore.QObject):
         self._submit = False
         self._show_status("Listening… release to ask.")
         self._timeout.start(MAX_SECONDS * 1000)
-        self._process.start(self._recorder, [
-            "--raw", "--format=s16le", "--rate=16000", "--channels=1",
-            "--latency-msec=50", "--process-time-msec=20"])
+        program, args = self._recorder
+        self._process.start(program, args)
         return True
 
     def release(self):
@@ -82,7 +81,7 @@ class Microphone(QtCore.QObject):
                 self._show_status("Microphone recording ended. Check the input device and permissions.")
             return
         self._submit = False
-        if len(pcm) < 8000:
+        if len(pcm) < MIN_BYTES:
             self._show_status("Hold the button while you speak, then release to ask.")
         elif self._send_audio(base64.b64encode(pcm).decode("ascii")):
             self._show_status("Sending recording for local transcription…")

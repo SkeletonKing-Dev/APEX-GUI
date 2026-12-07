@@ -262,11 +262,12 @@ class ChatPanel(Card):
         self._mic = None
         if on_voice is not None:
             from .mic import Microphone
+            from .recorder import MISSING
             self._mic = Microphone(self, on_voice, self._voice_status)
             speak = QtWidgets.QPushButton("Hold to Ask")
             speak.setToolTip("Hold this button or %s while you speak, then release to ask. Transcribed on this "
                              "computer." % SHORTCUT_LABEL if self._mic.available
-                             else "Voice needs parec (Linux, package pulseaudio-utils).")
+                             else MISSING)
             speak.setEnabled(self._mic.available)
             speak.pressed.connect(self._mic.press)
             speak.released.connect(self._mic.release)

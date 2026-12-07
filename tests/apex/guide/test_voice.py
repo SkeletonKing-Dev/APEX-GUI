@@ -89,3 +89,20 @@ def test_stop_while_transcribing_drops_the_transcript():
     service.handle_message({"op": "guide", "action": "stop", "platform": "freecad"})
     queued.pop()()
     assert llm.calls == [] and rec.last["status"]["state"] == "idle"
+
+
+def test_recorder_prefers_parec_and_falls_back_to_arecord():
+    from cangi_freecad.recorder import find_recorder
+    both = {"parec": "/usr/bin/parec", "arecord": "/usr/bin/arecord"}
+    assert find_recorder(both.get)[0] == "/usr/bin/parec"
+    program, args = find_recorder({"arecord": "/usr/bin/arecord"}.get)
+    assert program == "/usr/bin/arecord" and args[args.index("-r") + 1] == "16000"
+    assert find_recorder({}.get) is None
+
+
+def test_warm_up_failure_is_logged_not_raised(monkeypatch, caplog):
+    import sys
+    from apex.guide.voice import WhisperTranscriber
+    monkeypatch.setitem(sys.modules, "faster_whisper", None)   # import fails
+    WhisperTranscriber("missing").warm_up()
+    assert "could not load Whisper model" in caplog.text

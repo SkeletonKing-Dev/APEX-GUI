@@ -80,7 +80,9 @@ def _transcriber(args):
     if not voice.available():
         sys.exit("error: voice needs faster-whisper: uv sync --extra voice")
     log.info("voice: push-to-talk, local Whisper (%s)", voice.WHISPER_MODEL)
-    return voice.WhisperTranscriber()
+    transcriber = voice.WhisperTranscriber()
+    threading.Thread(target=transcriber.warm_up, name="apex-whisper-load", daemon=True).start()
+    return transcriber
 
 
 def _run(args) -> None:
