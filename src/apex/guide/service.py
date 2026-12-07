@@ -45,14 +45,18 @@ def _status(state: str, text: str = "") -> dict:
 class GuideService:
     def __init__(self, client: ChatClient, controller: WalkthroughController,
                  presenter: OverlayPresenter, catalogs: Optional[Dict[str, Dict[str, str]]] = None,
-                 executor: Executor = thread_executor, knowledge=None, backend: str = ""):
-        """knowledge: optional retriever with search(query, platform) -> list of passages (RAG)."""
+                 executor: Executor = thread_executor, knowledge=None, backend: str = "",
+                 extra_context: Optional[Callable[[], str]] = None):
+        """knowledge: optional retriever with search(query, platform) -> list of passages (RAG).
+        extra_context: optional text about the learner's current work (e.g. the brain's view of the
+        active sketch), added to the prompt so the guide agrees with the diagnostic."""
         self.client = client
         self.controller = controller
         self.presenter = presenter
         self.catalogs = CATALOGS if catalogs is None else catalogs
         self.knowledge = knowledge
         self.backend = backend
+        self.extra_context = extra_context
         self.context = ContextTracker()
         self.chat = ChatLog()
         self._executor = executor
@@ -132,9 +136,18 @@ class GuideService:
                 passages = self.knowledge.search(text, platform)
             except Exception:
                 log.exception("knowledge search failed; continuing without it")
+        context = self.context.summary(platform)
+        if self.extra_context is not None:
+            try:
+                extra = self.extra_context()
+            except Exception:
+                log.exception("extra context failed")
+                extra = ""
+            if extra:
+                context += "\n" + extra
         messages = [
             {"role": "system", "content": prompts.system_prompt(platform, catalog, grounded=bool(passages))},
-            {"role": "user", "content": prompts.user_prompt(text, self.context.summary(platform), passages, earlier)},
+            {"role": "user", "content": prompts.user_prompt(text, context, passages, earlier)},
         ]
         reply = self.client.complete(messages)
         try:

@@ -68,7 +68,29 @@ Other commands:
 
 Useful `apex run` flags: `--backend freecad` (live probes in a detached FreeCAD process; slow),
 `--level socratic|confirmatory`, `--no-inferred`, `--no-inferred-warnings` (by default a confident
-inferred intent may warn; experimental), `--no-brain` (telemetry only), `--guide` (temporary LLM guide; online, needs `.env`).
+inferred intent may warn; experimental), `--no-brain` (telemetry only), `--guide` (LLM guide, see below).
+
+### Guide and local knowledge base (RAG)
+
+    uv run apex run --dashboard --guide            # cloud model from .env (online)
+    uv run apex run --dashboard --guide local      # Ollama on this machine (APEX_LOCAL_LLM_MODEL, default qwen3.5:4b)
+
+The guide turns a request into a step-by-step plan whose buttons are highlighted in FreeCAD. Before
+asking the model it searches a local knowledge base (curated FreeCAD and APEX passages in
+`src/apex/rag/corpus`, plus any imported FreeCAD wiki pages) and puts the best passages in the prompt;
+the chat lists them as sources. The brain's view of the active sketch (hole count, current hint,
+degrees of freedom) is added too, so the guide agrees with the diagnostic.
+
+| Command | What it does |
+|---|---|
+| `apex rag search "make the hole stay centred"` | Shows what the guide would retrieve. |
+| `apex rag import-wiki` | Fetches selected FreeCAD wiki pages once (online) into `~/.local/share/apex/rag/wiki` for offline use. |
+| `apex rag build` | Embeds the corpus with Ollama `nomic-embed-text` (cached in `~/.cache/apex`); only needed for `--rag-mode hybrid/vector`. |
+| `apex rag eval` | MRR@3 and recall@3 for BM25, vector and hybrid retrieval on 40 learner-style questions (`--check` fails below 0.85; CI runs it). |
+
+Retrieval defaults to BM25 (`--rag-mode bm25|hybrid|vector`, `--no-rag` to switch it off): on the
+evaluation it scores MRR 0.863, at least as well as hybrid, without an embedding model. See
+`docs/evidence/rag-eval.txt` and `docs/evidence/rag-guide-comparison.md`.
 
 ## What the brain does (first release)
 
@@ -162,4 +184,7 @@ requests once `CI result` passes. Make a release with `git tag v0.3.0 && git pus
   or the dashboard's *may warn* switch restores the plan's behaviour.
 - The FreeCAD dock and HUD were verified in an offscreen GUI session. AutoCAD and QCAD carry
   telemetry and text only; the diagnostic brain does not run on them yet.
+- The retrieval questions and the curated corpus are written by the team, so the retrieval scores
+  come from a development set. A small local model still makes mistakes with RAG on (see
+  `docs/evidence/rag-guide-comparison.md`, prompt 3), and on a 4 GB GPU a plan takes 1 to 2 minutes.
 - Hints are drawn for the sketch in edit mode. A finding for another sketch is kept but not drawn.

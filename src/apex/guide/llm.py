@@ -7,6 +7,8 @@ from typing import List, Optional, Protocol
 
 DEFAULT_BASE_URL = "https://api.groq.com/openai/v1"
 DEFAULT_MODEL = "openai/gpt-oss-20b"
+LOCAL_BASE_URL = "http://127.0.0.1:11434/v1"
+LOCAL_MODEL = "qwen3.5:4b"
 USER_AGENT = "apex-gui/0.3"
 
 
@@ -35,6 +37,19 @@ class LLMConfig:
             api_key=key,
             base_url=os.environ.get("CANGI_LLM_BASE_URL", DEFAULT_BASE_URL),
             model=os.environ.get("CANGI_LLM_MODEL", DEFAULT_MODEL))
+
+    @classmethod
+    def local(cls) -> "LLMConfig":
+        """A model served by Ollama on this machine. Thinking is switched off: small reasoning
+        models otherwise spend the whole token budget thinking and return an empty reply."""
+        return cls(api_key="ollama",
+                   base_url=os.environ.get("APEX_LOCAL_LLM_URL", LOCAL_BASE_URL),
+                   model=os.environ.get("APEX_LOCAL_LLM_MODEL", LOCAL_MODEL),
+                   timeout_s=300.0, reasoning_effort="none")
+
+    @property
+    def is_local(self) -> bool:
+        return self.base_url.startswith(("http://127.0.0.1", "http://localhost"))
 
 
 class ChatClient(Protocol):

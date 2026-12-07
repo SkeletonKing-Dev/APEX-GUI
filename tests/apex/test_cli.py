@@ -35,3 +35,16 @@ def test_check_rejects_malformed_snapshot(tmp_path, capsys):
     with pytest.raises(SystemExit) as exc:
         main(["check", str(path)])
     assert exc.value.code == 2 and "invalid snapshot" in capsys.readouterr().err
+
+
+def test_rag_eval_check_passes_with_bm25_on_the_curated_corpus(tmp_path, capsys):
+    code = main(["rag", "eval", "--mode", "bm25", "--curated-only", "--check",
+                 "--report", str(tmp_path / "rag.txt")])
+    out = capsys.readouterr().out
+    assert code in (0, None) and "bm25    MRR" in out and "meets target" in out
+    assert (tmp_path / "rag.txt").read_text().startswith("Retrieval evaluation")
+
+
+def test_run_guide_retrieval_defaults_to_bm25():
+    from apex.cli import build_parser
+    assert build_parser().parse_args(["run", "--guide", "local"]).rag_mode == "bm25"
