@@ -72,7 +72,7 @@ step-by-step plan, and cangi walks the user through it inside FreeCAD.
 
 3. Start the server with the guide enabled:
 
-       uv run --env-file .env apex run --guide
+       uv run apex run --guide          # reads .env from the current or the project folder
 
 4. In FreeCAD use the **Guide** section of the **APEX** dock on the right: type a request such as
    `help me model a cube` and press Enter. Or ask from the dashboard's **Guide** tab

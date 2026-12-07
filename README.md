@@ -72,7 +72,7 @@ inferred intent may warn; experimental), `--no-brain` (telemetry only), `--guide
 
 ### Guide and local knowledge base (RAG)
 
-    uv run apex run --dashboard --guide            # cloud model from .env (online)
+    uv run apex run --dashboard --guide            # cloud model (online), settings from .env
     uv run apex run --dashboard --guide local      # Ollama on this machine (APEX_LOCAL_LLM_MODEL, default qwen3.5:4b)
 
 The guide turns a request into a step-by-step plan whose buttons are highlighted in FreeCAD. Before
@@ -80,6 +80,10 @@ asking the model it searches a local knowledge base (curated FreeCAD and APEX pa
 `src/apex/rag/corpus`, plus any imported FreeCAD wiki pages) and puts the best passages in the prompt;
 the chat lists them as sources. The brain's view of the active sketch (hole count, current hint,
 degrees of freedom) is added too, so the guide agrees with the diagnostic.
+
+The cloud model's settings (`CANGI_LLM_API_KEY`, `CANGI_LLM_BASE_URL`, `CANGI_LLM_MODEL`, see
+`.env.example`) are read from a `.env` file in the current folder or the project folder; variables
+already set in the shell take priority.
 
 The guide also knows the open model. The FreeCAD plugin sends the full state (documents, model tree
 with dimensions, edit mode, selection, workbench) when it connects, so a model opened before APEX

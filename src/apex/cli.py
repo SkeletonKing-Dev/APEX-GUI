@@ -3,6 +3,7 @@ import logging
 import signal
 import sys
 import threading
+from pathlib import Path
 
 from .app import ApexApp
 
@@ -11,14 +12,19 @@ log = logging.getLogger("apex")
 
 def _chat_client(kind: str):
     """kind: "cloud" (OpenAI-compatible service from .env) or "local" (Ollama on this machine)."""
+    from . import envfile
     from .guide import LLMConfig, LLMError, OpenAICompatClient
+    found = envfile.load()
+    if found:
+        log.info("settings read from %s", found)
     if kind == "local":
         config = LLMConfig.local()
     else:
         try:
             config = LLMConfig.from_env()
         except LLMError as exc:
-            sys.exit("error: %s (or use --guide local)" % exc)
+            sys.exit("error: %s, in the environment or a .env file in %s or the project folder "
+                     "(or use --guide local)" % (exc, Path.cwd()))
     where = "on this machine" if config.is_local else "ONLINE, requests go to %s" % config.base_url
     log.info("guide enabled: %s (%s)", config.model, where)
     return OpenAICompatClient(config), "%s · %s" % (config.model, "local" if config.is_local else "cloud")
