@@ -10,11 +10,18 @@ from .app import ApexApp
 log = logging.getLogger("apex")
 
 
-def _chat_client(kind: str):
-    """kind: "cloud" (OpenAI-compatible service from .env) or "local" (Ollama on this machine)."""
+def _chat_client(kind: str, env_file=None):
+    """kind: "cloud" (OpenAI-compatible service from .env) or "local" (Ollama on this machine).
+    env_file: a .env chosen by the user; otherwise the default locations (see apex.envfile)."""
     from . import envfile
     from .guide import LLMConfig, LLMError, OpenAICompatClient
-    found = envfile.load()
+    if env_file:
+        path = Path(env_file).expanduser()
+        if not path.is_file():
+            sys.exit("error: --env-file %s: no such file" % path)
+        found = envfile.load([path])
+    else:
+        found = envfile.load()
     if found:
         log.info("settings read from %s", found)
     if kind == "local":
@@ -23,8 +30,9 @@ def _chat_client(kind: str):
         try:
             config = LLMConfig.from_env()
         except LLMError as exc:
-            sys.exit("error: %s, in the environment or a .env file in %s or the project folder "
-                     "(or use --guide local)" % (exc, Path.cwd()))
+            where = found or "a .env file in %s or %s" % (Path.cwd(), envfile.PROJECT)
+            sys.exit("error: %s; looked in the environment and %s. Use --env-file PATH for another file, "
+                     "or --guide local" % (exc, where))
     where = "on this machine" if config.is_local else "ONLINE, requests go to %s" % config.base_url
     log.info("guide enabled: %s (%s)", config.model, where)
     return OpenAICompatClient(config), "%s · %s" % (config.model, "local" if config.is_local else "cloud")
@@ -61,7 +69,7 @@ def brain_config(args):
 def _run(args) -> None:
     chat, backend, knowledge = None, "", None
     if args.guide:
-        chat, backend = _chat_client(args.guide)
+        chat, backend = _chat_client(args.guide, args.env_file)
         knowledge = _knowledge(args)
         if knowledge is not None:
             backend += " · RAG " + knowledge.describe()["mode"]
@@ -266,8 +274,12 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--qcad-in", help="JSONL file written by the QCAD plugin")
     r.add_argument("--qcad-out", help="frame file read by the QCAD plugin")
     r.add_argument("--guide", nargs="?", const="cloud", choices=["cloud", "local"],
-                   help="enable the LLM guide: cloud (default; online, needs .env) or local (Ollama, "
-                        "model APEX_LOCAL_LLM_MODEL, default qwen3.5:4b)")
+                   help="enable the LLM guide: cloud (default; online, needs CANGI_LLM_API_KEY, see "
+                        "--env-file) or local (Ollama, model APEX_LOCAL_LLM_MODEL, default qwen3.5:4b)")
+    r.add_argument("--env-file", metavar="PATH",
+                   help="read the guide's settings (CANGI_LLM_API_KEY, CANGI_LLM_BASE_URL, CANGI_LLM_MODEL) from "
+                        "this file; default: .env in the current folder, else in the project folder. "
+                        "Variables already set in the shell take priority")
     r.add_argument("--no-rag", action="store_true", help="guide without the local knowledge base")
     r.add_argument("--rag-mode", choices=["hybrid", "bm25", "vector"], default="bm25",
                    help="retrieval: BM25 (default; best on the retrieval eval, no model needed), "

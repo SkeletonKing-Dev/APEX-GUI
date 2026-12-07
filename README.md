@@ -82,8 +82,8 @@ the chat lists them as sources. The brain's view of the active sketch (hole coun
 degrees of freedom) is added too, so the guide agrees with the diagnostic.
 
 The cloud model's settings (`CANGI_LLM_API_KEY`, `CANGI_LLM_BASE_URL`, `CANGI_LLM_MODEL`, see
-`.env.example`) are read from a `.env` file in the current folder or the project folder; variables
-already set in the shell take priority.
+`.env.example`) are read from a `.env` file in the current folder or, failing that, the project
+folder. Use `--env-file PATH` for a file elsewhere. Variables already set in the shell take priority.
 
 The guide also knows the open model. The FreeCAD plugin sends the full state (documents, model tree
 with dimensions, edit mode, selection, workbench) when it connects, so a model opened before APEX
