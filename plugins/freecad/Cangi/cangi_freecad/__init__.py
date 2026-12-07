@@ -41,12 +41,18 @@ def start(host=None, port=None):
         schedule=lambda ms, fn: QtCore.QTimer.singleShot(ms, fn),
         resolve=_resolve, pending_transaction=_pending_transaction,
         sketches_of=_sketches_of, in_edit=_in_edit)
+    def send_voice(audio):
+        # transient: a recording is never queued for later or replayed after a reconnect
+        return client.send({"op": "guide", "action": "ask_audio", "audio": audio}, transient=True)
+
     hud = Hud(Gui.getMainWindow(),
               on_guide=lambda message: client.send(dict(message, op="guide")),
               on_diagnostic=lambda message: _diagnostic(client, watcher, message),
               scope=lambda: _active_scope(tracker),
               on_rendered=lambda finding_id: client.send(
-                  {"op": "rendered", "finding_id": finding_id, "t_ns": time.monotonic_ns()}))
+                  {"op": "rendered", "finding_id": finding_id, "t_ns": time.monotonic_ns()}),
+              # voice only to a core on this machine: the recording must not cross the network
+              on_voice=send_voice if host in ("127.0.0.1", "localhost", "::1") else None)
     publisher = StatePublisher(client.send, schedule=lambda ms, fn: QtCore.QTimer.singleShot(ms, fn))
     bridge.frame.connect(hud.apply)
     bridge.connected.connect(watcher.reconnected)

@@ -527,14 +527,14 @@ function renderModel() {
 
 /* ----- render: guide chat ---------------------------------------------------------------- */
 const ORIGIN = { dashboard: "dashboard", freecad: "FreeCAD", autocad: "AutoCAD", qcad: "QCAD" };
-const STATUS = { thinking: "warn", error: "bad", done: "ok", idle: "" };
+const STATUS = { transcribing: "warn", thinking: "warn", error: "bad", done: "ok", idle: "" };
 function chat(action, extra) {
   return api("/api/chat", Object.assign({ action }, extra || {})).then((r) => { S.chat = r.state; renderChat(); }).catch((e) => toast(e.message));
 }
 function renderChat() {
   const c = S.chat; if (!c) return;
   const active = c.active;
-  $("guide-dot").hidden = !(active || (c.status && c.status.state === "thinking"));
+  $("guide-dot").hidden = !(active || (c.status && ["thinking", "transcribing"].includes(c.status.state)));
   $("chat-backend").textContent = c.enabled ? (c.backend || "") : "";
   const st = c.status || { state: "idle", text: "" };
   $("chat-status").textContent = !c.enabled ? "off" : st.state === "idle" ? (active ? "guiding" : "ready") : st.state;

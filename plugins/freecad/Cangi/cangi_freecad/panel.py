@@ -7,6 +7,7 @@ from .intent import FIXED, LEVELS, RELATIONS, Echo, describe, intent_message, me
 from .plan import status_text
 from .qt import QtCore, QtWidgets
 from .style import repolish
+from .voice_shortcut import SHORTCUT_LABEL
 
 
 class _blocked:
@@ -213,9 +214,10 @@ class DiagnosticPanel(Card):
 
 
 class ChatPanel(Card):
-    """The guide conversation, mirrored with the dashboard: ask, step, jump to a step, clear."""
+    """The guide conversation, mirrored with the dashboard: ask (typed or push-to-talk), step, jump to a
+    step, clear. on_voice(base64 pcm) -> bool sends a recording; None hides the voice button."""
 
-    def __init__(self, on_guide):
+    def __init__(self, on_guide, on_voice=None):
         super().__init__("Guide")
         self._send = on_guide
         self._log = QtWidgets.QTextBrowser()
@@ -257,6 +259,19 @@ class ChatPanel(Card):
         top = QtWidgets.QHBoxLayout()
         top.addWidget(self._input, 1)
         top.addWidget(ask)
+        self._mic = None
+        if on_voice is not None:
+            from .mic import Microphone
+            from .recorder import MISSING
+            self._mic = Microphone(self, on_voice, self._voice_status)
+            speak = QtWidgets.QPushButton("Hold to Ask")
+            speak.setToolTip("Hold this button or %s while you speak, then release to ask. Transcribed on this "
+                             "computer." % SHORTCUT_LABEL if self._mic.available
+                             else MISSING)
+            speak.setEnabled(self._mic.available)
+            speak.pressed.connect(self._mic.press)
+            speak.released.connect(self._mic.release)
+            top.addWidget(speak)
         level_row = QtWidgets.QHBoxLayout()
         level_row.addWidget(_label("Explain for", "ApexMuted", wrap=False))
         level_row.addWidget(self._level, 1)
@@ -278,6 +293,19 @@ class ChatPanel(Card):
         self._level.currentIndexChanged.connect(
             lambda *_: self._send({"action": "level", "level": self._level.currentData()}))
         self.show_chat(None, {})
+
+    def voice_recorder(self):
+        """The microphone for the push-to-talk shortcut, or None when voice is off or unavailable."""
+        return self._mic if self._mic is not None and self._mic.available else None
+
+    def _voice_status(self, text):
+        self._status.setText(text)
+        self._status.setVisible(bool(text))
+
+    def hideEvent(self, event):
+        if self._mic is not None:
+            self._mic.cancel()
+        super().hideEvent(event)
 
     def show_tool_hint(self, text):
         """Why the step's tool is not highlighted, e.g. it is in another workbench ("" hides it)."""

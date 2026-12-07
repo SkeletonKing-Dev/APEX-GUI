@@ -2,6 +2,8 @@
 
 Messages (from a CAD plugin over the hub, or from the dashboard):
   {"op": "guide", "action": "ask", "text": str, "platform": str}
+  {"op": "guide", "action": "ask_audio", "audio": base64 PCM, "platform": str}
+                                                             push-to-talk: transcribed here, then asked
   {"op": "guide", "action": "next" | "back" | "stop" | "clear"}
   {"op": "guide", "action": "goto", "index": int}           jump to a step of the active plan
   {"op": "guide", "action": "level", "level": "basic" | "intermediate" | "advanced"}
@@ -27,6 +29,7 @@ from .context import ContextTracker
 from .llm import ChatClient, LLMError
 from .plan import GuidePlan, PlanError, parse_plan
 from .session import FOREVER, GuideSession
+from .voice import VoiceError, decode_audio
 
 log = logging.getLogger("apex.guide")
 
@@ -49,10 +52,12 @@ class GuideService:
     def __init__(self, client: ChatClient, controller: WalkthroughController,
                  presenter: OverlayPresenter, catalogs: Optional[Dict[str, Dict[str, str]]] = None,
                  executor: Executor = thread_executor, knowledge=None, backend: str = "",
-                 extra_context: Optional[Callable[[], str]] = None, level: str = prompts.DEFAULT_LEVEL):
+                 extra_context: Optional[Callable[[], str]] = None, level: str = prompts.DEFAULT_LEVEL,
+                 transcribe: Optional[Callable[[bytes], str]] = None):
         """knowledge: optional retriever with search(query, platform) -> list of passages (RAG).
         extra_context: optional text about the learner's current work (e.g. the brain's view of the
-        active sketch), added to the prompt so the guide agrees with the diagnostic."""
+        active sketch), added to the prompt so the guide agrees with the diagnostic.
+        transcribe: optional local speech-to-text (pcm -> text) for push-to-talk questions."""
         self.client = client
         self.controller = controller
         self.presenter = presenter
@@ -71,6 +76,7 @@ class GuideService:
         self.context = ContextTracker()
         self.chat = ChatLog()
         self._executor = executor
+        self._transcribe = transcribe
         self._lock = threading.RLock()
         self._session: Optional[GuideSession] = None
         self._session_turn: Optional[int] = None
@@ -99,6 +105,9 @@ class GuideService:
         if action == "ask":
             platform = str(msg.get("platform") or DEFAULT_PLATFORM)
             self._ask(platform, str(msg.get("text", "")).strip(), str(msg.get("origin") or platform))
+        elif action == "ask_audio":
+            platform = str(msg.get("platform") or DEFAULT_PLATFORM)
+            self._ask_audio(platform, msg.get("audio"), str(msg.get("origin") or platform))
         elif action in ("next", "back", "stop", "clear"):
             self._navigate(action)
         elif action == "level":
@@ -154,6 +163,47 @@ class GuideService:
             self._status = _status("thinking", "Thinking...")
             self._publish_locked()
         self._executor(lambda: self._run_ask(token, platform, text, follow_up))
+
+    def _ask_audio(self, platform: str, encoded: object, origin: str) -> None:
+        """Push-to-talk: transcribe locally, then ask with the transcript like a typed question."""
+        if self._transcribe is None:
+            self._set_status(_status("error", "Voice is off. Start apex run with --guide --voice."))
+            return
+        try:
+            pcm = decode_audio(encoded)
+        except VoiceError as exc:
+            self._set_status(_status("error", str(exc)))
+            return
+        with self._lock:
+            self._token += 1
+            token = self._token
+            self._end_locked()
+            self._status = _status("transcribing", "Transcribing your question...")
+            self._publish_locked()
+        self._executor(lambda: self._run_audio(token, platform, pcm, origin))
+
+    def _run_audio(self, token: int, platform: str, pcm: bytes, origin: str) -> None:
+        try:
+            text = (self._transcribe(pcm) or "").strip()
+        except Exception:
+            log.exception("local speech transcription failed")
+            text, error = "", "Could not transcribe the recording. Check the voice install and model files."
+        else:
+            error = "" if text else "No speech detected. Hold the shortcut until you finish speaking."
+        with self._lock:
+            if token != self._token:   # asked, stopped or cleared meanwhile
+                return
+            if error:
+                self._status = _status("error", error)
+                self._publish_locked()
+                return
+        log.info("heard: %s", text)
+        self._ask(platform, text, origin)
+
+    def _set_status(self, status: dict) -> None:
+        with self._lock:
+            self._status = status
+            self._publish_locked()
 
     def _run_ask(self, token: int, platform: str, text: str, earlier: List[str]) -> None:
         try:

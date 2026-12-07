@@ -7,6 +7,7 @@ from .scene import SceneOverlay
 from .style import DOCK, repolish
 from .taskpanel import TaskPanelHighlight
 from .toolbar import ToolbarHighlight
+from .voice_shortcut import PushToTalkShortcut
 
 RECHECK_MS = 500   # how often a step's button or field that is not on screen yet is looked for again
 
@@ -21,18 +22,20 @@ class Hud:
     on_diagnostic(message)   sends a brain request (intent, check, dismiss, feedback)
     scope()                  the edited sketch {"document", "sketch", "revision"} or None
     on_rendered(finding_id)  called after a diagnostic finding was actually drawn
+    on_voice(audio)          sends a push-to-talk recording (base64 PCM); None: no voice button or shortcut
     Routed steps are checked against scope() on every render, so a late frame for another
     sketch or an older revision is never drawn.
     """
 
-    def __init__(self, main_window, on_guide, on_diagnostic=None, scope=None, on_rendered=None):
+    def __init__(self, main_window, on_guide, on_diagnostic=None, scope=None, on_rendered=None,
+                 on_voice=None):
         self.main_window = main_window
         self.scope = scope or (lambda: None)
         self.on_rendered = on_rendered
         send = on_diagnostic or (lambda message: None)
         self.hint = HintCard(lambda finding: send({"action": "dismiss", "finding_id": finding}))
         self.diagnostics = DiagnosticPanel(send)
-        self.panel = ChatPanel(on_guide)
+        self.panel = ChatPanel(on_guide, on_voice)
         self.scene = SceneOverlay()
         self.toolbar = ToolbarHighlight(main_window)
         self.task_panel = TaskPanelHighlight(main_window)
@@ -70,6 +73,8 @@ class Hud:
         self.dock.setWidget(scroll)
         self.dock.setMinimumWidth(320)
         main_window.addDockWidget(QtCore.Qt.RightDockWidgetArea, self.dock)
+        mic = self.panel.voice_recorder()
+        self._shortcut = PushToTalkShortcut(main_window, self.dock, mic) if mic is not None else None
         self._steps = []
         self._status = IDLE
         self._drawn_finding = None
@@ -131,6 +136,8 @@ class Hud:
             self._watch()
 
     def close(self):
+        if self._shortcut is not None:
+            self._shortcut.close()
         self.apply({})
         self.main_window.removeDockWidget(self.dock)
         self.dock.deleteLater()

@@ -75,7 +75,8 @@ plugins take their level from APEX when they connect. Details in `docs/cangi.md`
 
 Useful `apex run` flags: `--backend freecad` (live probes in a detached FreeCAD process; slow),
 `--level socratic|confirmatory`, `--no-inferred`, `--no-inferred-warnings` (by default a confident
-inferred intent may warn; experimental), `--no-brain` (telemetry only), `--guide` (LLM guide, see below).
+inferred intent may warn; experimental), `--no-brain` (telemetry only), `--guide` (LLM guide, see below),
+`--voice` (ask the guide by voice, see below).
 
 ### Guide and local knowledge base (RAG)
 
@@ -129,6 +130,22 @@ it (see `docs/cangi.md`, *Which buttons the guide knows*).
 Retrieval defaults to BM25 (`--rag-mode bm25|hybrid|vector`, `--no-rag` to switch it off): on the
 evaluation it scores MRR 0.863, at least as well as hybrid, without an embedding model. See
 `docs/evidence/rag-eval.txt` and `docs/evidence/rag-guide-comparison.md`.
+
+### Ask by voice in FreeCAD (push-to-talk)
+
+1. Linux only for now: recording uses `parec` or, if that is missing, `arecord` (packages
+   `pulseaudio-utils` / `alsa-utils`).
+2. Install the speech extra once: `uv sync --extra voice`.
+3. Start APEX with the guide and voice: `uv run apex run --dashboard --guide --voice`.
+4. In FreeCAD, hold **Alt+Space** while you speak and release **Space** to ask, or hold **Hold to Ask**
+   in the dock. The shortcut opens the APEX dock if it is hidden.
+
+The microphone records only while the shortcut or button is held (at most 20 seconds) and stops if
+FreeCAD loses focus. The recording goes only to APEX on this machine (voice is off when the plugin
+connects to another host), Whisper transcribes it locally, and only the text is asked, exactly like a
+typed question: it appears in the dock and dashboard chat and uses the knowledge base. Whisper
+(model `base`, English) is downloaded once and loaded when APEX starts. If Alt+Space opens the desktop's window menu, free that
+shortcut in the desktop's keyboard settings (on Cinnamon: *Activate the window menu*).
 
 ## What the brain does (first release)
 

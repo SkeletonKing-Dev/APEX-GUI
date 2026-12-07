@@ -40,3 +40,10 @@ def test_plugin_client_connects_after_hub_starts_and_keeps_queued_events(make_ra
     finally:
         client.stop()
         pipeline.stop()
+
+
+def test_transient_messages_are_dropped_while_offline_not_replayed():
+    client = Client("freecad", "127.0.0.1", 9, lambda frame: None)
+    assert client.send({"op": "guide", "action": "ask_audio", "audio": "AAAA"}, transient=True) is False
+    assert client._outbox.empty()
+    assert client.send({"op": "guide", "action": "next"}) is True

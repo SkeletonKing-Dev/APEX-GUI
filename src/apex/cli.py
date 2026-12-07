@@ -68,8 +68,26 @@ def brain_config(args):
                          policy=PolicyConfig(allow_inferred_warnings=not getattr(args, "no_inferred_warnings", False)))
 
 
+def _transcriber(args):
+    """Local Whisper for push-to-talk questions, or None without --voice."""
+    if not args.voice:
+        return None
+    if not args.guide:
+        sys.exit("error: --voice needs --guide (spoken questions go to the guide)")
+    if args.host not in ("127.0.0.1", "localhost", "::1"):
+        sys.exit("error: --voice only listens on this machine; drop --host or use 127.0.0.1")
+    from .guide import voice
+    if not voice.available():
+        sys.exit("error: voice needs faster-whisper: uv sync --extra voice")
+    log.info("voice: push-to-talk, local Whisper (%s)", voice.WHISPER_MODEL)
+    transcriber = voice.WhisperTranscriber()
+    threading.Thread(target=transcriber.warm_up, name="apex-whisper-load", daemon=True).start()
+    return transcriber
+
+
 def _run(args) -> None:
     chat, backend, knowledge = None, "", None
+    transcribe = _transcriber(args)
     if args.guide:
         chat, backend = _chat_client(args.guide, args.env_file)
         knowledge = _knowledge(args)
@@ -81,7 +99,7 @@ def _run(args) -> None:
         on_event=(lambda e: print(e.to_json(), flush=True)) if args.echo else None,
         brain=not args.no_brain, brain_config=brain_config(args), record=args.record,
         inferrer=None if args.no_brain else load_inferrer(args),
-        dashboard_port=args.dashboard_port if args.dashboard else None)
+        dashboard_port=args.dashboard_port if args.dashboard else None, transcribe=transcribe)
     if app.brain and args.exercise:
         from .brain import exercises
         decl = app.brain.declare(exercises.load(args.exercise))
@@ -295,6 +313,9 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--guide-level", choices=["basic", "intermediate", "advanced"], default="basic",
                    help="how much the guide spells out: basic (default; every click, including switching "
                         "workbench), intermediate or advanced. Can be changed in the FreeCAD dock and dashboard")
+    r.add_argument("--voice", action="store_true",
+                   help="ask the guide by voice: hold Alt+Space in FreeCAD. Transcribed on this machine with "
+                        "Whisper (needs uv sync --extra voice; Linux, parec); only the text reaches the guide")
     r.add_argument("--no-rag", action="store_true", help="guide without the local knowledge base")
     r.add_argument("--rag-mode", choices=["hybrid", "bm25", "vector"], default="bm25",
                    help="retrieval: BM25 (default; best on the retrieval eval, no model needed), "

@@ -125,3 +125,39 @@ def test_cad_state_from_the_plugin_reaches_the_prompt(connect):
         assert "already had work open" in prompts[0] and "already has a model in Plate" in prompts[0]
     finally:
         p.stop()
+
+
+def test_voice_over_the_wire_sends_only_the_transcript_to_the_model(connect):
+    import base64
+    pcm = bytes(16000)
+    audio = base64.b64encode(pcm).decode()
+
+    def transcribe(captured):
+        assert captured == pcm
+        return "model a cube"
+
+    with FakeLLM([completion(PLAN)]) as fake:
+        chat = OpenAICompatClient(LLMConfig("k", fake.base_url, "m", timeout_s=3))
+        p = ApexApp(port=0, chat=chat, transcribe=transcribe)
+        p.start()
+        try:
+            c = connect(p.hub_address)
+            c.send({"platform": "freecad", "op": "guide", "action": "ask_audio", "audio": audio})
+            seen = frames_until(c, lambda f: has(f, "guide:panel"))
+            assert [f["status"]["state"] for f in seen[:2]] == ["transcribing", "thinking"]
+            assert "model a cube" in fake.requests[0]["body"]["messages"][1]["content"]
+            assert audio not in json.dumps(fake.requests)
+        finally:
+            p.stop()
+
+
+def test_voice_with_guide_disabled_reports_how_to_enable(connect):
+    p = ApexApp(port=0)
+    p.start()
+    try:
+        c = connect(p.hub_address)
+        c.send({"platform": "freecad", "op": "guide", "action": "ask_audio", "audio": "AAAA"})
+        frame = c.recv()
+        assert frame["status"]["state"] == "error" and "--guide" in frame["status"]["text"]
+    finally:
+        p.stop()

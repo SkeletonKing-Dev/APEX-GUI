@@ -70,3 +70,19 @@ def test_guide_settings_come_from_the_given_env_file(tmp_path, monkeypatch):
     env.write_text("CANGI_LLM_API_KEY=k\nCANGI_LLM_MODEL=test-model\nCANGI_LLM_BASE_URL=http://example.invalid/v1\n")
     client, backend = _chat_client("cloud", str(env))
     assert client.config.model == "test-model" and backend.startswith("test-model")
+
+
+@pytest.mark.parametrize("argv, message", [
+    (["run", "--voice"], "--guide"),
+    (["run", "--guide", "local", "--voice", "--host", "0.0.0.0"], "this machine"),
+])
+def test_voice_needs_the_guide_and_a_local_hub(argv, message):
+    from apex.cli import _transcriber, build_parser
+    with pytest.raises(SystemExit) as exc:
+        _transcriber(build_parser().parse_args(argv))
+    assert message in str(exc.value)
+
+
+def test_no_voice_means_no_transcriber():
+    from apex.cli import _transcriber, build_parser
+    assert _transcriber(build_parser().parse_args(["run"])) is None
