@@ -99,10 +99,14 @@ def main() -> int:
         chat = ScriptedChat()
         app = ApexApp(port=port, record=recording, inferrer=LearnedInferrer.load(), chat=chat)
         mirror_dashboard_jump(app)
+        edits = []   # opening/closing a sketch arrives as command_start/command_end (guide steps wait on it)
+        app.pipeline.add_event_listener(
+            lambda e: edits.append(e.event_type) if e.entity_type == "sketch" and e.event_type.startswith("command_") else None)
         app.start()
         env = dict(os.environ, FREECAD_USER_HOME=os.path.join(tmp, "home"), CANGI_AUTOSTART="0",
                    APEX_SMOKE_PORT=str(port), APEX_PLUGIN_PATH=str(ROOT / "plugins" / "freecad" / "Cangi"),
-                   APEX_SMOKE_REPORT=os.path.join(tmp, "report.json"))
+                   APEX_SMOKE_REPORT=os.path.join(tmp, "report.json"),
+                   APEX_LOG_DIR=os.path.join(tmp, "logs"))   # never the user's log folder
         if args.shots:
             env["APEX_SMOKE_SHOTS"] = str(Path(args.shots).resolve())
         if not args.show:
@@ -120,6 +124,9 @@ def main() -> int:
         report_path = Path(env["APEX_SMOKE_REPORT"])
         if not report_path.exists():
             print("FreeCAD wrote no smoke report. Its output:\n" + output[-4000:], file=sys.stderr)
+            plugin_log = Path(env["APEX_LOG_DIR"]) / "freecad-plugin.log"
+            if plugin_log.exists():
+                print("Plugin log:\n" + plugin_log.read_text()[-4000:], file=sys.stderr)
             print("SMOKE TEST FAILED")
             return 1
         report = json.loads(report_path.read_text())
@@ -136,7 +143,15 @@ def main() -> int:
         if acks:
             print("publish->HUD render ms: %s" % ", ".join("%.1f" % a["publish_to_render_ms"] for a in acks))
         context_ok = check_cad_context(chat.prompts)
-        ok = report["ok"] and rep["match"] and context_ok
+        edits_ok = "command_start" in edits and "command_end" in edits
+        live = app.guide.catalogs.get("freecad", {})
+        base = app.guide.base_catalogs.get("freecad", {})
+        commands_ok = live is not base and live.get("PartDesign_Body") == "New Body" and "Sketcher_CreateTriangle" in live
+        print("live command list: %s (%d tools, base %d; not in this FreeCAD: %s; added: %s)" % (
+            "ok" if commands_ok else "MISSING", len(live), len(base), ", ".join(sorted(set(base) - set(live))) or "none",
+            ", ".join(sorted(set(live) - set(base))) or "none"))
+        print("sketch open/close events: %s (%s)" % ("ok" if edits_ok else "MISSING", ", ".join(edits) or "none"))
+        ok = report["ok"] and rep["match"] and context_ok and edits_ok and commands_ok
         print("SMOKE TEST %s" % ("PASSED" if ok else "FAILED"))
         return 0 if ok else 1
 

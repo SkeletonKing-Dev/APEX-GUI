@@ -5,9 +5,11 @@ from dataclasses import dataclass
 from typing import Any, Collection, Optional, Tuple
 
 from cangi.schema import EVENT_TYPES
+from .catalog import WORKBENCH_SELECTOR
 
 MAX_STEPS = 12
 MAX_TEXT = 400
+MAX_PANEL = 60
 MAX_RADIUS = 1e6
 SPACES = ("sketch", "world")
 
@@ -36,6 +38,7 @@ class GuideStep:
     tool: Optional[str] = None
     region: Optional[Region] = None
     expect: Optional[Expect] = None
+    panel: Optional[str] = None     # label of a field or button in the task panel (e.g. "Length", "OK")
 
 
 @dataclass(frozen=True)
@@ -85,10 +88,20 @@ def _region(raw: Any) -> Optional[Region]:
         return None
 
 
+# Selecting is not proof that a step is done (clicking a sketch in the tree would finish "open the
+# sketch" at once), so a selection_changed expectation is dropped and the user presses Next instead.
+WEAK_EVENTS = ("selection_changed",)
+
+
 def _expect(raw: Any) -> Optional[Expect]:
-    if not isinstance(raw, dict) or raw.get("event") not in EVENT_TYPES:
+    if not isinstance(raw, dict) or raw.get("event") not in EVENT_TYPES or raw.get("event") in WEAK_EVENTS:
         return None
     return Expect(raw["event"], _text(raw.get("type")).lower())
+
+
+def _switches_workbench(instruction: str) -> bool:
+    text = instruction.lower()
+    return "workbench" in text and any(w in text for w in ("switch", "choose", "select", "change", "open the"))
 
 
 def parse_plan(text: str, tools: Collection[str]) -> GuidePlan:
@@ -104,11 +117,15 @@ def parse_plan(text: str, tools: Collection[str]) -> GuidePlan:
         if not instruction:
             continue
         tool = raw.get("tool")
+        tool = tool if isinstance(tool, str) and tool in tools else None
+        if tool is None and WORKBENCH_SELECTOR in tools and _switches_workbench(instruction):
+            tool = WORKBENCH_SELECTOR   # the model often leaves this out; the drop-down is still the button
         steps.append(GuideStep(
             instruction=instruction,
-            tool=tool if isinstance(tool, str) and tool in tools else None,
+            tool=tool,
             region=_region(raw.get("region")),
-            expect=_expect(raw.get("expect"))))
+            expect=_expect(raw.get("expect")),
+            panel=_text(raw.get("panel"))[:MAX_PANEL] or None))
     if not steps:
         raise PlanError("plan has no usable steps")
     return GuidePlan(_text(data.get("title")) or "Guide", tuple(steps))

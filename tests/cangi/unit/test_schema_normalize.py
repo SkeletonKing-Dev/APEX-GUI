@@ -58,3 +58,15 @@ def test_event_json_and_hash():
     e = Event(1, "freecad", "object_modified", "S", properties={"a": 1})
     assert '"timestamp_ns":1' in e.to_json()
     hash(e)
+
+
+def test_freecad_edit_mode_and_workbench_switch_are_command_events():
+    from cangi.normalize import normalize
+    opened = normalize("freecad", {"ts": 1, "kind": "slotInEdit", "id": "Sketch", "type": "Sketcher::SketchObject"})
+    closed = normalize("freecad", {"ts": 2, "kind": "slotResetEdit", "id": "Sketch", "type": "Sketcher::SketchObject"})
+    switched = normalize("freecad", {"ts": 3, "kind": "workbenchActivated", "id": "PartDesignWorkbench",
+                                     "type": "workbench"})
+    assert (opened.event_type, opened.entity_type) == ("command_start", "sketch")
+    assert (closed.event_type, closed.entity_type) == ("command_end", "sketch")
+    assert (switched.event_type, switched.entity_type, switched.entity_id) == (
+        "command_start", "workbench", "PartDesignWorkbench")

@@ -229,6 +229,7 @@ td.num, th.num { text-align: right; font-family: var(--mono); }
 @keyframes blink { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
 .chat-nav { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
 .chat-nav .grow { flex: 1; }
+.chat-level { display: flex; gap: 8px; align-items: center; margin: 4px 0 8px; }
 .chat-form { display: flex; gap: 8px; margin-top: 10px; }
 .chat-form input { flex: 1; font: inherit; font-size: 14px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
 .chat-current { margin-bottom: 18px; display: grid; gap: 6px; }

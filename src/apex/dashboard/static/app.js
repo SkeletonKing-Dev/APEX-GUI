@@ -543,6 +543,9 @@ function renderChat() {
   $("chat-back").disabled = !active || active.index === 0;
   $("chat-clear").disabled = !c.turns.length;
   $("chat-input").disabled = !c.enabled;
+  const level = $("guide-level");
+  level.disabled = !c.enabled;
+  if (document.activeElement !== level) level.value = c.level || "basic";
   const log = $("chat-log");
   if (!c.enabled) { log.innerHTML = `<div class="muted">${esc(c.reason)}</div>`; }
   else if (!c.turns.length && st.state !== "thinking") { log.innerHTML = `<div class="muted">No conversation yet. Ask here or in the FreeCAD dock.</div>`; }
@@ -581,8 +584,12 @@ async function refreshContext() {
   try {
     const c = await api("/api/guide-context");
     $("ctx-meta").textContent = !c.enabled ? "guide off" : c.has_state ? `${c.history.length} change(s) recorded` : "no CAD state yet";
-    $("chat-context").textContent = !c.enabled ? c.reason
-      : c.has_state ? c.text : "No CAD state yet. It arrives when the FreeCAD plugin connects.\n\n" + c.text;
+    const tools = c.tools
+      ? `\n\nTools listed with the last question: ${c.tools.core} core tools, plus ${c.tools.retrieved.length} retrieved for it:\n`
+        + (c.tools.retrieved.map((t) => `- ${t.label} (${t.tool}, ${t.reason})`).join("\n") || "- none")
+      : "";
+    $("chat-context").textContent = (!c.enabled ? c.reason
+      : c.has_state ? c.text : "No CAD state yet. It arrives when the FreeCAD plugin connects.\n\n" + c.text) + tools;
   } catch (e) { /* dashboard offline: keep the last text */ }
 }
 function watchContext(on) {
@@ -635,6 +642,7 @@ function bind() {
   $("chat-next").addEventListener("click", () => chat("next"));
   $("chat-stop").addEventListener("click", () => chat("stop"));
   $("chat-clear").addEventListener("click", () => chat("clear"));
+  $("guide-level").addEventListener("change", (e) => chat("level", { level: e.target.value }));
   $("chat-log").addEventListener("click", (e) => { const li = e.target.closest("[data-goto]"); if (li) chat("goto", { index: +li.dataset.goto }); });
   $("hud-check").addEventListener("click", () => message("check"));
   $("hud-dismiss").addEventListener("click", () => message("dismiss", { finding_id: $("hud-dismiss").dataset.finding }));

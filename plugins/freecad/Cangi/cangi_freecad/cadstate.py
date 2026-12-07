@@ -20,6 +20,7 @@ import logging
 log = logging.getLogger("cangi.cadstate")
 
 MAX_OBJECTS = 150
+MAX_SHAPE = 40           # sketch elements sent per sketch
 MAX_SELECTION = 20
 # Helper objects every Body or Part carries; listing them only adds noise.
 ORIGIN_TYPES = ("App::Origin", "App::Line", "App::Plane", "App::Point")
@@ -68,6 +69,36 @@ def _is_origin(obj):
         getattr(p, "TypeId", "") == "App::Origin" for p in getattr(obj, "InList", []) or [])
 
 
+def _round(v):
+    if isinstance(v, float):
+        return round(v, 3)
+    if isinstance(v, list):
+        return [_round(x) for x in v]
+    return v
+
+
+def _shape(obj):
+    """The sketch's elements in sketch coordinates (mm), so the guide knows where things are."""
+    from .snapshot import geometry_record
+    out = []
+    for i, geo in enumerate(getattr(obj, "Geometry", []) or []):
+        if len(out) >= MAX_SHAPE:
+            break
+        try:
+            construction = bool(obj.getConstruction(i))
+        except Exception:
+            construction = False
+        rec = geometry_record("g%d" % i, geo, construction)
+        if rec["kind"] == "unknown":
+            item = {"kind": str(rec["params"].get("native", "unknown")).lower()}
+        else:
+            item = dict({"kind": rec["kind"]}, **{k: _round(v) for k, v in rec["params"].items()})
+        if construction:
+            item["construction"] = True
+        out.append(item)
+    return out
+
+
 def _sketch_props(obj):
     out = {"geometry": len(getattr(obj, "Geometry", []) or []),
            "constraints": len(getattr(obj, "Constraints", []) or [])}
@@ -87,6 +118,12 @@ def _sketch_props(obj):
     on = _link_name(support[0] if isinstance(support, (list, tuple)) and support else support)
     if on:
         out["on"] = on
+    try:
+        shape = _shape(obj)
+    except Exception:
+        shape = []
+    if shape:
+        out["shape"] = shape
     return out
 
 
@@ -152,6 +189,13 @@ def read():
         if vp is not None:
             obj = vp.Object
             state["edit"] = {"document": obj.Document.Name, "object": obj.Name, "type": obj.TypeId}
+    except Exception:
+        pass
+    try:
+        from .taskpanel import describe as describe_panel
+        panel = describe_panel(Gui.getMainWindow())
+        if panel:
+            state["task_panel"] = panel
     except Exception:
         pass
     try:

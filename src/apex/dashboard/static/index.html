@@ -158,6 +158,13 @@
           <span><span id="chat-backend" class="muted small"></span> <span id="chat-status" class="pill"></span></span>
         </header>
         <p class="muted small">The same conversation as the APEX dock in FreeCAD. Ask, step or jump from either side.</p>
+        <label class="chat-level muted small">Explain for
+          <select id="guide-level" title="How much the guide spells out. Applies to the next question.">
+            <option value="basic">Beginner (explain everything)</option>
+            <option value="intermediate">Intermediate</option>
+            <option value="advanced">Advanced (brief)</option>
+          </select>
+        </label>
         <div id="chat-log" class="chat-log" aria-live="polite"></div>
         <div class="chat-nav">
           <button class="btn small" id="chat-back">◀ Back</button>

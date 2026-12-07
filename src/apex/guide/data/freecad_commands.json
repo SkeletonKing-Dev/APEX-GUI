@@ -1,0 +1,5247 @@
+{
+ "freecad": "1.1.3",
+ "generator": "tools/update_freecad_commands.py",
+ "workbenches": {
+  "AssemblyWorkbench": "Assembly",
+  "BIMWorkbench": "BIM",
+  "CAMWorkbench": "CAM",
+  "DraftWorkbench": "Draft",
+  "FemWorkbench": "FEM",
+  "InspectionWorkbench": "Inspection",
+  "MaterialWorkbench": "Material",
+  "MeshWorkbench": "Mesh",
+  "OpenSCADWorkbench": "OpenSCAD",
+  "PartDesignWorkbench": "Part Design",
+  "PartWorkbench": "Part",
+  "PointsWorkbench": "Points",
+  "ReverseEngineeringWorkbench": "Reverse Engineering",
+  "RobotWorkbench": "Robot",
+  "SketcherWorkbench": "Sketcher",
+  "SpreadsheetWorkbench": "Spreadsheet",
+  "SurfaceWorkbench": "Surface",
+  "TechDrawWorkbench": "TechDraw",
+  "TestWorkbench": "Test Framework"
+ },
+ "commands": {
+  "Arch_Add": {
+   "label": "Add Component",
+   "tip": "Adds the selected components to the active object",
+   "toolbar": "Object Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "Arch_Axis": {
+   "label": "Axis",
+   "tip": "Creates a set of axes",
+   "toolbar": "Annotation Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "Arch_AxisSystem": {
+   "label": "Axis System",
+   "tip": "Creates an axis system from a set of axes",
+   "toolbar": "Annotation Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "Arch_Building": {
+   "label": "Building",
+   "tip": "Creates a building object",
+   "toolbar": "3D/BIM Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "Arch_CurtainWall": {
+   "label": "Curtain Wall",
+   "tip": "Creates a curtain wall object from selected line or from scratch",
+   "toolbar": "3D/BIM Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "Arch_CutPlane": {
+   "label": "Cut With Plane",
+   "tip": "Cut an object with a plane",
+   "toolbar": "3D Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "Arch_Equipment": {
+   "label": "Equipment",
+   "tip": "Creates an equipment from a selected object (Part or Mesh)",
+   "toolbar": "3D/BIM Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "Arch_Fence": {
+   "label": "Fence",
+   "tip": "Creates a fence object from a selected section, post and path",
+   "toolbar": "3D/BIM Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "Arch_Frame": {
+   "label": "Frame",
+   "tip": "Creates a frame object from a planar 2D object (the extrusion path(s)) and a profile",
+   "toolbar": "3D/BIM Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "Arch_Grid": {
+   "label": "Grid",
+   "tip": "Creates a customizable grid object",
+   "toolbar": "Annotation Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "Arch_Level": {
+   "label": "Level",
+   "tip": "Creates a building part object that represents a level",
+   "toolbar": "3D/BIM Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "Arch_Panel": {
+   "label": "Panel",
+   "tip": "Creates a panel object from scratch or from a selected object (sketch, wire, face or solid)",
+   "toolbar": "3D/BIM Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "Arch_Pipe": {
+   "label": "Pipe",
+   "tip": "Creates a pipe object from a given wire or line",
+   "toolbar": "3D/BIM Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "Arch_PipeConnector": {
+   "label": "Connector",
+   "tip": "Creates a connector between 2 or 3 selected pipes",
+   "toolbar": "3D/BIM Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "Arch_Rebar": {
+   "label": "Custom Rebar",
+   "tip": "Creates a reinforcement bar from the selected face of solid object and/or a sketch",
+   "toolbar": "3D/BIM Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "Arch_Remove": {
+   "label": "Remove Component",
+   "tip": "Removes the selected components from their parents, or creates a hole in a component",
+   "toolbar": "Object Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "Arch_Roof": {
+   "label": "Roof",
+   "tip": "Creates a roof object from the selected wire",
+   "toolbar": "3D/BIM Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "Arch_Schedule": {
+   "label": "Schedule",
+   "tip": "Creates a schedule to collect data from the model",
+   "toolbar": "Manage Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "Arch_SectionPlane": {
+   "label": "Section Plane",
+   "tip": "Creates a section plane object, including the selected objects",
+   "toolbar": "Annotation Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "Arch_Site": {
+   "label": "Site",
+   "tip": "Creates a site including selected objects",
+   "toolbar": "3D/BIM Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "Arch_Space": {
+   "label": "Space",
+   "tip": "Creates a space object from selected boundary objects",
+   "toolbar": "3D/BIM Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "Arch_Stairs": {
+   "label": "Stairs",
+   "tip": "Creates a flight of stairs",
+   "toolbar": "3D/BIM Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "Arch_Truss": {
+   "label": "Truss",
+   "tip": "Creates a truss object from the selected line or from scratch",
+   "toolbar": "3D/BIM Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "Arch_Wall": {
+   "label": "Wall",
+   "tip": "Creates a wall object from scratch or from a selected object (wire, face or solid)",
+   "toolbar": "3D/BIM Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "Arch_Window": {
+   "label": "Window",
+   "tip": "Creates a window object from a selected object (wire, rectangle or sketch)",
+   "toolbar": "3D/BIM Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "Assembly_CreateAssembly": {
+   "label": "New Assembly",
+   "tip": "Creates an assembly object in the current document, or in the current active assembly (if any)",
+   "toolbar": "Assembly",
+   "group": null,
+   "workbenches": [
+    "AssemblyWorkbench"
+   ]
+  },
+  "Assembly_CreateBom": {
+   "label": "Bill of Materials",
+   "tip": "<p>Creates a bill of materials of the current assembly",
+   "toolbar": "Assembly",
+   "group": null,
+   "workbenches": [
+    "AssemblyWorkbench"
+   ]
+  },
+  "Assembly_CreateJointAngle": {
+   "label": "Angle Joint",
+   "tip": "Creates an angle joint that fixes the angle between the Z-axis of the selected coordinate systems",
+   "toolbar": "Assembly Joints",
+   "group": null,
+   "workbenches": [
+    "AssemblyWorkbench"
+   ]
+  },
+  "Assembly_CreateJointBall": {
+   "label": "Ball Joint",
+   "tip": "Creates a ball joint that connects parts at a point, allowing unrestricted movement as long as the connection…",
+   "toolbar": "Assembly Joints",
+   "group": null,
+   "workbenches": [
+    "AssemblyWorkbench"
+   ]
+  },
+  "Assembly_CreateJointCylindrical": {
+   "label": "Cylindrical Joint",
+   "tip": "Creates a cylindrical joint that allows rotation around and translation along a single axis between assembled…",
+   "toolbar": "Assembly Joints",
+   "group": null,
+   "workbenches": [
+    "AssemblyWorkbench"
+   ]
+  },
+  "Assembly_CreateJointDistance": {
+   "label": "Distance Joint",
+   "tip": "<p>Creates a distance joint that fixes the distance between the selected objects</p><p>Creates one of several…",
+   "toolbar": "Assembly Joints",
+   "group": null,
+   "workbenches": [
+    "AssemblyWorkbench"
+   ]
+  },
+  "Assembly_CreateJointFixed": {
+   "label": "Fixed Joint",
+   "tip": "<p>1 - If an assembly is active : Creates a joint permanently locking two parts together, preventing any move…",
+   "toolbar": "Assembly Joints",
+   "group": null,
+   "workbenches": [
+    "AssemblyWorkbench"
+   ]
+  },
+  "Assembly_CreateJointGearBelt": {
+   "label": "Gears/Belt Joint",
+   "tip": "<p>Creates a gears or belt joint that links 2 rotating gears together</p><p>Select the same coordinate system…",
+   "toolbar": "Assembly Joints",
+   "group": null,
+   "workbenches": [
+    "AssemblyWorkbench"
+   ]
+  },
+  "Assembly_CreateJointParallel": {
+   "label": "Parallel Joint",
+   "tip": "Creates a parallel joint that makes the Z-axis of the selected coordinate systems parallel",
+   "toolbar": "Assembly Joints",
+   "group": null,
+   "workbenches": [
+    "AssemblyWorkbench"
+   ]
+  },
+  "Assembly_CreateJointPerpendicular": {
+   "label": "Perpendicular Joint",
+   "tip": "Creates a perpendicular joint that makes the Z-axis of the selected coordinate systems perpendicular",
+   "toolbar": "Assembly Joints",
+   "group": null,
+   "workbenches": [
+    "AssemblyWorkbench"
+   ]
+  },
+  "Assembly_CreateJointRackPinion": {
+   "label": "Rack and Pinion Joint",
+   "tip": "<p>Creates a rack and pinion joint that links a part with a sliding joint to a part with a revolute joint</p>…",
+   "toolbar": "Assembly Joints",
+   "group": null,
+   "workbenches": [
+    "AssemblyWorkbench"
+   ]
+  },
+  "Assembly_CreateJointRevolute": {
+   "label": "Revolute Joint",
+   "tip": "Creates a revolute joint allowing rotation around a single axis between selected parts",
+   "toolbar": "Assembly Joints",
+   "group": null,
+   "workbenches": [
+    "AssemblyWorkbench"
+   ]
+  },
+  "Assembly_CreateJointScrew": {
+   "label": "Screw Joint",
+   "tip": "<p>Creates a screw joint that links a part with a sliding joint to a part with a revolute joint</p><p>Select…",
+   "toolbar": "Assembly Joints",
+   "group": null,
+   "workbenches": [
+    "AssemblyWorkbench"
+   ]
+  },
+  "Assembly_CreateJointSlider": {
+   "label": "Slider Joint",
+   "tip": "Creates a slider joint that allows linear movement along a single axis, but restricts rotation between select…",
+   "toolbar": "Assembly Joints",
+   "group": null,
+   "workbenches": [
+    "AssemblyWorkbench"
+   ]
+  },
+  "Assembly_CreateSimulation": {
+   "label": "Simulation",
+   "tip": "Creates a new simulation of the current assembly",
+   "toolbar": "Assembly",
+   "group": null,
+   "workbenches": [
+    "AssemblyWorkbench"
+   ]
+  },
+  "Assembly_CreateView": {
+   "label": "Exploded View",
+   "tip": "Creates an exploded view of the current assembly",
+   "toolbar": "Assembly",
+   "group": null,
+   "workbenches": [
+    "AssemblyWorkbench"
+   ]
+  },
+  "Assembly_Insert": {
+   "label": "Insert Component",
+   "tip": "<p>Inserts a component into the active assembly",
+   "toolbar": "Assembly",
+   "group": null,
+   "workbenches": [
+    "AssemblyWorkbench"
+   ]
+  },
+  "Assembly_SolveAssembly": {
+   "label": "Solve Assembly",
+   "tip": "Solves the currently active assembly",
+   "toolbar": "Assembly",
+   "group": null,
+   "workbenches": [
+    "AssemblyWorkbench"
+   ]
+  },
+  "Assembly_ToggleGrounded": {
+   "label": "Toggle Grounded",
+   "tip": "<p>Toggles the grounding of a part.</p><p>Grounding a part permanently locks its position in the assembly, pr…",
+   "toolbar": "Assembly Joints",
+   "group": null,
+   "workbenches": [
+    "AssemblyWorkbench"
+   ]
+  },
+  "BIM_Beam": {
+   "label": "Beam",
+   "tip": "Creates a beam between two points",
+   "toolbar": "3D/BIM Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "BIM_Classification": {
+   "label": "Manage Classification",
+   "tip": "Manages classification systems and apply classification to objects",
+   "toolbar": "Manage Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "BIM_Clone": {
+   "label": "Clone",
+   "tip": "Clones selected objects to another location",
+   "toolbar": "General Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "BIM_Column": {
+   "label": "Column",
+   "tip": "Creates a column at a specified location",
+   "toolbar": "3D/BIM Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "BIM_Common": {
+   "label": "Intersection",
+   "tip": "Creates an intersection of two shapes",
+   "toolbar": "3D Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "BIM_Copy": {
+   "label": "Copy",
+   "tip": "Copies selected objects to another location",
+   "toolbar": "General Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "BIM_Create2DViews": {
+   "label": "Create 2D Views",
+   "tip": "Create 2D Views",
+   "toolbar": "Annotation Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "BIM_Cut": {
+   "label": "Difference",
+   "tip": "Creates a difference between two shapes",
+   "toolbar": "3D Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "BIM_DimensionAligned": {
+   "label": "Aligned Dimension",
+   "tip": "Creates an aligned dimension",
+   "toolbar": "Annotation Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "BIM_DimensionHorizontal": {
+   "label": "Horizontal Dimension",
+   "tip": "Creates an horizontal dimension",
+   "toolbar": "Annotation Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "BIM_DimensionVertical": {
+   "label": "Vertical Dimension",
+   "tip": "Creates a vertical dimension",
+   "toolbar": "Annotation Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "BIM_Door": {
+   "label": "Door",
+   "tip": "Places a door at a given location",
+   "toolbar": "3D/BIM Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "BIM_Extrude": {
+   "label": "Extrude",
+   "tip": "Extrudes a selected 2D shape",
+   "toolbar": "3D Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "BIM_Fuse": {
+   "label": "Union",
+   "tip": "Creates a union of several shapes",
+   "toolbar": "3D Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "BIM_GenericTools": {
+   "label": "Generic 3D Tools",
+   "tip": "Generic 3D Tools",
+   "toolbar": "3D/BIM Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "BIM_IfcElements": {
+   "label": "Manage IFC Elements",
+   "tip": "Manages how the different elements of the BIM project will be exported to IFC",
+   "toolbar": "Manage Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "BIM_IfcProperties": {
+   "label": "Manage IFC Properties",
+   "tip": "Manages the different IFC properties of the BIM objects",
+   "toolbar": "Manage Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "BIM_IfcQuantities": {
+   "label": "Manage IFC Quantities",
+   "tip": "Manages how the quantities of different elements of the BIM project will be exported to IFC",
+   "toolbar": "Manage Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "BIM_Layers": {
+   "label": "Manage Layers",
+   "tip": "Sets/modifies the different layers of your BIM project",
+   "toolbar": "Manage Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "BIM_Leader": {
+   "label": "Leader",
+   "tip": "Creates a polyline with an arrow at its endpoint",
+   "toolbar": "Annotation Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "BIM_Material": {
+   "label": "Material",
+   "tip": "Sets or creates a material for selected objects",
+   "toolbar": "Manage Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "BIM_Offset2D": {
+   "label": "2D Offset",
+   "tip": "Utility to offset planar shapes",
+   "toolbar": "2D Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "BIM_Preflight": {
+   "label": "Preflight Checks",
+   "tip": "Checks several characteristics of this model before exporting to IFC",
+   "toolbar": "Manage Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "BIM_ProjectManager": {
+   "label": "Setup Project",
+   "tip": "Creates or manages a BIM project",
+   "toolbar": "Manage Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "BIM_Setup": {
+   "label": "BIM Setup",
+   "tip": "Sets common FreeCAD preferences for a BIM workflow",
+   "toolbar": "Manage Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "BIM_SimpleCopy": {
+   "label": "Create Simple Copy",
+   "tip": "Creates a simple non-parametric copy",
+   "toolbar": "General Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "BIM_Sketch": {
+   "label": "Sketch",
+   "tip": "Creates a new sketch in the current working plane",
+   "toolbar": "Drafting Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "BIM_Slab": {
+   "label": "Slab",
+   "tip": "Creates a slab from a planar shape",
+   "toolbar": "3D/BIM Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "BIM_TDPage": {
+   "label": "New Page",
+   "tip": "Creates a new TechDraw page from a template",
+   "toolbar": "Annotation Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "BIM_TDView": {
+   "label": "New View",
+   "tip": "Inserts a drawing view on a page",
+   "toolbar": "Annotation Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "BIM_Text": {
+   "label": "Text",
+   "tip": "Create a text in the current 3D view or TechDraw page",
+   "toolbar": "Annotation Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "BIM_Views": {
+   "label": "Views Manager",
+   "tip": "Shows or hides the views manager",
+   "toolbar": "Manage Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "BIM_Windows": {
+   "label": "Manage Doors and Windows",
+   "tip": "Manages the different doors and windows of the BIM project",
+   "toolbar": "Manage Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "CAM_Adaptive": {
+   "label": "Adaptive",
+   "tip": "Adaptive clearing and profiling",
+   "toolbar": "New Operations",
+   "group": null,
+   "workbenches": [
+    "CAMWorkbench"
+   ]
+  },
+  "CAM_Array": {
+   "label": "Array",
+   "tip": "Creates an array from selected toolpaths",
+   "toolbar": "Path Modification",
+   "group": null,
+   "workbenches": [
+    "CAMWorkbench"
+   ]
+  },
+  "CAM_DressupTools": {
+   "label": "Dressup Operations",
+   "tip": "Dressup Operations",
+   "toolbar": "Path Modification",
+   "group": null,
+   "workbenches": [
+    "CAMWorkbench"
+   ]
+  },
+  "CAM_Drilling": {
+   "label": "Drilling",
+   "tip": "Creates a Drilling toolpath from the features of a base object",
+   "toolbar": "New Operations",
+   "group": null,
+   "workbenches": [
+    "CAMWorkbench"
+   ]
+  },
+  "CAM_EngraveTools": {
+   "label": "Engraving Operations",
+   "tip": "Engraving Operations",
+   "toolbar": "New Operations",
+   "group": null,
+   "workbenches": [
+    "CAMWorkbench"
+   ]
+  },
+  "CAM_Helix": {
+   "label": "Helix",
+   "tip": "Creates a Helical toolpath from the features of a base object",
+   "toolbar": "New Operations",
+   "group": null,
+   "workbenches": [
+    "CAMWorkbench"
+   ]
+  },
+  "CAM_Inspect": {
+   "label": "Inspect Toolpath",
+   "tip": "Inspects the contents of a toolpath object",
+   "toolbar": "Tool Commands",
+   "group": null,
+   "workbenches": [
+    "CAMWorkbench"
+   ]
+  },
+  "CAM_Job": {
+   "label": "New Job",
+   "tip": "Creates a CAM job",
+   "toolbar": "Project Setup",
+   "group": null,
+   "workbenches": [
+    "CAMWorkbench"
+   ]
+  },
+  "CAM_MillFace": {
+   "label": "Face",
+   "tip": "Create a Facing Operation from a model or face",
+   "toolbar": "New Operations",
+   "group": null,
+   "workbenches": [
+    "CAMWorkbench"
+   ]
+  },
+  "CAM_OpActiveToggle": {
+   "label": "Toggle Operation",
+   "tip": "Toggles the active state of the operation",
+   "toolbar": "Tool Commands",
+   "group": null,
+   "workbenches": [
+    "CAMWorkbench"
+   ]
+  },
+  "CAM_OperationCopy": {
+   "label": "Copy Operation",
+   "tip": "Copies the operation in the job",
+   "toolbar": "Path Modification",
+   "group": null,
+   "workbenches": [
+    "CAMWorkbench"
+   ]
+  },
+  "CAM_Pocket3D": {
+   "label": "3D Pocket",
+   "tip": "Creates a 3D Pocket toolpath from a face or faces",
+   "toolbar": "New Operations",
+   "group": null,
+   "workbenches": [
+    "CAMWorkbench"
+   ]
+  },
+  "CAM_Pocket_Shape": {
+   "label": "Pocket Shape",
+   "tip": "Creates a pocket toolpath from a face or faces",
+   "toolbar": "New Operations",
+   "group": null,
+   "workbenches": [
+    "CAMWorkbench"
+   ]
+  },
+  "CAM_Post": {
+   "label": "Post Process",
+   "tip": "Post Processes the selected job",
+   "toolbar": "Project Setup",
+   "group": null,
+   "workbenches": [
+    "CAMWorkbench"
+   ]
+  },
+  "CAM_Profile": {
+   "label": "Profile",
+   "tip": "Profile entire model, selected face(s) or selected edge(s)",
+   "toolbar": "New Operations",
+   "group": null,
+   "workbenches": [
+    "CAMWorkbench"
+   ]
+  },
+  "CAM_Sanity": {
+   "label": "Sanity Check",
+   "tip": "Checks the CAM job for common errors",
+   "toolbar": "Project Setup",
+   "group": null,
+   "workbenches": [
+    "CAMWorkbench"
+   ]
+  },
+  "CAM_SelectLoop": {
+   "label": "Finish Selecting Loop",
+   "tip": "Completes the selection of edges that form a loop Select one edge to search loop edges in horizontal plane Se…",
+   "toolbar": "Tool Commands",
+   "group": null,
+   "workbenches": [
+    "CAMWorkbench"
+   ]
+  },
+  "CAM_SimTools": {
+   "label": "Simulators",
+   "tip": "Simulators",
+   "toolbar": "Tool Commands",
+   "group": null,
+   "workbenches": [
+    "CAMWorkbench"
+   ]
+  },
+  "CAM_SimpleCopy": {
+   "label": "Simple Copy",
+   "tip": "Creates a non-parametric copy of another toolpath",
+   "toolbar": "Path Modification",
+   "group": null,
+   "workbenches": [
+    "CAMWorkbench"
+   ]
+  },
+  "CAM_Slot": {
+   "label": "Slot",
+   "tip": "Create a Slot operation from selected geometry or custom points",
+   "toolbar": "New Operations",
+   "group": null,
+   "workbenches": [
+    "CAMWorkbench"
+   ]
+  },
+  "CAM_ToolBitDock": {
+   "label": "Add toolbit…",
+   "tip": "Opens the toolbit selection dialog",
+   "toolbar": "Tool Commands",
+   "group": null,
+   "workbenches": [
+    "CAMWorkbench"
+   ]
+  },
+  "Draft_AddConstruction": {
+   "label": "Add to Construction Group",
+   "tip": "Adds the selected objects to the construction group, and changes their appearance to the construction style",
+   "toolbar": "Draft Utility",
+   "group": null,
+   "workbenches": [
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_AddNamedGroup": {
+   "label": "New Named Group",
+   "tip": "Adds a group with a given name",
+   "toolbar": "Draft Utility",
+   "group": null,
+   "workbenches": [
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_AddToGroup": {
+   "label": "Add to Group",
+   "tip": "Adds selected objects to a group, or removes them from any group",
+   "toolbar": "Draft Utility",
+   "group": null,
+   "workbenches": [
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_AddToLayer": {
+   "label": "Add to Layer",
+   "tip": "Adds selected objects to a layer, or removes them from any layer",
+   "toolbar": "Draft Utility",
+   "group": null,
+   "workbenches": [
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_AnnotationStyleEditor": {
+   "label": "Annotation Styles",
+   "tip": "Opens an editor to manage or create annotation styles",
+   "toolbar": "Manage Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Arc": {
+   "label": "Arc",
+   "tip": "Creates a circular arc from a center point and a radius",
+   "toolbar": "Drafting Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "Draft_ArcTools": {
+   "label": "Arc Tools",
+   "tip": "Tools to create various types of circular arcs",
+   "toolbar": "Draft Creation",
+   "group": null,
+   "workbenches": [
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Arc_3Points": {
+   "label": "Arc From 3 Points",
+   "tip": "Creates a circular arc from 3 points",
+   "toolbar": "Drafting Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "Draft_ArrayTools": {
+   "label": "Array Tools",
+   "tip": "Tools to create various types of arrays, including rectangular, polar, circular, path, and point arrays",
+   "toolbar": "Draft Modification",
+   "group": null,
+   "workbenches": [
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_BSpline": {
+   "label": "B-Spline",
+   "tip": "Creates a multiple-point B-spline",
+   "toolbar": "Drafting Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_BezCurve": {
+   "label": "Bézier Curve",
+   "tip": "Creates an n-degree Bézier curve",
+   "toolbar": "Drafting Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "Draft_BezierTools": {
+   "label": "Bézier Tools",
+   "tip": "Tools to create various types of Bézier curves",
+   "toolbar": "Draft Creation",
+   "group": null,
+   "workbenches": [
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Circle": {
+   "label": "Circle",
+   "tip": "Creates a circle (full circular arc)",
+   "toolbar": "Drafting Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Clone": {
+   "label": "Clone",
+   "tip": "Creates a clone of the selected objects",
+   "toolbar": "Draft Modification",
+   "group": null,
+   "workbenches": [
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_CubicBezCurve": {
+   "label": "Cubic Bézier Curve",
+   "tip": "Creates a Bézier curve made of 2nd degree (quadratic) and 3rd degree (cubic) segments",
+   "toolbar": "Drafting Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "Draft_Dimension": {
+   "label": "Dimension",
+   "tip": "Creates a linear dimension for a straight edge, a circular edge, or 2 picked points, or an angular dimension…",
+   "toolbar": "Draft Annotation",
+   "group": null,
+   "workbenches": [
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Downgrade": {
+   "label": "Downgrade",
+   "tip": "Downgrades the selected objects into simpler shapes",
+   "toolbar": "Object Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Draft2Sketch": {
+   "label": "Draft to Sketch",
+   "tip": "Converts bidirectionally between Draft objects and sketches",
+   "toolbar": "2D Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Edit": {
+   "label": "Edit",
+   "tip": "Edits the active object",
+   "toolbar": "Draft Modification",
+   "group": null,
+   "workbenches": [
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Ellipse": {
+   "label": "Ellipse",
+   "tip": "Creates an ellipse",
+   "toolbar": "Drafting Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Facebinder": {
+   "label": "Facebinder",
+   "tip": "Creates a facebinder from the selected faces",
+   "toolbar": "Draft Creation",
+   "group": null,
+   "workbenches": [
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Fillet": {
+   "label": "Fillet",
+   "tip": "Creates a fillet between 2 selected edges",
+   "toolbar": "Drafting Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_FlipDimension": {
+   "label": "Flip Dimension",
+   "tip": "Flips the normal direction of the selected dimensions (linear, radial, angular)",
+   "toolbar": "Draft Modification",
+   "group": null,
+   "workbenches": [
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Hatch": {
+   "label": "Hatch",
+   "tip": "Creates hatches on the faces of a selected object",
+   "toolbar": "Annotation Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Join": {
+   "label": "Join",
+   "tip": "Joins the selected lines or polylines into a single object",
+   "toolbar": "2D Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Label": {
+   "label": "Label",
+   "tip": "Creates a label, optionally attached to a selected object or subelement",
+   "toolbar": "Annotation Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_LayerManager": {
+   "label": "Manage Layers",
+   "tip": "Allows to modify the layers",
+   "toolbar": "Draft Utility",
+   "group": null,
+   "workbenches": [
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Line": {
+   "label": "Line",
+   "tip": "Creates a 2-point line",
+   "toolbar": "Drafting Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Mirror": {
+   "label": "Mirror",
+   "tip": "Mirrors the selected objects along a line defined by 2 points",
+   "toolbar": "3D Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Move": {
+   "label": "Move",
+   "tip": "Moves the selected objects",
+   "toolbar": "General Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Offset": {
+   "label": "Offset",
+   "tip": "Offsets the selected object",
+   "toolbar": "2D Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_OrthoArray": {
+   "label": "Array",
+   "tip": "Creates copies of the selected object in an orthogonal pattern",
+   "toolbar": "3D Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "Draft_PathArray": {
+   "label": "Path Array",
+   "tip": "Creates copies of the selected object along a selected path",
+   "toolbar": "3D Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "Draft_Point": {
+   "label": "Point",
+   "tip": "Creates a point",
+   "toolbar": "Drafting Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_PointArray": {
+   "label": "Point Array",
+   "tip": "Creates copies of the selected object at the points of a point object",
+   "toolbar": "3D Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "Draft_PolarArray": {
+   "label": "Polar Array",
+   "tip": "Creates copies of the selected object in a polar pattern",
+   "toolbar": "3D Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench"
+   ]
+  },
+  "Draft_Polygon": {
+   "label": "Polygon",
+   "tip": "Creates a regular polygon (triangle, square, pentagon…)",
+   "toolbar": "Drafting Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Rectangle": {
+   "label": "Rectangle",
+   "tip": "Creates a 2-point rectangle",
+   "toolbar": "Drafting Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Rotate": {
+   "label": "Rotate",
+   "tip": "Rotates the selected objects",
+   "toolbar": "General Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Scale": {
+   "label": "Scale",
+   "tip": "Scales the selected objects from a base point",
+   "toolbar": "2D Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_SelectGroup": {
+   "label": "Select Group",
+   "tip": "Selects the contents of selected groups",
+   "toolbar": "Draft Utility",
+   "group": null,
+   "workbenches": [
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Shape2DView": {
+   "label": "Shape 2D View",
+   "tip": "Creates a 2D projection of the selected objects on the XY-plane",
+   "toolbar": "Draft Modification",
+   "group": null,
+   "workbenches": [
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_ShapeString": {
+   "label": "Shape From Text",
+   "tip": "Creates a shape from a text string and a specified font",
+   "toolbar": "Annotation Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Slope": {
+   "label": "Set Slope",
+   "tip": "Sets the slope of the selected line by changing the value of the Z value of one of its points",
+   "toolbar": "Draft Modification",
+   "group": null,
+   "workbenches": [
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Snap_Angle": {
+   "label": "Snap Angle",
+   "tip": "Snaps to the special cardinal points on circular edges, at multiples of 30° and 45°",
+   "toolbar": "Draft Snap",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Snap_Center": {
+   "label": "Snap Center",
+   "tip": "Snaps to the center point of faces and circular edges, and to the placement point of working plane proxies an…",
+   "toolbar": "Draft Snap",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Snap_Dimensions": {
+   "label": "Snap Dimensions",
+   "tip": "Shows temporary X and Y dimensions",
+   "toolbar": "Draft Snap",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Snap_Endpoint": {
+   "label": "Snap Endpoint",
+   "tip": "Snaps to the endpoints of edges",
+   "toolbar": "Draft Snap",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Snap_Extension": {
+   "label": "Snap Extension",
+   "tip": "Snaps to an imaginary line that extends beyond the endpoints of straight edges",
+   "toolbar": "Draft Snap",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Snap_Grid": {
+   "label": "Snap Grid",
+   "tip": "Snaps to the intersections of grid lines",
+   "toolbar": "Draft Snap",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Snap_Intersection": {
+   "label": "Snap Intersection",
+   "tip": "Snaps to the intersection of 2 edges, and the intersection of a face and an edge",
+   "toolbar": "Draft Snap",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Snap_Lock": {
+   "label": "Snap Lock",
+   "tip": "Enables or disables snapping globally",
+   "toolbar": "Draft Snap",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Snap_Midpoint": {
+   "label": "Snap Midpoint",
+   "tip": "Snaps to the midpoint of edges",
+   "toolbar": "Draft Snap",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Snap_Near": {
+   "label": "Snap Near",
+   "tip": "Snaps to the nearest point on faces and edges",
+   "toolbar": "Draft Snap",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Snap_Ortho": {
+   "label": "Snap Ortho",
+   "tip": "Snaps to imaginary lines that cross the previous point at multiples of 45°",
+   "toolbar": "Draft Snap",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Snap_Parallel": {
+   "label": "Snap Parallel",
+   "tip": "Snaps to an imaginary line parallel to straight edges",
+   "toolbar": "Draft Snap",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Snap_Perpendicular": {
+   "label": "Snap Perpendicular",
+   "tip": "Snaps to the perpendicular points on faces and edges",
+   "toolbar": "Draft Snap",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Snap_Special": {
+   "label": "Snap Special",
+   "tip": "Snaps to special points defined by the object",
+   "toolbar": "Draft Snap",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Snap_WorkingPlane": {
+   "label": "Snap Working Plane",
+   "tip": "Projects snap points onto the current working plane",
+   "toolbar": "Draft Snap",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Split": {
+   "label": "Split",
+   "tip": "Splits the selected line or polyline at a specified point",
+   "toolbar": "2D Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Stretch": {
+   "label": "Stretch",
+   "tip": "Stretches the selected objects",
+   "toolbar": "2D Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_SubelementHighlight": {
+   "label": "Highlight Subelements",
+   "tip": "Highlights the subelements of the selected objects, to be able to move, rotate, and scale them",
+   "toolbar": "Draft Modification",
+   "group": null,
+   "workbenches": [
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Text": {
+   "label": "Text",
+   "tip": "Creates a multi-line annotation",
+   "toolbar": "Draft Annotation",
+   "group": null,
+   "workbenches": [
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_ToggleDisplayMode": {
+   "label": "Toggle Wireframe",
+   "tip": "Switches the view style of the selected objects from Flat Lines to Wireframe and back",
+   "toolbar": "Draft Utility",
+   "group": null,
+   "workbenches": [
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_ToggleGrid": {
+   "label": "Toggle Grid",
+   "tip": "Toggles the visibility of the Draft grid",
+   "toolbar": "Draft Snap",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Trimex": {
+   "label": "Trimex",
+   "tip": "Trims or extends the selected object, or extrudes single faces",
+   "toolbar": "2D Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Upgrade": {
+   "label": "Upgrade",
+   "tip": "Upgrades the selected objects into more complex shapes",
+   "toolbar": "Object Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_Wire": {
+   "label": "Polyline",
+   "tip": "Creates a polyline",
+   "toolbar": "Drafting Tools",
+   "group": null,
+   "workbenches": [
+    "BIMWorkbench",
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_WireToBSpline": {
+   "label": "Convert Wire/B-Spline",
+   "tip": "Converts the selected polyline to a B-spline, or the selected B-spline to a polyline",
+   "toolbar": "Draft Modification",
+   "group": null,
+   "workbenches": [
+    "DraftWorkbench"
+   ]
+  },
+  "Draft_WorkingPlaneProxy": {
+   "label": "Working Plane Proxy",
+   "tip": "Creates a proxy object from the current working plane that allows to restore the camera position and visibili…",
+   "toolbar": "Draft Utility",
+   "group": null,
+   "workbenches": [
+    "DraftWorkbench"
+   ]
+  },
+  "FEM_Analysis": {
+   "label": "New Analysis",
+   "tip": "Creates an analysis container with default solver",
+   "toolbar": "Model",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_ClippingPlaneAdd": {
+   "label": "Clipping Plane on Face",
+   "tip": "Adds a clipping plane on a selected face",
+   "toolbar": "Utilities",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_ClippingPlaneRemoveAll": {
+   "label": "Remove All Clipping Planes",
+   "tip": "Removes all clipping planes",
+   "toolbar": "Utilities",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_ConstraintBodyHeatSource": {
+   "label": "Body Heat Source",
+   "tip": "Creates a body heat source",
+   "toolbar": "Thermal Boundary Conditions and Loads",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_ConstraintCentrif": {
+   "label": "Centrifugal Load",
+   "tip": "Creates a centrifugal load",
+   "toolbar": "Mechanical Boundary Conditions and Loads",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_ConstraintContact": {
+   "label": "Contact Constraint",
+   "tip": "Creates a contact constraint between faces",
+   "toolbar": "Mechanical Boundary Conditions and Loads",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_ConstraintDisplacement": {
+   "label": "Displacement Boundary Condition",
+   "tip": "Creates a displacement boundary condition for a geometric entity",
+   "toolbar": "Mechanical Boundary Conditions and Loads",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_ConstraintFixed": {
+   "label": "Fixed Boundary Condition",
+   "tip": "Creates a fixed boundary condition for a geometric entity",
+   "toolbar": "Mechanical Boundary Conditions and Loads",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_ConstraintFlowVelocity": {
+   "label": "Flow Velocity Boundary Condition",
+   "tip": "Creates a flow velocity boundary condition",
+   "toolbar": "Fluid Boundary Conditions",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_ConstraintForce": {
+   "label": "Force Load",
+   "tip": "Creates a force load applied to a geometric entity",
+   "toolbar": "Mechanical Boundary Conditions and Loads",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_ConstraintHeatflux": {
+   "label": "Heat Flux Load",
+   "tip": "Creates a heat flux load acting on a face",
+   "toolbar": "Thermal Boundary Conditions and Loads",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_ConstraintInitialFlowVelocity": {
+   "label": "Initial Flow Velocity Condition",
+   "tip": "Creates an initial flow velocity condition",
+   "toolbar": "Fluid Boundary Conditions",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_ConstraintInitialPressure": {
+   "label": "Initial Pressure Condition",
+   "tip": "Creates an initial pressure condition",
+   "toolbar": "Fluid Boundary Conditions",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_ConstraintInitialTemperature": {
+   "label": "Initial Temperature",
+   "tip": "Creates an initial temperature acting on a body",
+   "toolbar": "Thermal Boundary Conditions and Loads",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_ConstraintPlaneRotation": {
+   "label": "Plane Multi-Point Constraint",
+   "tip": "Creates a plane multi-point constraint for a face",
+   "toolbar": "Geometrical Analysis Features",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_ConstraintPressure": {
+   "label": "Pressure Load",
+   "tip": "Creates a pressure load acting on a face",
+   "toolbar": "Mechanical Boundary Conditions and Loads",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_ConstraintRigidBody": {
+   "label": "Rigid Body Constraint",
+   "tip": "Creates a rigid body constraint for a geometric entity",
+   "toolbar": "Mechanical Boundary Conditions and Loads",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_ConstraintSectionPrint": {
+   "label": "Section Print Feature",
+   "tip": "Creates a section print feature",
+   "toolbar": "Geometrical Analysis Features",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_ConstraintSelfWeight": {
+   "label": "Gravity Load",
+   "tip": "Creates a gravity load",
+   "toolbar": "Mechanical Boundary Conditions and Loads",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_ConstraintSpring": {
+   "label": "Spring Boundary Condition",
+   "tip": "Creates a spring boundary condition on a face",
+   "toolbar": "Mechanical Boundary Conditions and Loads",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_ConstraintTemperature": {
+   "label": "Temperature Boundary Condition",
+   "tip": "Creates a temperature/concentrated heat flux load acting on a face",
+   "toolbar": "Thermal Boundary Conditions and Loads",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_ConstraintTie": {
+   "label": "Tie Constraint",
+   "tip": "Creates a tie constraint",
+   "toolbar": "Mechanical Boundary Conditions and Loads",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_ConstraintTransform": {
+   "label": "Local Coordinate System",
+   "tip": "Creates a local coordinate system on a face",
+   "toolbar": "Geometrical Analysis Features",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_ElementFluid1D": {
+   "label": "Fluid Section for 1D Flow",
+   "tip": "Creates a fluid section for 1D flow",
+   "toolbar": "Model",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_ElementGeometry1D": {
+   "label": "Beam Cross Section",
+   "tip": "Creates a beam cross section",
+   "toolbar": "Model",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_ElementGeometry2D": {
+   "label": "Shell Plate Thickness",
+   "tip": "Creates a shell plate thickness",
+   "toolbar": "Model",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_ElementRotation1D": {
+   "label": "Beam Rotation",
+   "tip": "Creates a beam rotation",
+   "toolbar": "Model",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_EquationFlow": {
+   "label": "Flow Equation",
+   "tip": "Creates an equation for flow",
+   "toolbar": "Solve",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_EquationFlux": {
+   "label": "Flux Equation",
+   "tip": "Creates an equation for flux",
+   "toolbar": "Solve",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_EquationHeat": {
+   "label": "Heat Equation",
+   "tip": "Creates an equation for heat",
+   "toolbar": "Solve",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_Examples": {
+   "label": "FEM Examples",
+   "tip": "Opens the FEM examples",
+   "toolbar": "Utilities",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_FEMMesh2Mesh": {
+   "label": "FEM Mesh to Mesh",
+   "tip": "Converts the surface of a FEM mesh to a mesh",
+   "toolbar": "Mesh",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_MaterialEditor": {
+   "label": "Material Editor",
+   "tip": "Opens the FreeCAD material editor",
+   "toolbar": "Model",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_MaterialFluid": {
+   "label": "Fluid Material",
+   "tip": "Creates a fluid material",
+   "toolbar": "Model",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_MaterialMechanicalNonlinear": {
+   "label": "Non-Linear Mechanical Material",
+   "tip": "Creates a non-linear mechanical material",
+   "toolbar": "Model",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_MaterialReinforced": {
+   "label": "Reinforced Material (Concrete)",
+   "tip": "Creates a material for reinforced matrix material such as concrete",
+   "toolbar": "Model",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_MaterialSolid": {
+   "label": "Solid Material",
+   "tip": "Creates a solid material",
+   "toolbar": "Model",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_MeshBoundaryLayer": {
+   "label": "Mesh Boundary Layer",
+   "tip": "Creates a mesh boundary layer",
+   "toolbar": "Mesh",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_MeshGmshFromShape": {
+   "label": "Mesh From Shape by Gmsh",
+   "tip": "Creates a FEM mesh from a shape by Gmsh mesher",
+   "toolbar": "Mesh",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_MeshGroup": {
+   "label": "Mesh Group",
+   "tip": "Creates a mesh group",
+   "toolbar": "Mesh",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_MeshNetgenFromShape": {
+   "label": "Mesh From Shape by Netgen",
+   "tip": "Creates a FEM mesh from a solid or face shape by Netgen internal mesher",
+   "toolbar": "Mesh",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_MeshRegion": {
+   "label": "Mesh Refinement",
+   "tip": "Creates a FEM mesh refinement",
+   "toolbar": "Mesh",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_PostApplyChanges": {
+   "label": "Apply Changes to Pipeline",
+   "tip": "Applies changes to parameters directly and not on recompute only",
+   "toolbar": "Results",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_PostBranchFilter": {
+   "label": "Pipeline Branch",
+   "tip": "Branches the pipeline into a new path",
+   "toolbar": "Results",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_PostCreateFunctions": {
+   "label": "Filter Functions",
+   "tip": "Functions for use in postprocessing filter",
+   "toolbar": "Results",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_PostFilterCalculator": {
+   "label": "Calculator Filter",
+   "tip": "Creates a new field from current data",
+   "toolbar": "Results",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_PostFilterClipRegion": {
+   "label": "Region Clip Filter",
+   "tip": "Defines a clip filter which uses functions to define the clipped region",
+   "toolbar": "Results",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_PostFilterClipScalar": {
+   "label": "Scalar Clip Filter",
+   "tip": "Defines a clip filter which clips a field with a scalar value",
+   "toolbar": "Results",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_PostFilterContours": {
+   "label": "Contours Filter",
+   "tip": "Define/create a contours filter which displays iso contours",
+   "toolbar": "Results",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_PostFilterCutFunction": {
+   "label": "Function Cut Filter",
+   "tip": "Cuts the data along an implicit function",
+   "toolbar": "Results",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_PostFilterDataAlongLine": {
+   "label": "Line Clip Filter",
+   "tip": "Defines a clip filter which clips a field along a line",
+   "toolbar": "Results",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_PostFilterDataAtPoint": {
+   "label": "Data at Point Clip Filter",
+   "tip": "Defines a clip filter which clips a field data at point",
+   "toolbar": "Results",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_PostFilterGlyph": {
+   "label": "Glyph Filter",
+   "tip": "Adds a post-processing filter that adds glyphs to the mesh vertices for vertex data visualization",
+   "toolbar": "Results",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_PostFilterLinearizedStresses": {
+   "label": "Stress Linearization Plot",
+   "tip": "Defines a stress linearization plot",
+   "toolbar": "Results",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_PostFilterWarp": {
+   "label": "Warp Filter",
+   "tip": "Warps the geometry along a vector field by a certain factor",
+   "toolbar": "Results",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_PostPipelineFromResult": {
+   "label": "Post Pipeline From Result",
+   "tip": "Creates a post processing pipeline from a result object",
+   "toolbar": "Results",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_PostVisualization": {
+   "label": "Data Visualizations",
+   "tip": "Different visualizations to show post processing data in",
+   "toolbar": "Results",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_ResultShow": {
+   "label": "Show Result",
+   "tip": "Shows and visualizes the selected result data",
+   "toolbar": "Results",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_ResultsPurge": {
+   "label": "Purge Results",
+   "tip": "Purges all results from the active analysis",
+   "toolbar": "Results",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_SolverCalculiX": {
+   "label": "Solver CalculiX",
+   "tip": "Creates a FEM solver CalculiX",
+   "toolbar": "Solve",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_SolverControl": {
+   "label": "Solver Job Control",
+   "tip": "Changes solver attributes and runs the calculations for the selected solver",
+   "toolbar": "Solve",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "FEM_SolverRun": {
+   "label": "Run Solver",
+   "tip": "Runs the calculations for the selected solver",
+   "toolbar": "Solve",
+   "group": null,
+   "workbenches": [
+    "FemWorkbench"
+   ]
+  },
+  "Material_Edit": {
+   "label": "Edit",
+   "tip": "Edits material properties",
+   "toolbar": "Material",
+   "group": null,
+   "workbenches": [
+    "MaterialWorkbench"
+   ]
+  },
+  "Mesh_AddFacet": {
+   "label": "Add Triangle",
+   "tip": "Adds a triangle manually to a mesh",
+   "toolbar": "Mesh Modify",
+   "group": null,
+   "workbenches": [
+    "MeshWorkbench"
+   ]
+  },
+  "Mesh_BoundingBox": {
+   "label": "Bounding Box Info",
+   "tip": "Shows the bounding box coordinates of the selected mesh",
+   "toolbar": "Mesh Analyze",
+   "group": null,
+   "workbenches": [
+    "MeshWorkbench"
+   ]
+  },
+  "Mesh_BuildRegularSolid": {
+   "label": "Regular Solid",
+   "tip": "Builds a regular solid",
+   "toolbar": "Mesh Tools",
+   "group": null,
+   "workbenches": [
+    "MeshWorkbench"
+   ]
+  },
+  "Mesh_CrossSections": {
+   "label": "Cross-Sections",
+   "tip": "Creates cross-sections of the mesh",
+   "toolbar": "Mesh Cutting",
+   "group": null,
+   "workbenches": [
+    "MeshWorkbench"
+   ]
+  },
+  "Mesh_CurvatureInfo": {
+   "label": "Curvature Info",
+   "tip": "Displays information about the curvature",
+   "toolbar": "Mesh Analyze",
+   "group": null,
+   "workbenches": [
+    "MeshWorkbench"
+   ]
+  },
+  "Mesh_Decimating": {
+   "label": "Decimate",
+   "tip": "Decimates a mesh",
+   "toolbar": "Mesh Modify",
+   "group": null,
+   "workbenches": [
+    "MeshWorkbench"
+   ]
+  },
+  "Mesh_Difference": {
+   "label": "Difference",
+   "tip": "Creates a boolean difference of the selected meshes",
+   "toolbar": "Mesh Boolean",
+   "group": null,
+   "workbenches": [
+    "MeshWorkbench"
+   ]
+  },
+  "Mesh_EvaluateFacet": {
+   "label": "Face Info",
+   "tip": "Displays information about the selected faces",
+   "toolbar": "Mesh Analyze",
+   "group": null,
+   "workbenches": [
+    "MeshWorkbench"
+   ]
+  },
+  "Mesh_EvaluateSolid": {
+   "label": "Evaluate Solid",
+   "tip": "Checks whether the mesh is a solid",
+   "toolbar": "Mesh Analyze",
+   "group": null,
+   "workbenches": [
+    "MeshWorkbench"
+   ]
+  },
+  "Mesh_Evaluation": {
+   "label": "Evaluate and Repair",
+   "tip": "Opens a dialog to analyze and repair a mesh",
+   "toolbar": "Mesh Analyze",
+   "group": null,
+   "workbenches": [
+    "MeshWorkbench"
+   ]
+  },
+  "Mesh_Export": {
+   "label": "Export Mesh…",
+   "tip": "Exports a mesh to a file",
+   "toolbar": "Mesh Tools",
+   "group": null,
+   "workbenches": [
+    "MeshWorkbench"
+   ]
+  },
+  "Mesh_FillInteractiveHole": {
+   "label": "Close Hole",
+   "tip": "Closes a hole interactively in the mesh",
+   "toolbar": "Mesh Modify",
+   "group": null,
+   "workbenches": [
+    "MeshWorkbench"
+   ]
+  },
+  "Mesh_FillupHoles": {
+   "label": "Fill Holes",
+   "tip": "Fills holes in the mesh",
+   "toolbar": "Mesh Modify",
+   "group": null,
+   "workbenches": [
+    "MeshWorkbench"
+   ]
+  },
+  "Mesh_FlipNormals": {
+   "label": "Flip Normals",
+   "tip": "Flips the normals of the selected mesh",
+   "toolbar": "Mesh Modify",
+   "group": null,
+   "workbenches": [
+    "MeshWorkbench"
+   ]
+  },
+  "Mesh_FromPartShape": {
+   "label": "Mesh From Shape",
+   "tip": "Tessellates the selected shape to a mesh",
+   "toolbar": "Mesh Tools",
+   "group": null,
+   "workbenches": [
+    "MeshWorkbench"
+   ]
+  },
+  "Mesh_HarmonizeNormals": {
+   "label": "Harmonize Normals",
+   "tip": "Harmonizes the normals of the mesh",
+   "toolbar": "Mesh Modify",
+   "group": null,
+   "workbenches": [
+    "MeshWorkbench"
+   ]
+  },
+  "Mesh_Import": {
+   "label": "Import Mesh…",
+   "tip": "Imports a mesh from a file",
+   "toolbar": "Mesh Tools",
+   "group": null,
+   "workbenches": [
+    "MeshWorkbench"
+   ]
+  },
+  "Mesh_Intersection": {
+   "label": "Intersection",
+   "tip": "Creates a boolean intersection from the selected meshes",
+   "toolbar": "Mesh Boolean",
+   "group": null,
+   "workbenches": [
+    "MeshWorkbench"
+   ]
+  },
+  "Mesh_Merge": {
+   "label": "Merge",
+   "tip": "Merges selected meshes into one",
+   "toolbar": "Mesh Segmentation",
+   "group": null,
+   "workbenches": [
+    "MeshWorkbench"
+   ]
+  },
+  "Mesh_PolyCut": {
+   "label": "Cut",
+   "tip": "Cuts the mesh with a selected polygon",
+   "toolbar": "Mesh Cutting",
+   "group": null,
+   "workbenches": [
+    "MeshWorkbench"
+   ]
+  },
+  "Mesh_PolyTrim": {
+   "label": "Trim",
+   "tip": "Trims a mesh with a selected polygon",
+   "toolbar": "Mesh Cutting",
+   "group": null,
+   "workbenches": [
+    "MeshWorkbench"
+   ]
+  },
+  "Mesh_RemeshGmsh": {
+   "label": "Refinement",
+   "tip": "Refines an existing mesh",
+   "toolbar": "Mesh Modify",
+   "group": null,
+   "workbenches": [
+    "MeshWorkbench"
+   ]
+  },
+  "Mesh_RemoveComponents": {
+   "label": "Remove Components",
+   "tip": "Removes topologically independent components from the mesh",
+   "toolbar": "Mesh Modify",
+   "group": null,
+   "workbenches": [
+    "MeshWorkbench"
+   ]
+  },
+  "Mesh_Scale": {
+   "label": "Scale",
+   "tip": "Scales the selected mesh objects",
+   "toolbar": "Mesh Modify",
+   "group": null,
+   "workbenches": [
+    "MeshWorkbench"
+   ]
+  },
+  "Mesh_SectionByPlane": {
+   "label": "Section From Plane",
+   "tip": "Sections the mesh with the selected plane",
+   "toolbar": "Mesh Cutting",
+   "group": null,
+   "workbenches": [
+    "MeshWorkbench"
+   ]
+  },
+  "Mesh_Segmentation": {
+   "label": "Segmentation",
+   "tip": "Creates new mesh segments from the mesh",
+   "toolbar": "Mesh Segmentation",
+   "group": null,
+   "workbenches": [
+    "MeshWorkbench"
+   ]
+  },
+  "Mesh_SegmentationBestFit": {
+   "label": "Segmentation From Best-Fit Surfaces",
+   "tip": "Creates new mesh segments from the best-fit surfaces",
+   "toolbar": "Mesh Segmentation",
+   "group": null,
+   "workbenches": [
+    "MeshWorkbench"
+   ]
+  },
+  "Mesh_Smoothing": {
+   "label": "Smooth",
+   "tip": "Smoothes the selected meshes",
+   "toolbar": "Mesh Modify",
+   "group": null,
+   "workbenches": [
+    "MeshWorkbench"
+   ]
+  },
+  "Mesh_SplitComponents": {
+   "label": "Split by Components",
+   "tip": "Splits the selected mesh into its components",
+   "toolbar": "Mesh Segmentation",
+   "group": null,
+   "workbenches": [
+    "MeshWorkbench"
+   ]
+  },
+  "Mesh_TrimByPlane": {
+   "label": "Trim With Plane",
+   "tip": "Trims a mesh by removing faces on one side of a selected plane",
+   "toolbar": "Mesh Cutting",
+   "group": null,
+   "workbenches": [
+    "MeshWorkbench"
+   ]
+  },
+  "Mesh_Union": {
+   "label": "Union",
+   "tip": "Unifies the selected meshes",
+   "toolbar": "Mesh Boolean",
+   "group": null,
+   "workbenches": [
+    "MeshWorkbench"
+   ]
+  },
+  "Mesh_VertexCurvature": {
+   "label": "Curvature Plot",
+   "tip": "Calculates the curvature of the vertices of a mesh",
+   "toolbar": "Mesh Analyze",
+   "group": null,
+   "workbenches": [
+    "MeshWorkbench"
+   ]
+  },
+  "OpenSCAD_ExplodeGroup": {
+   "label": "Explode Group",
+   "tip": "Explodes a fusion or compound and applies random colors",
+   "toolbar": "OpenSCAD Tools",
+   "group": null,
+   "workbenches": [
+    "OpenSCADWorkbench"
+   ]
+  },
+  "OpenSCAD_IncreaseToleranceFeature": {
+   "label": "Increase Tolerance Feature",
+   "tip": "Creates a feature to increase the tolerance",
+   "toolbar": "OpenSCAD Tools",
+   "group": null,
+   "workbenches": [
+    "OpenSCADWorkbench"
+   ]
+  },
+  "OpenSCAD_RefineShapeFeature": {
+   "label": "Refine Shape Feature",
+   "tip": "Creates a refined shape",
+   "toolbar": "OpenSCAD Tools",
+   "group": null,
+   "workbenches": [
+    "OpenSCADWorkbench"
+   ]
+  },
+  "OpenSCAD_RemoveSubtree": {
+   "label": "Remove Objects and Children",
+   "tip": "Removes the selected objects and all children that are not referenced by other objects",
+   "toolbar": "OpenSCAD Tools",
+   "group": null,
+   "workbenches": [
+    "OpenSCADWorkbench"
+   ]
+  },
+  "OpenSCAD_ReplaceObject": {
+   "label": "Replace Object",
+   "tip": "Replaces an object in the Tree View",
+   "toolbar": "OpenSCAD Tools",
+   "group": null,
+   "workbenches": [
+    "OpenSCADWorkbench"
+   ]
+  },
+  "PartDesign_AdditiveBox": {
+   "label": "Additive Box",
+   "tip": "Creates an additive box by its width, height, and length",
+   "toolbar": "Part Design Modeling Features",
+   "group": "PartDesign_CompPrimitiveAdditive",
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_AdditiveCone": {
+   "label": "Additive Cone",
+   "tip": "Creates an additive cone",
+   "toolbar": "Part Design Modeling Features",
+   "group": "PartDesign_CompPrimitiveAdditive",
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_AdditiveCylinder": {
+   "label": "Additive Cylinder",
+   "tip": "Creates an additive cylinder by its radius, height, and angle",
+   "toolbar": "Part Design Modeling Features",
+   "group": "PartDesign_CompPrimitiveAdditive",
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_AdditiveEllipsoid": {
+   "label": "Additive Ellipsoid",
+   "tip": "Creates an additive ellipsoid",
+   "toolbar": "Part Design Modeling Features",
+   "group": "PartDesign_CompPrimitiveAdditive",
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_AdditiveHelix": {
+   "label": "Additive Helix",
+   "tip": "Sweeps the selected sketch or profile along a helix and adds it to the body",
+   "toolbar": "Part Design Modeling Features",
+   "group": null,
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_AdditiveLoft": {
+   "label": "Additive Loft",
+   "tip": "Lofts the selected sketch or profile along a path and adds it to the body",
+   "toolbar": "Part Design Modeling Features",
+   "group": null,
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_AdditivePipe": {
+   "label": "Additive Pipe",
+   "tip": "Sweeps the selected sketch or profile along a path and adds it to the body",
+   "toolbar": "Part Design Modeling Features",
+   "group": null,
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_AdditivePrism": {
+   "label": "Additive Prism",
+   "tip": "Creates an additive prism",
+   "toolbar": "Part Design Modeling Features",
+   "group": "PartDesign_CompPrimitiveAdditive",
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_AdditiveSphere": {
+   "label": "Additive Sphere",
+   "tip": "Creates an additive sphere by its radius and various angles",
+   "toolbar": "Part Design Modeling Features",
+   "group": "PartDesign_CompPrimitiveAdditive",
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_AdditiveTorus": {
+   "label": "Additive Torus",
+   "tip": "Creates an additive torus",
+   "toolbar": "Part Design Modeling Features",
+   "group": "PartDesign_CompPrimitiveAdditive",
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_AdditiveWedge": {
+   "label": "Additive Wedge",
+   "tip": "Creates an additive wedge",
+   "toolbar": "Part Design Modeling Features",
+   "group": "PartDesign_CompPrimitiveAdditive",
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_Body": {
+   "label": "New Body",
+   "tip": "Creates a new body and activates it",
+   "toolbar": "Part Design Helper Features",
+   "group": null,
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_Boolean": {
+   "label": "Boolean Operation",
+   "tip": "Applies boolean operations with the selected objects and the active body",
+   "toolbar": "Part Design Modeling Features",
+   "group": null,
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_Chamfer": {
+   "label": "Chamfer",
+   "tip": "Applies a chamfer to the selected edges or faces",
+   "toolbar": "Part Design Dress-Up Features",
+   "group": null,
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_Clone": {
+   "label": "Clone",
+   "tip": "Copies a solid object parametrically as the base feature of a new body",
+   "toolbar": "Part Design Helper Features",
+   "group": null,
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_Draft": {
+   "label": "Draft",
+   "tip": "Applies a draft to the selected faces",
+   "toolbar": "Part Design Dress-Up Features",
+   "group": null,
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_Fillet": {
+   "label": "Fillet",
+   "tip": "Applies a fillet to the selected edges or faces",
+   "toolbar": "Part Design Dress-Up Features",
+   "group": null,
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_Groove": {
+   "label": "Groove",
+   "tip": "Revolves the sketch or profile around a line or axis and removes it from the body",
+   "toolbar": "Part Design Modeling Features",
+   "group": null,
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_Hole": {
+   "label": "Hole",
+   "tip": "Creates holes in the active body at the center points of circles or arcs of the selected sketch or profile",
+   "toolbar": "Part Design Modeling Features",
+   "group": null,
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_LinearPattern": {
+   "label": "Linear Pattern",
+   "tip": "Duplicates the selected features or the active body in a linear pattern",
+   "toolbar": "Part Design Transformation Features",
+   "group": null,
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_Mirrored": {
+   "label": "Mirror",
+   "tip": "Mirrors the selected features or active body",
+   "toolbar": "Part Design Transformation Features",
+   "group": null,
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_MultiTransform": {
+   "label": "Multi-Transform",
+   "tip": "Applies multiple transformations to the selected features or active body",
+   "toolbar": "Part Design Transformation Features",
+   "group": null,
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_NewSketch": {
+   "label": "New Sketch",
+   "tip": "Creates a new sketch",
+   "toolbar": "Part Design Helper Features",
+   "group": "PartDesign_CompSketches",
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_Pad": {
+   "label": "Pad",
+   "tip": "Extrudes the selected sketch or profile and adds it to the body",
+   "toolbar": "Part Design Modeling Features",
+   "group": null,
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_Pocket": {
+   "label": "Pocket",
+   "tip": "Extrudes the selected sketch or profile and removes it from the body",
+   "toolbar": "Part Design Modeling Features",
+   "group": null,
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_PolarPattern": {
+   "label": "Polar Pattern",
+   "tip": "Duplicates the selected features or the active body in a circular pattern",
+   "toolbar": "Part Design Transformation Features",
+   "group": null,
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_Revolution": {
+   "label": "Revolve",
+   "tip": "Revolves the selected sketch or profile around a line or axis and adds it to the body",
+   "toolbar": "Part Design Modeling Features",
+   "group": null,
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_SubShapeBinder": {
+   "label": "Sub-Shape Binder",
+   "tip": "Creates a reference to geometry from one or more objects, allowing it to be used inside or outside a body",
+   "toolbar": "Part Design Helper Features",
+   "group": null,
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_SubtractiveBox": {
+   "label": "Subtractive Box",
+   "tip": "Creates a subtractive box by its width, height and length",
+   "toolbar": "Part Design Modeling Features",
+   "group": "PartDesign_CompPrimitiveSubtractive",
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_SubtractiveCone": {
+   "label": "Subtractive Cone",
+   "tip": "Creates a subtractive cone",
+   "toolbar": "Part Design Modeling Features",
+   "group": "PartDesign_CompPrimitiveSubtractive",
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_SubtractiveCylinder": {
+   "label": "Subtractive Cylinder",
+   "tip": "Creates a subtractive cylinder by its radius, height and angle",
+   "toolbar": "Part Design Modeling Features",
+   "group": "PartDesign_CompPrimitiveSubtractive",
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_SubtractiveEllipsoid": {
+   "label": "Subtractive Ellipsoid",
+   "tip": "Creates a subtractive ellipsoid",
+   "toolbar": "Part Design Modeling Features",
+   "group": "PartDesign_CompPrimitiveSubtractive",
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_SubtractiveHelix": {
+   "label": "Subtractive Helix",
+   "tip": "Sweeps the selected sketch or profile along a helix and removes it from the body",
+   "toolbar": "Part Design Modeling Features",
+   "group": null,
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_SubtractiveLoft": {
+   "label": "Subtractive Loft",
+   "tip": "Lofts the selected sketch or profile along a path and removes it from the body",
+   "toolbar": "Part Design Modeling Features",
+   "group": null,
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_SubtractivePipe": {
+   "label": "Subtractive Pipe",
+   "tip": "Sweeps the selected sketch or profile along a path and removes it from the body",
+   "toolbar": "Part Design Modeling Features",
+   "group": null,
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_SubtractivePrism": {
+   "label": "Subtractive Prism",
+   "tip": "Creates a subtractive prism",
+   "toolbar": "Part Design Modeling Features",
+   "group": "PartDesign_CompPrimitiveSubtractive",
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_SubtractiveSphere": {
+   "label": "Subtractive Sphere",
+   "tip": "Creates a subtractive sphere by its radius and various angles",
+   "toolbar": "Part Design Modeling Features",
+   "group": "PartDesign_CompPrimitiveSubtractive",
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_SubtractiveTorus": {
+   "label": "Subtractive Torus",
+   "tip": "Creates a subtractive torus",
+   "toolbar": "Part Design Modeling Features",
+   "group": "PartDesign_CompPrimitiveSubtractive",
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_SubtractiveWedge": {
+   "label": "Subtractive Wedge",
+   "tip": "Creates a subtractive wedge",
+   "toolbar": "Part Design Modeling Features",
+   "group": "PartDesign_CompPrimitiveSubtractive",
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "PartDesign_Thickness": {
+   "label": "Thickness",
+   "tip": "Applies thickness and removes the selected faces",
+   "toolbar": "Part Design Dress-Up Features",
+   "group": null,
+   "workbenches": [
+    "PartDesignWorkbench"
+   ]
+  },
+  "Part_Boolean": {
+   "label": "Boolean Operation",
+   "tip": "Applies a boolean operations with the selected shapes",
+   "toolbar": "Boolean Tools",
+   "group": null,
+   "workbenches": [
+    "PartWorkbench"
+   ]
+  },
+  "Part_Box": {
+   "label": "Cube",
+   "tip": "Creates a solid cube",
+   "toolbar": "Solids",
+   "group": null,
+   "workbenches": [
+    "PartWorkbench"
+   ]
+  },
+  "Part_Builder": {
+   "label": "Shape Builder",
+   "tip": "Advanced utility to create shapes",
+   "toolbar": "Frequently-used Part WB tools",
+   "group": null,
+   "workbenches": [
+    "OpenSCADWorkbench",
+    "PartWorkbench"
+   ]
+  },
+  "Part_Chamfer": {
+   "label": "Chamfer",
+   "tip": "Chamfers the selected edges of a shape",
+   "toolbar": "Part Tools",
+   "group": null,
+   "workbenches": [
+    "PartWorkbench"
+   ]
+  },
+  "Part_CheckGeometry": {
+   "label": "Check Geometry",
+   "tip": "Analyzes the selected shapes for errors",
+   "toolbar": "Frequently-used Part WB tools",
+   "group": null,
+   "workbenches": [
+    "OpenSCADWorkbench",
+    "PartDesignWorkbench",
+    "PartWorkbench"
+   ]
+  },
+  "Part_ColorPerFace": {
+   "label": "Appearance per Face",
+   "tip": "Sets the appearance of individual faces of the selected object",
+   "toolbar": "Part Tools",
+   "group": null,
+   "workbenches": [
+    "PartWorkbench"
+   ]
+  },
+  "Part_Common": {
+   "label": "Intersection",
+   "tip": "Intersects the selected shapes",
+   "toolbar": "Frequently-used Part WB tools",
+   "group": null,
+   "workbenches": [
+    "OpenSCADWorkbench",
+    "PartWorkbench"
+   ]
+  },
+  "Part_Cone": {
+   "label": "Cone",
+   "tip": "Creates a solid cone",
+   "toolbar": "Solids",
+   "group": null,
+   "workbenches": [
+    "PartWorkbench"
+   ]
+  },
+  "Part_CoordinateSystem": {
+   "label": "Coordinate System",
+   "tip": "Creates a coordinate system that can be attached to other objects",
+   "toolbar": "Structure",
+   "group": "Part_Datums",
+   "workbenches": [
+    "General"
+   ]
+  },
+  "Part_CrossSections": {
+   "label": "Cross-Sections",
+   "tip": "Creates cross-sections",
+   "toolbar": "Part Tools",
+   "group": null,
+   "workbenches": [
+    "PartWorkbench"
+   ]
+  },
+  "Part_Cut": {
+   "label": "Cut",
+   "tip": "Cuts 2 selected shapes",
+   "toolbar": "Frequently-used Part WB tools",
+   "group": null,
+   "workbenches": [
+    "OpenSCADWorkbench",
+    "PartWorkbench"
+   ]
+  },
+  "Part_Cylinder": {
+   "label": "Cylinder",
+   "tip": "Creates a solid cylinder",
+   "toolbar": "Solids",
+   "group": null,
+   "workbenches": [
+    "PartWorkbench"
+   ]
+  },
+  "Part_DatumLine": {
+   "label": "Datum Line",
+   "tip": "Creates a datum line that can be attached to other objects",
+   "toolbar": "Structure",
+   "group": "Part_Datums",
+   "workbenches": [
+    "General"
+   ]
+  },
+  "Part_DatumPlane": {
+   "label": "Datum Plane",
+   "tip": "Creates a datum plane that can be attached to other objects",
+   "toolbar": "Structure",
+   "group": "Part_Datums",
+   "workbenches": [
+    "General"
+   ]
+  },
+  "Part_DatumPoint": {
+   "label": "Datum Point",
+   "tip": "Creates a datum point that can be attached to other objects",
+   "toolbar": "Structure",
+   "group": "Part_Datums",
+   "workbenches": [
+    "General"
+   ]
+  },
+  "Part_Datums": {
+   "label": "Datums",
+   "tip": "Creates a datum object (coordinate system, plane, line, or point) that can be attached to other objects",
+   "toolbar": "Structure",
+   "group": null,
+   "workbenches": [
+    "General"
+   ]
+  },
+  "Part_Defeaturing": {
+   "label": "Defeaturing",
+   "tip": "Removes the selected features from a shape",
+   "toolbar": "Boolean Tools",
+   "group": null,
+   "workbenches": [
+    "PartWorkbench"
+   ]
+  },
+  "Part_Extrude": {
+   "label": "Extrude",
+   "tip": "Extrudes the selected sketch or profile",
+   "toolbar": "Frequently-used Part WB tools",
+   "group": null,
+   "workbenches": [
+    "OpenSCADWorkbench",
+    "PartWorkbench"
+   ]
+  },
+  "Part_Fillet": {
+   "label": "Fillet",
+   "tip": "Fillets the selected edges of a shape",
+   "toolbar": "Part Tools",
+   "group": null,
+   "workbenches": [
+    "PartWorkbench"
+   ]
+  },
+  "Part_Fuse": {
+   "label": "Union",
+   "tip": "Unites the selected shapes",
+   "toolbar": "Frequently-used Part WB tools",
+   "group": null,
+   "workbenches": [
+    "OpenSCADWorkbench",
+    "PartWorkbench"
+   ]
+  },
+  "Part_Loft": {
+   "label": "Loft",
+   "tip": "Lofts the selected profiles",
+   "toolbar": "Part Tools",
+   "group": null,
+   "workbenches": [
+    "PartWorkbench"
+   ]
+  },
+  "Part_MakeFace": {
+   "label": "Face From Wires",
+   "tip": "Creates a face from the selected wires (e.g",
+   "toolbar": "Part Tools",
+   "group": null,
+   "workbenches": [
+    "PartWorkbench"
+   ]
+  },
+  "Part_Mirror": {
+   "label": "Mirror",
+   "tip": "Mirrors the selected shape",
+   "toolbar": "Part Tools",
+   "group": null,
+   "workbenches": [
+    "PartWorkbench"
+   ]
+  },
+  "Part_Primitives": {
+   "label": "Primitive",
+   "tip": "Creates solid geometric primitives parametrically",
+   "toolbar": "Frequently-used Part WB tools",
+   "group": null,
+   "workbenches": [
+    "OpenSCADWorkbench",
+    "PartWorkbench"
+   ]
+  },
+  "Part_ProjectionOnSurface": {
+   "label": "Project on Surface",
+   "tip": "Projects edges, wires, or faces of one shape onto a face of another shape",
+   "toolbar": "Part Tools",
+   "group": null,
+   "workbenches": [
+    "PartWorkbench"
+   ]
+  },
+  "Part_Revolve": {
+   "label": "Revolve",
+   "tip": "Revolves the selected shape",
+   "toolbar": "Frequently-used Part WB tools",
+   "group": null,
+   "workbenches": [
+    "OpenSCADWorkbench",
+    "PartWorkbench"
+   ]
+  },
+  "Part_RuledSurface": {
+   "label": "Ruled Surface",
+   "tip": "Creates a ruled surface between 2 selected wires",
+   "toolbar": "Part Tools",
+   "group": null,
+   "workbenches": [
+    "PartWorkbench"
+   ]
+  },
+  "Part_Scale": {
+   "label": "Scale",
+   "tip": "Scales the selected shape",
+   "toolbar": "Part Tools",
+   "group": null,
+   "workbenches": [
+    "PartWorkbench"
+   ]
+  },
+  "Part_Section": {
+   "label": "Section",
+   "tip": "Sections 2 selected shapes",
+   "toolbar": "Part Tools",
+   "group": null,
+   "workbenches": [
+    "PartWorkbench"
+   ]
+  },
+  "Part_SelectFilter": {
+   "label": "Selection Filter",
+   "tip": "Changes the selection filter",
+   "toolbar": "View",
+   "group": null,
+   "workbenches": [
+    "General"
+   ]
+  },
+  "Part_Sphere": {
+   "label": "Sphere",
+   "tip": "Creates a solid sphere",
+   "toolbar": "Solids",
+   "group": null,
+   "workbenches": [
+    "PartWorkbench"
+   ]
+  },
+  "Part_Sweep": {
+   "label": "Sweep",
+   "tip": "Sweeps profiles along a wire",
+   "toolbar": "Part Tools",
+   "group": null,
+   "workbenches": [
+    "PartWorkbench"
+   ]
+  },
+  "Part_Thickness": {
+   "label": "Thickness",
+   "tip": "Removes the selected faces and offsets the remaining shape outward to add thickness",
+   "toolbar": "Part Tools",
+   "group": null,
+   "workbenches": [
+    "PartWorkbench"
+   ]
+  },
+  "Part_Torus": {
+   "label": "Torus",
+   "tip": "Creates a solid torus",
+   "toolbar": "Solids",
+   "group": null,
+   "workbenches": [
+    "PartWorkbench"
+   ]
+  },
+  "Part_Tube": {
+   "label": "Tube",
+   "tip": "Creates a tube",
+   "toolbar": "Solids",
+   "group": null,
+   "workbenches": [
+    "PartWorkbench"
+   ]
+  },
+  "Points_Convert": {
+   "label": "Convert to Points",
+   "tip": "Converts to points",
+   "toolbar": "Points Tools",
+   "group": null,
+   "workbenches": [
+    "PointsWorkbench"
+   ]
+  },
+  "Points_Export": {
+   "label": "Export Points…",
+   "tip": "Exports a point cloud",
+   "toolbar": "Points Tools",
+   "group": null,
+   "workbenches": [
+    "PointsWorkbench"
+   ]
+  },
+  "Points_Import": {
+   "label": "Import Points…",
+   "tip": "Imports a point cloud",
+   "toolbar": "Points Tools",
+   "group": null,
+   "workbenches": [
+    "PointsWorkbench"
+   ]
+  },
+  "Points_Merge": {
+   "label": "Merge Point Clouds",
+   "tip": "Merges several point clouds into one",
+   "toolbar": "Points Tools",
+   "group": null,
+   "workbenches": [
+    "PointsWorkbench"
+   ]
+  },
+  "Points_PolyCut": {
+   "label": "Cut Point Cloud",
+   "tip": "Cuts a point cloud with a selected polygon",
+   "toolbar": "Points Tools",
+   "group": null,
+   "workbenches": [
+    "PointsWorkbench"
+   ]
+  },
+  "Points_Structure": {
+   "label": "Structured Point Cloud",
+   "tip": "Converts points to a structured point cloud",
+   "toolbar": "Points Tools",
+   "group": null,
+   "workbenches": [
+    "PointsWorkbench"
+   ]
+  },
+  "Reen_ApproxSurface": {
+   "label": "Approximate B-Spline Surface…",
+   "tip": "Approximates a B-spline surface",
+   "toolbar": "Reverse Engineering",
+   "group": null,
+   "workbenches": [
+    "ReverseEngineeringWorkbench"
+   ]
+  },
+  "Robot_Create": {
+   "label": "Place Robot",
+   "tip": "Places a robot in the scene",
+   "toolbar": "Robot",
+   "group": null,
+   "workbenches": [
+    "RobotWorkbench"
+   ]
+  },
+  "Robot_CreateTrajectory": {
+   "label": "Trajectory",
+   "tip": "Creates a new empty trajectory",
+   "toolbar": "Robot",
+   "group": null,
+   "workbenches": [
+    "RobotWorkbench"
+   ]
+  },
+  "Robot_Edge2Trac": {
+   "label": "Edge to Trajectory",
+   "tip": "Generates a trajectory from the selected edges",
+   "toolbar": "Robot",
+   "group": null,
+   "workbenches": [
+    "RobotWorkbench"
+   ]
+  },
+  "Robot_InsertWaypoint": {
+   "label": "Insert in Trajectory",
+   "tip": "Inserts the robot tool location into the trajectory",
+   "toolbar": "Robot",
+   "group": null,
+   "workbenches": [
+    "RobotWorkbench"
+   ]
+  },
+  "Robot_InsertWaypointPreselect": {
+   "label": "Insert in Trajectory",
+   "tip": "Inserts the preselection position into the trajectory (W)",
+   "toolbar": "Robot",
+   "group": null,
+   "workbenches": [
+    "RobotWorkbench"
+   ]
+  },
+  "Robot_RestoreHomePos": {
+   "label": "Move to Home",
+   "tip": "Moves to the home position",
+   "toolbar": "Robot",
+   "group": null,
+   "workbenches": [
+    "RobotWorkbench"
+   ]
+  },
+  "Robot_SetHomePos": {
+   "label": "Set Home Position",
+   "tip": "Sets the home position",
+   "toolbar": "Robot",
+   "group": null,
+   "workbenches": [
+    "RobotWorkbench"
+   ]
+  },
+  "Robot_Simulate": {
+   "label": "Simulate Trajectory",
+   "tip": "Simulates robot movement along a selected trajectory",
+   "toolbar": "Robot",
+   "group": null,
+   "workbenches": [
+    "RobotWorkbench"
+   ]
+  },
+  "Robot_TrajectoryCompound": {
+   "label": "Trajectory Compound",
+   "tip": "Groups and connects multiple trajectories into one",
+   "toolbar": "Robot",
+   "group": null,
+   "workbenches": [
+    "RobotWorkbench"
+   ]
+  },
+  "Robot_TrajectoryDressUp": {
+   "label": "Dress-Up Trajectory",
+   "tip": "Creates a dress-up object that overrides aspects of a trajectory",
+   "toolbar": "Robot",
+   "group": null,
+   "workbenches": [
+    "RobotWorkbench"
+   ]
+  },
+  "Sketcher_ArcOverlay": {
+   "label": "Toggle Circular Helper for Arcs",
+   "tip": "Toggles the visibility of the circular helpers for all arcs",
+   "toolbar": "Visual Helpers",
+   "group": null,
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_BSplineConvertToNURBS": {
+   "label": "Geometry to B-Spline",
+   "tip": "Converts the selected geometry to B-splines",
+   "toolbar": "B-Spline Tools",
+   "group": null,
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_BSplineDecreaseDegree": {
+   "label": "Decrease B-Spline Degree",
+   "tip": "Decreases the degree of the B-spline",
+   "toolbar": "B-Spline Tools",
+   "group": null,
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_BSplineIncreaseDegree": {
+   "label": "Increase B-Spline Degree",
+   "tip": "Increases the degree of the B-spline",
+   "toolbar": "B-Spline Tools",
+   "group": null,
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_BSplineInsertKnot": {
+   "label": "Insert Knot",
+   "tip": "Inserts a knot at a given parameter",
+   "toolbar": "B-Spline Tools",
+   "group": null,
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_CarbonCopy": {
+   "label": "Carbon Copy",
+   "tip": "Copies the geometry of another sketch",
+   "toolbar": "Sketcher Tools",
+   "group": null,
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_ConstrainAngle": {
+   "label": "Angle Dimension",
+   "tip": "Constrains the angle between two straight lines or between one line and the X-axis of the sketch if only one…",
+   "toolbar": "Constraints",
+   "group": "Sketcher_CompDimensionTools",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_ConstrainBlock": {
+   "label": "Block Constraint",
+   "tip": "Constrains the selected edges as fixed",
+   "toolbar": "Constraints",
+   "group": null,
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_ConstrainCoincidentUnified": {
+   "label": "Coincident Constraint",
+   "tip": "Constrains the selected elements to be coincident",
+   "toolbar": "Constraints",
+   "group": null,
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_ConstrainDiameter": {
+   "label": "Diameter Dimension",
+   "tip": "Constrains the diameter of the selected circle or arc",
+   "toolbar": "Constraints",
+   "group": "Sketcher_CompDimensionTools",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_ConstrainDistance": {
+   "label": "Distance Dimension",
+   "tip": "Constrains the vertical distance between two points, or from a point to the origin if one is selected",
+   "toolbar": "Constraints",
+   "group": "Sketcher_CompDimensionTools",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_ConstrainDistanceX": {
+   "label": "Horizontal Dimension",
+   "tip": "Constrains the horizontal distance between two points, or from a point to the origin if only one is selected",
+   "toolbar": "Constraints",
+   "group": "Sketcher_CompDimensionTools",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_ConstrainDistanceY": {
+   "label": "Vertical Dimension",
+   "tip": "Constrains the vertical distance between the selected elements",
+   "toolbar": "Constraints",
+   "group": "Sketcher_CompDimensionTools",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_ConstrainEqual": {
+   "label": "Equal Constraint",
+   "tip": "Constrains the selected edges or circles to be equal",
+   "toolbar": "Constraints",
+   "group": null,
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_ConstrainHorVer": {
+   "label": "Horizontal/Vertical Constraint",
+   "tip": "Constrains the selected elements either horizontally or vertically, based on their closest alignment",
+   "toolbar": "Constraints",
+   "group": "Sketcher_CompHorVer",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_ConstrainHorizontal": {
+   "label": "Horizontal Constraint",
+   "tip": "Constrains the selected elements horizontally",
+   "toolbar": "Constraints",
+   "group": "Sketcher_CompHorVer",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_ConstrainLock": {
+   "label": "Lock Position",
+   "tip": "Constrains the selected vertices by adding horizontal and vertical distance constraints",
+   "toolbar": "Constraints",
+   "group": "Sketcher_CompDimensionTools",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_ConstrainParallel": {
+   "label": "Parallel Constraint",
+   "tip": "Constrains the selected lines to be parallel",
+   "toolbar": "Constraints",
+   "group": null,
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_ConstrainPerpendicular": {
+   "label": "Perpendicular Constraint",
+   "tip": "Constrains the selected lines to be perpendicular",
+   "toolbar": "Constraints",
+   "group": null,
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_ConstrainRadiam": {
+   "label": "Radius/Diameter Dimension",
+   "tip": "Constrains the radius of the selected arc or the diameter of the selected circle",
+   "toolbar": "Constraints",
+   "group": "Sketcher_CompDimensionTools",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_ConstrainRadius": {
+   "label": "Radius Dimension",
+   "tip": "Constrains the radius of the selected circle or arc",
+   "toolbar": "Constraints",
+   "group": "Sketcher_CompDimensionTools",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_ConstrainSymmetric": {
+   "label": "Symmetric Constraint",
+   "tip": "Constrains the selected elements to be symmetric",
+   "toolbar": "Constraints",
+   "group": null,
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_ConstrainTangent": {
+   "label": "Tangent/Collinear Constraint",
+   "tip": "Constrains the selected elements to be tangent or collinear",
+   "toolbar": "Constraints",
+   "group": null,
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_ConstrainVertical": {
+   "label": "Vertical Constraint",
+   "tip": "Constrains the selected elements vertically",
+   "toolbar": "Constraints",
+   "group": "Sketcher_CompHorVer",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_Create3PointArc": {
+   "label": "Arc From 3 Points",
+   "tip": "Creates an arc defined by 2 end points and 1 point on the arc",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateArc",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_Create3PointCircle": {
+   "label": "Circle From 3 Points",
+   "tip": "Creates a circle from 3 perimeter points",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateConic",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_CreateArc": {
+   "label": "Arc From Center",
+   "tip": "Creates an arc defined by a center point and an end point",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateArc",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_CreateArcOfEllipse": {
+   "label": "Elliptical Arc",
+   "tip": "Creates an elliptical arc",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateArc",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_CreateArcOfHyperbola": {
+   "label": "Hyperbolic Arc",
+   "tip": "Creates a hyperbolic arc",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateArc",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_CreateArcOfParabola": {
+   "label": "Parabolic Arc",
+   "tip": "Creates a parabolic arc",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateArc",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_CreateArcSlot": {
+   "label": "Arc Slot",
+   "tip": "Creates an arc slot",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompSlot",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_CreateBSpline": {
+   "label": "B-Spline",
+   "tip": "Creates a B-spline curve defined by control points",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateBSpline",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_CreateBSplineByInterpolation": {
+   "label": "B-Spline From Knots",
+   "tip": "Creates a B-spline from knots, i.e",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateBSpline",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_CreateChamfer": {
+   "label": "Chamfer",
+   "tip": "Creates a chamfer between 2 selected lines or at coincident points",
+   "toolbar": "Sketcher Tools",
+   "group": "Sketcher_CompCreateFillets",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_CreateCircle": {
+   "label": "Circle From Center",
+   "tip": "Creates a circle from a center and rim point",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateConic",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_CreateEllipseBy3Points": {
+   "label": "Ellipse From 3 Points",
+   "tip": "Creates an ellipse from 3 points on its perimeter",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateConic",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_CreateEllipseByCenter": {
+   "label": "Ellipse From Center",
+   "tip": "Creates an ellipse from a center and rim point",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateConic",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_CreateFillet": {
+   "label": "Fillet",
+   "tip": "Creates a fillet between 2 selected lines or at coincident points",
+   "toolbar": "Sketcher Tools",
+   "group": "Sketcher_CompCreateFillets",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_CreateHeptagon": {
+   "label": "Heptagon",
+   "tip": "Creates a heptagon from a center and corner point",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateRegularPolygon",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_CreateHexagon": {
+   "label": "Hexagon",
+   "tip": "Creates a hexagon from a center and corner point",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateRegularPolygon",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_CreateLine": {
+   "label": "Line",
+   "tip": "Creates a line",
+   "toolbar": "Geometries",
+   "group": null,
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_CreateOblong": {
+   "label": "Rounded Rectangle",
+   "tip": "Creates a rounded rectangle from 2 corner points",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateRectangles",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_CreateOctagon": {
+   "label": "Octagon",
+   "tip": "Creates an octagon from a center and corner point",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateRegularPolygon",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_CreatePentagon": {
+   "label": "Pentagon",
+   "tip": "Creates a pentagon from a center and corner point",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateRegularPolygon",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_CreatePeriodicBSpline": {
+   "label": "Periodic B-Spline",
+   "tip": "Creates a periodic B-spline curve defined by control points",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateBSpline",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_CreatePeriodicBSplineByInterpolation": {
+   "label": "Periodic B-Spline From Knots",
+   "tip": "Creates a periodic B-spline defined by knots using interpolation",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateBSpline",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_CreatePoint": {
+   "label": "Point",
+   "tip": "Creates a point",
+   "toolbar": "Geometries",
+   "group": null,
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_CreatePolyline": {
+   "label": "Polyline",
+   "tip": "Creates a continuous polyline",
+   "toolbar": "Geometries",
+   "group": null,
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_CreateRectangle": {
+   "label": "Rectangle",
+   "tip": "Creates a rectangle from 2 corner points",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateRectangles",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_CreateRectangle_Center": {
+   "label": "Centered Rectangle",
+   "tip": "Creates a centered rectangle from a center and a corner point",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateRectangles",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_CreateRegularPolygon": {
+   "label": "Polygon",
+   "tip": "Creates a regular polygon from a center and corner point",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateRegularPolygon",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_CreateSlot": {
+   "label": "Slot",
+   "tip": "Creates a slot",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompSlot",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_CreateSquare": {
+   "label": "Square",
+   "tip": "Creates a square from a center and corner point",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateRegularPolygon",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_CreateTriangle": {
+   "label": "Triangle",
+   "tip": "Creates an equilateral triangle from a center and corner point",
+   "toolbar": "Geometries",
+   "group": "Sketcher_CompCreateRegularPolygon",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_Dimension": {
+   "label": "Dimension",
+   "tip": "Constrains contextually based on the selection",
+   "toolbar": "Constraints",
+   "group": "Sketcher_CompDimensionTools",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_EditSketch": {
+   "label": "Edit Sketch",
+   "tip": "Opens the selected sketch for editing",
+   "toolbar": "Part Design Helper Features",
+   "group": "PartDesign_CompSketches",
+   "workbenches": [
+    "PartDesignWorkbench",
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_Extend": {
+   "label": "Extend Edge",
+   "tip": "Extends an edge with respect to the selected position",
+   "toolbar": "Sketcher Tools",
+   "group": "Sketcher_CompCurveEdition",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_Intersection": {
+   "label": "External Intersection",
+   "tip": "Creates the intersection of external geometry with the sketch plane",
+   "toolbar": "Sketcher Tools",
+   "group": "Sketcher_CompExternal",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_JoinCurves": {
+   "label": "Join Curves",
+   "tip": "Joins 2 curves at selected end points",
+   "toolbar": "B-Spline Tools",
+   "group": null,
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_LeaveSketch": {
+   "label": "Leave Sketch",
+   "tip": "Exits the active sketch",
+   "toolbar": "Edit Mode",
+   "group": null,
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_MapSketch": {
+   "label": "Attach Sketch",
+   "tip": "Attaches a sketch to the selected geometry element",
+   "toolbar": "Part Design Helper Features",
+   "group": "PartDesign_CompSketches",
+   "workbenches": [
+    "PartDesignWorkbench",
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_MergeSketches": {
+   "label": "Merge Sketches",
+   "tip": "Creates a new sketch by merging at least 2 selected sketches",
+   "toolbar": "Sketcher",
+   "group": null,
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_MirrorSketch": {
+   "label": "Mirror Sketch",
+   "tip": "Creates a new mirrored sketch for each selected sketch by using the X or Y axes, or the origin point, as mirr…",
+   "toolbar": "Sketcher",
+   "group": null,
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_NewSketch": {
+   "label": "New Sketch",
+   "tip": "Creates a new sketch",
+   "toolbar": "Part Tools",
+   "group": null,
+   "workbenches": [
+    "PartWorkbench",
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_Offset": {
+   "label": "Offset",
+   "tip": "Adds an equidistant closed contour around selected geometry: positive values offset outward, negative values…",
+   "toolbar": "Sketcher Tools",
+   "group": null,
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_Projection": {
+   "label": "External Projection",
+   "tip": "Creates the projection of external geometry in the sketch plane",
+   "toolbar": "Sketcher Tools",
+   "group": "Sketcher_CompExternal",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_RemoveAxesAlignment": {
+   "label": "Remove Axes Alignment",
+   "tip": "Modifies the constraints to remove axes alignment while trying to preserve the constraint relationship of the…",
+   "toolbar": "Sketcher Tools",
+   "group": null,
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_ReorientSketch": {
+   "label": "Reorient Sketch",
+   "tip": "Places the selected sketch on one of the global coordinate planes",
+   "toolbar": "Sketcher",
+   "group": null,
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_RestoreInternalAlignmentGeometry": {
+   "label": "Toggle Internal Geometry",
+   "tip": "Toggles the visibility of all internal geometry",
+   "toolbar": "Visual Helpers",
+   "group": null,
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_Rotate": {
+   "label": "Rotate / Polar Transform",
+   "tip": "Rotates the selected geometry by creating 'n' copies, enabling circular pattern creation",
+   "toolbar": "Sketcher Tools",
+   "group": null,
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_Scale": {
+   "label": "Scale",
+   "tip": "Scales the selected geometries",
+   "toolbar": "Sketcher Tools",
+   "group": null,
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_SelectConstraints": {
+   "label": "Select Associated Constraints",
+   "tip": "Selects the constraints associated with the selected geometrical elements",
+   "toolbar": "Visual Helpers",
+   "group": null,
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_SelectElementsAssociatedWithConstraints": {
+   "label": "Select Associated Geometry",
+   "tip": "Selects the geometrical elements associated with the selected constraints",
+   "toolbar": "Visual Helpers",
+   "group": null,
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_Split": {
+   "label": "Split Edge",
+   "tip": "Splits an edge into 2 segments while preserving constraints",
+   "toolbar": "Sketcher Tools",
+   "group": "Sketcher_CompCurveEdition",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_SwitchVirtualSpace": {
+   "label": "Switch Virtual Space",
+   "tip": "Switches the selected constraints or the view to the other virtual space",
+   "toolbar": "Visual Helpers",
+   "group": null,
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_Symmetry": {
+   "label": "Mirror",
+   "tip": "Creates a mirrored copy of the selected geometry",
+   "toolbar": "Sketcher Tools",
+   "group": null,
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_ToggleActiveConstraint": {
+   "label": "Toggle Constraints",
+   "tip": "Toggles the state of the selected constraints",
+   "toolbar": "Constraints",
+   "group": "Sketcher_CompToggleConstraints",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_ToggleConstruction": {
+   "label": "Toggle Construction Geometry",
+   "tip": "Toggles between defining geometry and construction geometry modes",
+   "toolbar": "Geometries",
+   "group": null,
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_ToggleDrivingConstraint": {
+   "label": "Toggle Driving/Reference Constraints",
+   "tip": "Toggles between driving and reference mode of the selected constraints and commands",
+   "toolbar": "Constraints",
+   "group": "Sketcher_CompToggleConstraints",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_Translate": {
+   "label": "Move / Array Transform",
+   "tip": "Translates the selected geometries and enables the creation of 'i' * 'j' copies",
+   "toolbar": "Sketcher Tools",
+   "group": null,
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_Trimming": {
+   "label": "Trim Edge",
+   "tip": "Trims an edge with respect to the selected position",
+   "toolbar": "Sketcher Tools",
+   "group": "Sketcher_CompCurveEdition",
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_ValidateSketch": {
+   "label": "Validate Sketch",
+   "tip": "Validates a sketch by checking for missing coincidences, invalid constraints, and degenerate geometry",
+   "toolbar": "Part Design Helper Features",
+   "group": null,
+   "workbenches": [
+    "PartDesignWorkbench",
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_ViewSection": {
+   "label": "Toggle Section View",
+   "tip": "Toggles between section view and full view",
+   "toolbar": "Edit Mode",
+   "group": null,
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Sketcher_ViewSketch": {
+   "label": "Align View to Sketch",
+   "tip": "Aligns the camera orientation perpendicular to the active sketch plane",
+   "toolbar": "Edit Mode",
+   "group": null,
+   "workbenches": [
+    "SketcherWorkbench"
+   ]
+  },
+  "Spreadsheet_AlignBottom": {
+   "label": "Align Bottom",
+   "tip": "Aligns cell contents to the bottom",
+   "toolbar": "Spreadsheet",
+   "group": null,
+   "workbenches": [
+    "SpreadsheetWorkbench"
+   ]
+  },
+  "Spreadsheet_AlignCenter": {
+   "label": "Align Horizontal Center",
+   "tip": "Aligns cell contents to the horizontal center",
+   "toolbar": "Spreadsheet",
+   "group": null,
+   "workbenches": [
+    "SpreadsheetWorkbench"
+   ]
+  },
+  "Spreadsheet_AlignLeft": {
+   "label": "Align Left",
+   "tip": "Aligns cell contents to the left",
+   "toolbar": "Spreadsheet",
+   "group": null,
+   "workbenches": [
+    "SpreadsheetWorkbench"
+   ]
+  },
+  "Spreadsheet_AlignRight": {
+   "label": "Align Right",
+   "tip": "Aligns cell contents to the right",
+   "toolbar": "Spreadsheet",
+   "group": null,
+   "workbenches": [
+    "SpreadsheetWorkbench"
+   ]
+  },
+  "Spreadsheet_AlignTop": {
+   "label": "Align Top",
+   "tip": "Aligns cell contents to the top",
+   "toolbar": "Spreadsheet",
+   "group": null,
+   "workbenches": [
+    "SpreadsheetWorkbench"
+   ]
+  },
+  "Spreadsheet_AlignVCenter": {
+   "label": "Align Vertical Center",
+   "tip": "Aligns cell contents to the vertical center",
+   "toolbar": "Spreadsheet",
+   "group": null,
+   "workbenches": [
+    "SpreadsheetWorkbench"
+   ]
+  },
+  "Spreadsheet_CreateSheet": {
+   "label": "New Spreadsheet",
+   "tip": "Creates a new spreadsheet",
+   "toolbar": "Spreadsheet",
+   "group": null,
+   "workbenches": [
+    "SpreadsheetWorkbench"
+   ]
+  },
+  "Spreadsheet_Export": {
+   "label": "Export Spreadsheet",
+   "tip": "Exports the spreadsheet to a CSV file",
+   "toolbar": "Spreadsheet",
+   "group": null,
+   "workbenches": [
+    "SpreadsheetWorkbench"
+   ]
+  },
+  "Spreadsheet_Import": {
+   "label": "Import Spreadsheet",
+   "tip": "Imports a CSV file into a new spreadsheet",
+   "toolbar": "Spreadsheet",
+   "group": null,
+   "workbenches": [
+    "SpreadsheetWorkbench"
+   ]
+  },
+  "Spreadsheet_MergeCells": {
+   "label": "Merge Cells",
+   "tip": "Merges the selected cells",
+   "toolbar": "Spreadsheet",
+   "group": null,
+   "workbenches": [
+    "SpreadsheetWorkbench"
+   ]
+  },
+  "Spreadsheet_SetAlias": {
+   "label": "Set Alias",
+   "tip": "Sets an alias for the selected cell",
+   "toolbar": "Spreadsheet",
+   "group": null,
+   "workbenches": [
+    "SpreadsheetWorkbench"
+   ]
+  },
+  "Spreadsheet_SplitCell": {
+   "label": "Split Cell",
+   "tip": "Splits a previously merged cell",
+   "toolbar": "Spreadsheet",
+   "group": null,
+   "workbenches": [
+    "SpreadsheetWorkbench"
+   ]
+  },
+  "Spreadsheet_StyleBold": {
+   "label": "Bold Text",
+   "tip": "Sets the text in the selected cells bold",
+   "toolbar": "Spreadsheet",
+   "group": null,
+   "workbenches": [
+    "SpreadsheetWorkbench"
+   ]
+  },
+  "Spreadsheet_StyleItalic": {
+   "label": "Italic Text",
+   "tip": "Sets the text in the selected cells italic",
+   "toolbar": "Spreadsheet",
+   "group": null,
+   "workbenches": [
+    "SpreadsheetWorkbench"
+   ]
+  },
+  "Spreadsheet_StyleUnderline": {
+   "label": "Underline Text",
+   "tip": "Underlines the text in the selected cells",
+   "toolbar": "Spreadsheet",
+   "group": null,
+   "workbenches": [
+    "SpreadsheetWorkbench"
+   ]
+  },
+  "Std_Measure": {
+   "label": "Measure",
+   "tip": "Measure a feature",
+   "toolbar": "View",
+   "group": null,
+   "workbenches": [
+    "General"
+   ]
+  },
+  "Std_New": {
+   "label": "New Document",
+   "tip": "Creates a new empty document",
+   "toolbar": "File",
+   "group": null,
+   "workbenches": [
+    "General"
+   ]
+  },
+  "Std_Open": {
+   "label": "Open…",
+   "tip": "Opens a document or imports files",
+   "toolbar": "File",
+   "group": null,
+   "workbenches": [
+    "General"
+   ]
+  },
+  "Std_Save": {
+   "label": "Save",
+   "tip": "Saves the active document",
+   "toolbar": "File",
+   "group": null,
+   "workbenches": [
+    "General"
+   ]
+  },
+  "Std_ViewFitAll": {
+   "label": "Fit All",
+   "tip": "Fits all content into the 3D view",
+   "toolbar": "View",
+   "group": null,
+   "workbenches": [
+    "General"
+   ]
+  },
+  "Std_ViewFront": {
+   "label": "1 Front",
+   "tip": "Sets the camera to the front view",
+   "toolbar": "View",
+   "group": "Std_ViewGroup",
+   "workbenches": [
+    "General"
+   ]
+  },
+  "Std_ViewIsometric": {
+   "label": "Isometric",
+   "tip": "Sets the camera to the isometric view",
+   "toolbar": "View",
+   "group": "Std_ViewGroup",
+   "workbenches": [
+    "General"
+   ]
+  },
+  "Std_ViewRight": {
+   "label": "3 Right",
+   "tip": "Sets the camera to the right view",
+   "toolbar": "View",
+   "group": "Std_ViewGroup",
+   "workbenches": [
+    "General"
+   ]
+  },
+  "Std_ViewTop": {
+   "label": "2 Top",
+   "tip": "Sets the camera to the top view",
+   "toolbar": "View",
+   "group": "Std_ViewGroup",
+   "workbenches": [
+    "General"
+   ]
+  },
+  "Surface_BlendCurve": {
+   "label": "Blend Curve",
+   "tip": "Joins 2 edges with continuity",
+   "toolbar": "Surface",
+   "group": null,
+   "workbenches": [
+    "SurfaceWorkbench"
+   ]
+  },
+  "Surface_CurveOnMesh": {
+   "label": "Curve on Mesh",
+   "tip": "Creates an approximated curve on top of a mesh",
+   "toolbar": "Surface",
+   "group": null,
+   "workbenches": [
+    "SurfaceWorkbench"
+   ]
+  },
+  "Surface_ExtendFace": {
+   "label": "Extend Face",
+   "tip": "Extrapolates the selected face or surface at its boundaries with its local U and V parameters",
+   "toolbar": "Surface",
+   "group": null,
+   "workbenches": [
+    "SurfaceWorkbench"
+   ]
+  },
+  "Surface_Filling": {
+   "label": "Filling",
+   "tip": "Creates a surface from a series of selected boundary edges",
+   "toolbar": "Surface",
+   "group": null,
+   "workbenches": [
+    "SurfaceWorkbench"
+   ]
+  },
+  "Surface_GeomFillSurface": {
+   "label": "Fill Boundary Curves",
+   "tip": "Creates a surface from 2, 3, or 4 boundary edges",
+   "toolbar": "Surface",
+   "group": null,
+   "workbenches": [
+    "SurfaceWorkbench"
+   ]
+  },
+  "Surface_Sections": {
+   "label": "Sections",
+   "tip": "Creates a surface from a series of sectional edges",
+   "toolbar": "Surface",
+   "group": null,
+   "workbenches": [
+    "SurfaceWorkbench"
+   ]
+  },
+  "TechDraw_2LineCenterLine": {
+   "label": "Centerline Between 2 Lines",
+   "tip": "Adds a centerline between 2 selected lines",
+   "toolbar": "TechDraw Annotation",
+   "group": "TechDraw_CenterLineGroup",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_2PointCenterLine": {
+   "label": "Centerline Between 2 Points",
+   "tip": "Adds a centerline between 2 selected points",
+   "toolbar": "TechDraw Annotation",
+   "group": "TechDraw_CenterLineGroup",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_2PointCosmeticLine": {
+   "label": "Cosmetic Line Through 2 Points",
+   "tip": "Add a cosmetic line that passes through 2 selected points",
+   "toolbar": "TechDraw Annotation",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_3PtAngleDimension": {
+   "label": "Angle Dimension From 3 Points",
+   "tip": "Inserts an angle dimension between 3 selected points",
+   "toolbar": "TechDraw Dimensions",
+   "group": "TechDraw_CompDimensionTools",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ActiveView": {
+   "label": "Active View",
+   "tip": "Inserts an image of the open 3D view in the current page",
+   "toolbar": "TechDraw Views",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_AngleDimension": {
+   "label": "Angle Dimension",
+   "tip": "Inserts an angle dimension between two edges",
+   "toolbar": "TechDraw Dimensions",
+   "group": "TechDraw_CompDimensionTools",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_Annotation": {
+   "label": "Text Annotation",
+   "tip": "Inserts an editable text block annotation to the current page",
+   "toolbar": "TechDraw Annotation",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_AreaDimension": {
+   "label": "Area Annotation",
+   "tip": "Inserts an annotation showing the area of a selected face",
+   "toolbar": "TechDraw Dimensions",
+   "group": "TechDraw_CompDimensionTools",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_AxoLengthDimension": {
+   "label": "Axonometric Length Dimension",
+   "tip": "Creates a length dimension in with axonometric view, using selected edges or vertex pairs to define direction…",
+   "toolbar": "TechDraw Dimensions",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_Balloon": {
+   "label": "Balloon Annotation",
+   "tip": "Inserts a new balloon annotation in the selected view",
+   "toolbar": "TechDraw Dimensions",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_BrokenView": {
+   "label": "Broken View",
+   "tip": "Inserts a new broken view for the selected objects or base view and break definition objects",
+   "toolbar": "TechDraw Views",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_CenterLineGroup": {
+   "label": "Centerline",
+   "tip": "Inserts a centerline to a face, or between 2 lines or edges",
+   "toolbar": "TechDraw Annotation",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ClipGroup": {
+   "label": "Clip Group",
+   "tip": "Inserts a new clip group for the selected view",
+   "toolbar": "TechDraw Views",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_CommandVertexCreationGroup": {
+   "label": "Cosmetic Intersection Vertices",
+   "tip": "Adds cosmetic vertices at the intersectionss of selected edges",
+   "toolbar": "TechDraw Centerlines",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_CosmeticCircle": {
+   "label": "Cosmetic 1 Point Circle",
+   "tip": "Adds a cosmetic circle based on a selected centerpoint",
+   "toolbar": "TechDraw Centerlines",
+   "group": "TechDraw_ExtensionDrawCirclesGroup",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_CosmeticVertex": {
+   "label": "Cosmetic Vertex",
+   "tip": "Adds a cosmetic vertex",
+   "toolbar": "TechDraw Annotation",
+   "group": "TechDraw_CosmeticVertexGroup",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_CosmeticVertexGroup": {
+   "label": "Cosmetic Vertex",
+   "tip": "Inserts a cosmetic vertex",
+   "toolbar": "TechDraw Annotation",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_DecorateLine": {
+   "label": "Edit Line Appearance",
+   "tip": "Opens the 'Line decoration' dialog to edit the selected lines",
+   "toolbar": "TechDraw Annotation",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_DetailView": {
+   "label": "Detail View",
+   "tip": "Inserts a new detail view based on the selected view in the current page",
+   "toolbar": "TechDraw Views",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_DiameterDimension": {
+   "label": "Diameter Dimension",
+   "tip": "Inserts a diameter dimension of a circular edge or arc",
+   "toolbar": "TechDraw Dimensions",
+   "group": "TechDraw_CompDimensionTools",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_Dimension": {
+   "label": "Dimension",
+   "tip": "Inserts new contextual dimensions to the selection",
+   "toolbar": "TechDraw Dimensions",
+   "group": "TechDraw_CompDimensionTools",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_DimensionRepair": {
+   "label": "Repair Dimension References",
+   "tip": "Repairs broken or incorrect dimension references",
+   "toolbar": "TechDraw Dimensions",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_DraftView": {
+   "label": "Draft View",
+   "tip": "Inserts a view of a Draft object",
+   "toolbar": "TechDraw Views",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExportPageDXF": {
+   "label": "Export Page as DXF",
+   "tip": "Exports the current page as a DXF",
+   "toolbar": "TechDraw File Access",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExportPageSVG": {
+   "label": "Export Page as SVG",
+   "tip": "Exports the current page as an SVG",
+   "toolbar": "TechDraw File Access",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionChangeLineAttributes": {
+   "label": "Change Line Attributes",
+   "tip": "Changes the selected cosmetic lines and centerlines to the specified attributes",
+   "toolbar": "TechDraw Attributes",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionCircleCenterLines": {
+   "label": "Circle Centerlines",
+   "tip": "Adds centerlines to the selected circles and arcs",
+   "toolbar": "TechDraw Centerlines",
+   "group": "TechDraw_ExtensionCircleCenterLinesGroup",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionCircleCenterLinesGroup": {
+   "label": "Circle Centerlines",
+   "tip": "Adds centerlines to selected circles and arcs",
+   "toolbar": "TechDraw Centerlines",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionCreateHorizChainDimension": {
+   "label": "Horizontal Chain Dimension",
+   "tip": "Inserts a sequence of aligned horizontal dimensions to at least three selected vertices",
+   "toolbar": "TechDraw Dimensions",
+   "group": "TechDraw_CompDimensionTools",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionCreateHorizChamferDimension": {
+   "label": "Horizontal Chamfer Dimension",
+   "tip": "Inserts a horizontal size and angle dimension for a chamfer from 2 selected vertices",
+   "toolbar": "TechDraw Dimensions",
+   "group": "TechDraw_CompDimensionTools",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionCreateHorizCoordDimension": {
+   "label": "Horizontal Coordinate Dimension",
+   "tip": "Adds evenly spaced horizontal dimensions between 3 or more vertices aligned to a shared baseline",
+   "toolbar": "TechDraw Dimensions",
+   "group": "TechDraw_CompDimensionTools",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionCreateLengthArc": {
+   "label": "Arc Length Dimension",
+   "tip": "Inserts an arc length dimension to the selected arc",
+   "toolbar": "TechDraw Dimensions",
+   "group": "TechDraw_CompDimensionTools",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionCreateObliqueChainDimension": {
+   "label": "Oblique Chain Dimension",
+   "tip": "Inserts a sequence of aligned oblique dimensions to at least three selected vertices, where the first two def…",
+   "toolbar": "TechDraw Dimensions",
+   "group": "TechDraw_CompDimensionTools",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionCreateObliqueCoordDimension": {
+   "label": "Oblique Coordinate Dimension",
+   "tip": "Adds evenly spaced oblique dimensions between 3 or more vertices aligned to a shared baseline",
+   "toolbar": "TechDraw Dimensions",
+   "group": "TechDraw_CompDimensionTools",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionCreateVertChainDimension": {
+   "label": "Vertical Chain Dimension",
+   "tip": "Inserts a sequence of aligned vertical dimensions to at least three selected vertices",
+   "toolbar": "TechDraw Dimensions",
+   "group": "TechDraw_CompDimensionTools",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionCreateVertChamferDimension": {
+   "label": "Vertical Chamfer Dimension",
+   "tip": "Inserts a vertical size and angle dimension for a chamfer from 2 selected vertices",
+   "toolbar": "TechDraw Dimensions",
+   "group": "TechDraw_CompDimensionTools",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionCreateVertCoordDimension": {
+   "label": "Vertical Coordinate Dimension",
+   "tip": "Adds evenly spaced vertical dimensions between 3 or more vertices aligned to a shared baseline",
+   "toolbar": "TechDraw Dimensions",
+   "group": "TechDraw_CompDimensionTools",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionCustomizeFormat": {
+   "label": "Customize Format Label",
+   "tip": "Customizes the format label of a selected dimension or balloon",
+   "toolbar": "TechDraw Attributes",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionDecreaseDecimal": {
+   "label": "Decrease Decimal Places",
+   "tip": "Decreases the number of decimal places of the dimension",
+   "toolbar": "TechDraw Extend Dimensions",
+   "group": "TechDraw_ExtensionIncreaseDecreaseGroup",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionDrawCirclesGroup": {
+   "label": "Cosmetic 1 Point Circle",
+   "tip": "Adds a cosmetic circle based on two vertices, where the first selection is the centerpoint and the second is…",
+   "toolbar": "TechDraw Centerlines",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionDrawCosmArc": {
+   "label": "Cosmetic Arc",
+   "tip": "Adds a cosmetic counter clockwise arc based on three vertices, where the first selection is the center point…",
+   "toolbar": "TechDraw Centerlines",
+   "group": "TechDraw_ExtensionDrawCirclesGroup",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionDrawCosmCircle": {
+   "label": "Cosmetic 2 Point Circle",
+   "tip": "Adds a cosmetic circle based on two selected vertices, where the first is the center point and the second is…",
+   "toolbar": "TechDraw Centerlines",
+   "group": "TechDraw_ExtensionDrawCirclesGroup",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionDrawCosmCircle3Points": {
+   "label": "Cosmetic 3 Point Circle",
+   "tip": "Adds a cosmetic circle that passes through 3 selected perimeter points",
+   "toolbar": "TechDraw Centerlines",
+   "group": "TechDraw_ExtensionDrawCirclesGroup",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionExtendLine": {
+   "label": "Extend Line",
+   "tip": "Extends a selected cosmetic line or centerline at both ends by the specified delta distance",
+   "toolbar": "TechDraw Attributes",
+   "group": "TechDraw_ExtensionExtendShortenLineGroup",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionExtendShortenLineGroup": {
+   "label": "Extend Line",
+   "tip": "Extends a selected cosmetic line or centerline at both ends by the specified delta distance",
+   "toolbar": "TechDraw Attributes",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionHoleCircle": {
+   "label": "Bolt Circle Centerlines",
+   "tip": "Adds centerlines to a circular pattern of three or more selected circles",
+   "toolbar": "TechDraw Centerlines",
+   "group": "TechDraw_ExtensionCircleCenterLinesGroup",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionIncreaseDecimal": {
+   "label": "Increase Decimal Places",
+   "tip": "Increases the number of decimal places of the dimension",
+   "toolbar": "TechDraw Extend Dimensions",
+   "group": "TechDraw_ExtensionIncreaseDecreaseGroup",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionIncreaseDecreaseGroup": {
+   "label": "Increase Decimal Places",
+   "tip": "Increases the number of decimal places of the dimension",
+   "toolbar": "TechDraw Extend Dimensions",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionInsertDiameter": {
+   "label": "Insert '⌀' Prefix",
+   "tip": "Inserts a '⌀' symbol at the beginning of the dimension",
+   "toolbar": "TechDraw Extend Dimensions",
+   "group": "TechDraw_ExtensionInsertPrefixGroup",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionInsertPrefixGroup": {
+   "label": "Insert '⌀' Prefix",
+   "tip": "Inserts a '⌀' symbol at the beginning of the dimension text",
+   "toolbar": "TechDraw Extend Dimensions",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionInsertRepetition": {
+   "label": "Insert 'n×' Prefix",
+   "tip": "Inserts a repeated feature count at the beginning of the dimension",
+   "toolbar": "TechDraw Extend Dimensions",
+   "group": "TechDraw_ExtensionInsertPrefixGroup",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionInsertSquare": {
+   "label": "Insert '□' Prefix",
+   "tip": "Inserts a '□' symbol at the beginning of the dimension",
+   "toolbar": "TechDraw Extend Dimensions",
+   "group": "TechDraw_ExtensionInsertPrefixGroup",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionLinePPGroup": {
+   "label": "Cosmetic Parallel Line",
+   "tip": "Adds a cosmetic line parallel to the selected line through the selected vertex",
+   "toolbar": "TechDraw Centerlines",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionLineParallel": {
+   "label": "Cosmetic Parallel Line",
+   "tip": "Adds a cosmetic circle to 3 selected vertices",
+   "toolbar": "TechDraw Centerlines",
+   "group": "TechDraw_ExtensionLinePPGroup",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionLinePerpendicular": {
+   "label": "Cosmetic Perpendicular Line",
+   "tip": "Adds a cosmetic line perpendicular to the selected line through the selected vertex",
+   "toolbar": "TechDraw Centerlines",
+   "group": "TechDraw_ExtensionLinePPGroup",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionLockUnlockView": {
+   "label": "Toggle View Lock",
+   "tip": "Locks or unlocks the position of the selected views",
+   "toolbar": "TechDraw Attributes",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionPositionSectionView": {
+   "label": "Position Section View",
+   "tip": "Aligns the selected section view with its source view orthogonally or the selected edge in the section view t…",
+   "toolbar": "TechDraw Attributes",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionRemovePrefixChar": {
+   "label": "Remove Prefix",
+   "tip": "Removes the prefix symbols at the beginning of the dimension",
+   "toolbar": "TechDraw Extend Dimensions",
+   "group": "TechDraw_ExtensionInsertPrefixGroup",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionSelectLineAttributes": {
+   "label": "Select Line Attributes, Cascade Spacing and Delta Distance",
+   "tip": "Configures the default attributes for cosmetic lines and centerlines, including cascade spacing and delta dis…",
+   "toolbar": "TechDraw Attributes",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionShortenLine": {
+   "label": "Shorten Line",
+   "tip": "Shortens a selected cosmetic line or centerline at both ends by the specified delta distance",
+   "toolbar": "TechDraw Attributes",
+   "group": "TechDraw_ExtensionExtendShortenLineGroup",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionThreadBoltBottom": {
+   "label": "Cosmetic Thread Bolt Bottom View",
+   "tip": "Adds a cosmetic thread to the top or bottom view of the selected bolts/screws/rods",
+   "toolbar": "TechDraw Centerlines",
+   "group": "TechDraw_ExtensionThreadsGroup",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionThreadBoltSide": {
+   "label": "Cosmetic Thread Bolt Side View",
+   "tip": "Adds a cosmetic thread to the side view of a bolt/screw/rod between two selected parallel lines",
+   "toolbar": "TechDraw Centerlines",
+   "group": "TechDraw_ExtensionThreadsGroup",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionThreadHoleBottom": {
+   "label": "Cosmetic Thread Hole Bottom View",
+   "tip": "Adds a cosmetic thread to the top or bottom view of selected holes or circles",
+   "toolbar": "TechDraw Centerlines",
+   "group": "TechDraw_ExtensionThreadsGroup",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionThreadHoleSide": {
+   "label": "Cosmetic Thread Hole Side View",
+   "tip": "Adds a cosmetic thread to the side view of a hole or circle",
+   "toolbar": "TechDraw Centerlines",
+   "group": "TechDraw_ExtensionThreadsGroup",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ExtensionThreadsGroup": {
+   "label": "Cosmetic Thread Hole Side View",
+   "tip": "Add a cosmetic thread to the side view of a selected hole between two selected parallel lines",
+   "toolbar": "TechDraw Centerlines",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_FaceCenterLine": {
+   "label": "Centerline Between 2 Faces",
+   "tip": "Adds a centerline to selected faces",
+   "toolbar": "TechDraw Annotation",
+   "group": "TechDraw_CenterLineGroup",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_FillTemplateFields": {
+   "label": "Update Template Fields",
+   "tip": "Uses document info to populate the template fields",
+   "toolbar": "TechDraw Pages",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_GeometricHatch": {
+   "label": "Geometric Hatch",
+   "tip": "Applies a geometric hatch pattern to the selected faces",
+   "toolbar": "TechDraw Decoration",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_Hatch": {
+   "label": "Image Hatch",
+   "tip": "Applies a hatch pattern to the selected faces using an image file",
+   "toolbar": "TechDraw Decoration",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_HoleShaftFit": {
+   "label": "Hole/Shaft Fit",
+   "tip": "Adds a hole or shaft fit to a selected length or diameter dimension",
+   "toolbar": "TechDraw Annotation",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_HorizontalDimension": {
+   "label": "Horizontal Length Dimension",
+   "tip": "Inserts a horizontal length dimension of an edge or distance between two points",
+   "toolbar": "TechDraw Dimensions",
+   "group": "TechDraw_CompDimensionTools",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_HorizontalExtentDimension": {
+   "label": "Horizontal Extent Dimension",
+   "tip": "Inserts a dimension showing the horizontal extent (overall length) of an object or feature",
+   "toolbar": "TechDraw Dimensions",
+   "group": "TechDraw_CompDimensionTools",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_LeaderLine": {
+   "label": "Leader Line",
+   "tip": "Adds a leader line",
+   "toolbar": "TechDraw Annotation",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_LengthDimension": {
+   "label": "Length Dimension",
+   "tip": "Inserts a length dimension of an edge or distance between two points",
+   "toolbar": "TechDraw Dimensions",
+   "group": "TechDraw_CompDimensionTools",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_Midpoints": {
+   "label": "Midpoint Vertices",
+   "tip": "Adds cosmetic vertices at the midpoint of the selected edges",
+   "toolbar": "TechDraw Annotation",
+   "group": "TechDraw_CosmeticVertexGroup",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_PageDefault": {
+   "label": "New Page",
+   "tip": "Creates a new page with the default template",
+   "toolbar": "TechDraw Pages",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_PageTemplate": {
+   "label": "New Page From Template",
+   "tip": "Creates a new page from a custom template",
+   "toolbar": "TechDraw Pages",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_PrintAll": {
+   "label": "Print All Pages",
+   "tip": "Prints all pages with the print dialog",
+   "toolbar": "TechDraw Pages",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_Quadrants": {
+   "label": "Quadrant Vertices",
+   "tip": "Adds cosmetic vertices at the quadrant points of the selected circles",
+   "toolbar": "TechDraw Annotation",
+   "group": "TechDraw_CosmeticVertexGroup",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_RadiusDimension": {
+   "label": "Radius Dimension",
+   "tip": "Inserts a radius dimension of a circular edge or arc",
+   "toolbar": "TechDraw Dimensions",
+   "group": "TechDraw_CompDimensionTools",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_RedrawPage": {
+   "label": "Redraw Page",
+   "tip": "Redraws the current page",
+   "toolbar": "TechDraw Pages",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_RichTextAnnotation": {
+   "label": "Rich Text Annotation",
+   "tip": "Inserts a rich text annotation in the current page",
+   "toolbar": "TechDraw Annotation",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_SectionGroup": {
+   "label": "Section View (Simple or Complex)",
+   "tip": "Inserts a simple or complex section view in the current page",
+   "toolbar": "TechDraw Views",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_SectionView": {
+   "label": "Section View",
+   "tip": "Inserts a new section view based on the selected view in the current page",
+   "toolbar": "TechDraw Views",
+   "group": "TechDraw_SectionGroup",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ShowAll": {
+   "label": "Toggle Edge Visibility",
+   "tip": "Toggles the visibility of the selected edges",
+   "toolbar": "TechDraw Annotation",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_StackBottom": {
+   "label": "Stack Bottom",
+   "tip": "Moves the selected view to the bottom of the stack",
+   "toolbar": "TechDraw Stacking",
+   "group": "TechDraw_StackGroup",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_StackDown": {
+   "label": "Stack Down",
+   "tip": "Moves the selected view down 1 level in the view stack",
+   "toolbar": "TechDraw Stacking",
+   "group": "TechDraw_StackGroup",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_StackGroup": {
+   "label": "View Stacking Order",
+   "tip": "Adjusts the stacking order of the selected views",
+   "toolbar": "TechDraw Stacking",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_StackTop": {
+   "label": "Stack Top",
+   "tip": "Moves the selected view to the top of the stack",
+   "toolbar": "TechDraw Stacking",
+   "group": "TechDraw_StackGroup",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_StackUp": {
+   "label": "Stack Up",
+   "tip": "Moves the selected view up 1 level in the view stack",
+   "toolbar": "TechDraw Stacking",
+   "group": "TechDraw_StackGroup",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_SurfaceFinishSymbols": {
+   "label": "Surface Finish Symbol",
+   "tip": "Adds a surface finish symbol in the selected view",
+   "toolbar": "TechDraw Annotation",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_ToggleFrame": {
+   "label": "Toggle View Frames",
+   "tip": "Toggles visibility of view frames and vertices",
+   "toolbar": "TechDraw Decoration",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_VerticalDimension": {
+   "label": "Vertical Length Dimension",
+   "tip": "Inserts a vertical length dimension of an edge or distance between two points",
+   "toolbar": "TechDraw Dimensions",
+   "group": "TechDraw_CompDimensionTools",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_VerticalExtentDimension": {
+   "label": "Vertical Extent Dimension",
+   "tip": "Inserts a dimension showing the vertical extent (overall length) of an object or feature",
+   "toolbar": "TechDraw Dimensions",
+   "group": "TechDraw_CompDimensionTools",
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_View": {
+   "label": "New View",
+   "tip": "Inserts a new view into the current page based on the selected object in the tree view or 3D view",
+   "toolbar": "TechDraw Views",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "TechDraw_WeldSymbol": {
+   "label": "Weld Symbol",
+   "tip": "Adds welding information to the selected leader line",
+   "toolbar": "TechDraw Annotation",
+   "group": null,
+   "workbenches": [
+    "TechDrawWorkbench"
+   ]
+  },
+  "Test_Test": {
+   "label": "Self-test...",
+   "tip": "Runs a self-test to check if the application works properly",
+   "toolbar": "TestTools",
+   "group": null,
+   "workbenches": [
+    "TestWorkbench"
+   ]
+  },
+  "Test_TestAll": {
+   "label": "Test all",
+   "tip": "Runs all tests at once (can take very long!)",
+   "toolbar": "TestTools",
+   "group": null,
+   "workbenches": [
+    "TestWorkbench"
+   ]
+  },
+  "Test_TestBase": {
+   "label": "Test base",
+   "tip": "Test the basic functions of FreeCAD",
+   "toolbar": "TestTools",
+   "group": null,
+   "workbenches": [
+    "TestWorkbench"
+   ]
+  },
+  "Test_TestDoc": {
+   "label": "Test Document",
+   "tip": "Test the document (creation, save, load and destruction)",
+   "toolbar": "TestTools",
+   "group": null,
+   "workbenches": [
+    "TestWorkbench"
+   ]
+  }
+ }
+}

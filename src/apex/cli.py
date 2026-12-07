@@ -77,7 +77,7 @@ def _run(args) -> None:
             backend += " · RAG " + knowledge.describe()["mode"]
     app = ApexApp(
         host=args.host, port=args.port, qcad_in=args.qcad_in, qcad_out=args.qcad_out,
-        chat=chat, demo=args.demo, knowledge=knowledge, guide_backend=backend,
+        chat=chat, demo=args.demo, knowledge=knowledge, guide_backend=backend, guide_level=args.guide_level,
         on_event=(lambda e: print(e.to_json(), flush=True)) if args.echo else None,
         brain=not args.no_brain, brain_config=brain_config(args), record=args.record,
         inferrer=None if args.no_brain else load_inferrer(args),
@@ -241,6 +241,16 @@ def _rag(args) -> int:
         print("Run `apex rag build` to embed them.")
         return 1 if not result["imported"] else 0
     folders = [CURATED] if getattr(args, "curated_only", False) else None
+    if args.rag_cmd == "eval-tools":
+        from .guide import tooleval
+        kb = KnowledgeBase.load(None, folders=folders, mode="bm25")
+        result = tooleval.evaluate(tooleval.load_queries(), kb=kb)
+        text = tooleval.report(result)
+        print(text)
+        if args.report:
+            Path(args.report).parent.mkdir(parents=True, exist_ok=True)
+            Path(args.report).write_text(text + "\n")
+        return 1 if args.check and tooleval.best(result)["retrieval_hit"] < result["target"] else 0
     embedder = None if args.mode == "bm25" else OllamaEmbedder()
     kb = KnowledgeBase.load(embedder, folders=folders, mode=args.mode)
     d = kb.describe()
@@ -282,6 +292,9 @@ def build_parser() -> argparse.ArgumentParser:
                    help="read the guide's settings (CANGI_LLM_API_KEY, CANGI_LLM_BASE_URL, CANGI_LLM_MODEL) from "
                         "this file; default: .env in the current folder, else in the project folder. "
                         "Variables already set in the shell take priority")
+    r.add_argument("--guide-level", choices=["basic", "intermediate", "advanced"], default="basic",
+                   help="how much the guide spells out: basic (default; every click, including switching "
+                        "workbench), intermediate or advanced. Can be changed in the FreeCAD dock and dashboard")
     r.add_argument("--no-rag", action="store_true", help="guide without the local knowledge base")
     r.add_argument("--rag-mode", choices=["hybrid", "bm25", "vector"], default="bm25",
                    help="retrieval: BM25 (default; best on the retrieval eval, no model needed), "
@@ -349,6 +362,10 @@ def build_parser() -> argparse.ArgumentParser:
     gq.add_argument("--mode", choices=["hybrid", "bm25", "vector"], default="bm25")
     ge.add_argument("--mode", choices=["hybrid", "bm25", "vector"], default="hybrid",
                     help="bm25: BM25 only; otherwise compare all three")
+    gt = gs.add_parser("eval-tools", help="which tools reach the guide prompt: hit rate on team-written questions")
+    gt.add_argument("--report", help="also write the text report here")
+    gt.add_argument("--curated-only", action="store_true", help="leave out imported wiki pages")
+    gt.add_argument("--check", action="store_true", help="exit 1 when the hit rate is below the target")
     gw = gs.add_parser("import-wiki", help="fetch selected FreeCAD wiki pages once (online), for offline use")
     gw.add_argument("pages", nargs="*", help="page names (default: the built-in list)")
     g.set_defaults(func=_rag)

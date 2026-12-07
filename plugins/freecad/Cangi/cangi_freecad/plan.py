@@ -24,6 +24,7 @@ def plan(steps, active=None):
     active is the edited sketch {"document", "sketch", "revision"} or None.
     """
     tool = None
+    field = None
     markers = []
     regions = []
     lines = []
@@ -45,6 +46,9 @@ def plan(steps, active=None):
             continue
         if p.get("finding_id") and finding is None:
             finding = p["finding_id"]
+        if kind == "field":
+            field = field or p.get("label")
+            continue
         if kind == "highlight" and tool is None and p.get("tool"):
             tool = (p["tool"], bool(p.get("subtle")))
         elif kind == "arrow" and p.get("world"):
@@ -60,7 +64,7 @@ def plan(steps, active=None):
                         "finding_id": p["finding_id"]}
             elif p.get("action") and message is None and p.get("lines"):
                 message = {"text": " ".join(p["lines"]), "action": p["action"]}
-    return {"tool": tool, "markers": markers, "regions": regions, "lines": lines, "finding": finding,
+    return {"tool": tool, "field": field, "markers": markers, "regions": regions, "lines": lines, "finding": finding,
             "intent": intent, "chat": chat, "hint": hint, "message": message}
 
 

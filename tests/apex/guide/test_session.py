@@ -43,3 +43,39 @@ def test_matches_event():
     assert not s.matches(Event(1, "autocad", "object_modified", "S", "sketch"))
     s.advance()
     assert not s.matches(Event(1, "freecad", "object_modified", "S", "sketch"))
+
+
+MS = 1_000_000
+
+
+def constraint_steps(n):
+    steps = tuple(GuideStep("step %d" % i, expect=Expect("constraint_added")) for i in range(n))
+    return GuideSession(GuidePlan("Plate", steps), "freecad")
+
+
+def run(session, times_ms):
+    done = []
+    for t in times_ms:
+        if session.completes(Event(t * MS, "freecad", "constraint_added", "Sketch", "coincident")):
+            done.append(t)
+            session.advance()
+    return done
+
+
+def test_one_action_finishes_one_step_not_the_rest_of_its_burst():
+    # a rectangle: 8 events a few ms apart, then the user's next action a second later
+    s = constraint_steps(5)
+    assert run(s, [1000, 1005, 1010, 1020, 1040, 1080, 1100, 1130]) == [1000]
+    assert s.index == 1
+    assert run(s, [2500, 2504]) == [2500] and s.index == 2
+
+
+def test_a_burst_that_never_stops_cannot_block_steps_for_ever():
+    s = constraint_steps(5)
+    assert run(s, list(range(1000, 4000, 100))) == [1000, 3000]
+
+
+def test_other_platforms_events_are_ignored():
+    s = make()
+    assert not s.completes(Event(1, "autocad", "object_modified", "Sketch", "sketch"))
+    assert s.completes(Event(1, "freecad", "object_modified", "Sketch", "sketch"))

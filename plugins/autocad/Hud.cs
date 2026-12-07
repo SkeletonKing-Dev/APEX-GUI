@@ -13,6 +13,8 @@ namespace Cangi
     // Must be used from the UI thread.
     public class Hud
     {
+        // AutoCAD colour index 5 (blue), like the FreeCAD HUD; red reads as an AutoCAD error.
+        const short HudColor = 5;
         readonly List<Entity> transients = new List<Entity>();
         readonly PaletteSet palette;
         readonly System.Windows.Forms.Label label;
@@ -78,7 +80,7 @@ namespace Cangi
             double h;
             using (var view = doc.Editor.GetCurrentView()) h = view.Height;
 
-            var ring = new Circle(at, Vector3d.ZAxis, h * 0.02) { ColorIndex = 1 };
+            var ring = new Circle(at, Vector3d.ZAxis, h * 0.02) { ColorIndex = HudColor };
             Add(ring);
             if (text.Length == 0) return;
             var label = new DBText
@@ -86,7 +88,7 @@ namespace Cangi
                 Position = at + new Vector3d(h * 0.03, 0, 0),
                 Height = h * 0.02,
                 TextString = text,
-                ColorIndex = 1,
+                ColorIndex = HudColor,
             };
             Add(label);
         }

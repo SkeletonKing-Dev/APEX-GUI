@@ -1,0 +1,12 @@
+Tool retrieval for the guide prompt: 32 questions; 169 core tools always shown of 575, plus up to 30 retrieved
+target: a wanted tool in the prompt for >= 85% of the questions that need a non-core tool
+
+mode                  hit (all)  hit (needs retrieval)  mean rank  prompt chars
+search                      94%                92% (25)        3.3          7416
+search + passages           94%                92% (25)        3.3          7416
+  miss (search): fix the bottom face so it cannot move in the simulation -> FEM_Analysis, FEM_SolverCalculiX, TechDraw_StackBottom, FEM_SolverRun, FEM_SolverControl
+  miss (search): save my part as an STL for 3D printing -> TechDraw_PrintAll, FEM_ConstraintSectionPrint, Test_TestDoc, Arch_Equipment, Arch_Level
+  miss (search + passages): fix the bottom face so it cannot move in the simulation -> FEM_Analysis, FEM_SolverCalculiX, TechDraw_StackBottom, FEM_SolverRun, FEM_SolverControl
+  miss (search + passages): save my part as an STL for 3D printing -> TechDraw_PrintAll, FEM_ConstraintSectionPrint, Test_TestDoc, Arch_Equipment, Arch_Level
+
+Development set: the synonym list in apex/guide/toolsearch.py was written alongside these questions.

@@ -29,7 +29,8 @@ class GuideAPI:
         """What the guide would tell the model about the learner's CAD session right now."""
         ctx = self.service.context
         return {"enabled": True, "platform": platform, "has_state": ctx.state(platform) is not None,
-                "text": ctx.summary(platform), "history": ctx.history(platform)}
+                "text": ctx.summary(platform), "history": ctx.history(platform),
+                "tools": self.service.last_tools.get(platform)}
 
 
 class DisabledGuide:
@@ -37,7 +38,7 @@ class DisabledGuide:
         self.reason = reason
 
     def state(self) -> Dict:
-        return {"enabled": False, "reason": self.reason, "turns": [], "active": None,
+        return {"enabled": False, "reason": self.reason, "turns": [], "active": None, "level": "basic",
                 "status": {"state": "idle", "text": ""}, "backend": ""}
 
     def send(self, message: Dict) -> bool:

@@ -128,16 +128,23 @@ Each step shows:
 - the conversation with the plan's steps (done, current, to do) and the current instruction in the dock
 - a yellow outline on the toolbar button to use (only when that button is on screen, so switch to
   the right workbench first)
+- a yellow outline on the field or button to use in an open task panel (Pad Length, Reversed, OK,
+  ...). A step names it in its `panel` field; it is found by its visible label (exact, then prefix,
+  then contains), together with the input next to the label, and shown once the dialog opens. If it
+  cannot be found the dock says what to look for
 - a red circle in the sketch where to work, drawn in sketch coordinates through the sketch placement
 - Back, Next and Stop buttons. A step also advances by itself when the model's expected event
-  happens (for example a sketch is created). Wrong or missing expectations never block Next.
+  happens (for example a sketch is created). Wrong or missing expectations never block Next. One action finishes at most one
+  step: the burst of events it causes (a rectangle sends 4 lines and their constraints) does not
+  also finish the steps after it (`SETTLE_NS` in `apex/guide/session.py`).
 
 ### What the guide knows about the open model
 
 The FreeCAD plugin reads the whole application state (`cangi_freecad/cadstate.py`): open documents,
 the model tree with the key dimensions of each feature (Pad length, box size, sketch geometry and
 constraint counts, named constraints, degrees of freedom), objects that fail to recompute, the
-workbench, the object being edited and the selection. It sends it as
+workbench, the object being edited, the selection and, while a dialog is open, the fields and buttons of
+the task panel (`task_panel`: title and labels), so the plan can name them. It sends it as
 
     {"op": "cad_state", "reason": "connect" | "change", "state": {...}}
 
@@ -153,9 +160,44 @@ objects by name and skip what already exists). The dashboard's **Guide** tab sho
 *What the guide knows*. AutoCAD and QCAD do not send a state yet; for them the guide sees object names
 from telemetry only.
 
-Plans are validated before use. Tool ids outside `src/apex/guide/catalog.py` and malformed regions
-are dropped, and a reply that is not valid JSON is retried once. Errors such as a bad key or a rate
-limit are shown in the dock.
+### Which buttons the guide knows
+
+**The full list.** `uv run python tools/update_freecad_commands.py` opens every built-in workbench (and a
+sketch) in a throwaway FreeCAD and writes every toolbar command, with FreeCAD's own label, tooltip,
+toolbar and workbenches, to `src/apex/guide/data/freecad_commands.json` (FreeCAD 1.1.3: 574 commands in
+19 workbenches, including drop-down entries such as Triangle). Rerun it after a FreeCAD upgrade.
+
+**Live list from the plugin** (`cangi_freecad/commands.py`), sent on connect and again when it grows
+(workbench switch, sketch opened):
+
+    {"op": "cad_commands", "version": "1.1.3", "labels": {id: label}, "toolbar": {id: [label, toolbar]}}
+
+It never switches the user's workbench: labels come from FreeCAD's command registry, toolbars from the
+layout of every loaded workbench (hidden toolbars too) and from the toolbars on screen (addons, custom
+toolbars). The user's labels win and their extra buttons are added; base commands it does not mention
+stay (FreeCAD registers some only once their workbench was opened). Any application's plugin can send
+`cad_commands`; one without a generated list works from the live list alone.
+
+**What one question's prompt lists** (`apex/guide/toolsearch.py`), like the knowledge base retrieves
+passages:
+
+- the core tools always: Part Design, Sketcher, Part, general commands and `Std_Workbench` (the
+  workbench drop-down, which the plugin outlines);
+- up to `DEFAULT_TOOLS` (30) more for the question: first the tools the retrieved knowledge passages
+  name, then BM25 over each tool's label, tooltip, workbench and toolbar, with the question expanded
+  by a small synonym list ("hole" -> pocket, hole) and the current workbench;
+- the names of all workbenches.
+
+A real command the model uses although it was not listed is still accepted. `apex rag eval-tools`
+measures whether a wanted tool reaches the prompt for team-written questions (`src/apex/guide/eval/
+tool_queries.json`); CI requires 85% for questions that need a non-core tool
+(`docs/evidence/tool-retrieval.txt`). The dashboard's *What the guide knows* card lists the tools
+retrieved for the last question, and `--log-level INFO,guide=DEBUG` logs them with the reason.
+
+Plans are validated before use. Tool ids outside the merged list and malformed regions are dropped,
+and a reply that is not valid JSON is retried once. A plan shorter than the level expects (basic 3,
+intermediate 2 steps) is asked for once more. Errors such as a bad key or a rate limit are shown in
+the dock.
 
 ## AutoCAD
 
@@ -193,6 +235,7 @@ Step kinds a diagnosis can produce:
 | highlight | tool (command id), subtle | toolbar button highlight (FreeCAD), panel line elsewhere |
 | arrow | world [x, y, z], text | marker and label at the model position |
 | region | space (sketch or world), center, radius, text | circle with a label (FreeCAD only) |
+| field | label | outline on the task panel field or button with that label (FreeCAD only) |
 | panel | lines | text panel |
 
 ## Layout

@@ -23,7 +23,7 @@ class ApexApp:
                  tick_s: float = 0.1, brain: bool = True,
                  brain_config: Optional[ServiceConfig] = None, inferrer=None,
                  record: Optional[str] = None, dashboard_port: Optional[int] = None,
-                 knowledge=None, guide_backend: str = ""):
+                 knowledge=None, guide_backend: str = "", guide_level: str = "basic"):
         diagnoser = None
         if demo:
             from cangi.demo import demo_diagnoser
@@ -47,12 +47,14 @@ class ApexApp:
                 from .brain.api import BrainAPI
                 context = BrainAPI(self.brain).context_text
             self.guide = GuideService(chat, self.pipeline.controller, self.pipeline.presenter,
-                                      knowledge=knowledge, backend=guide_backend, extra_context=context)
+                                      knowledge=knowledge, backend=guide_backend, extra_context=context,
+                                      level=guide_level)
             self.pipeline.add_event_listener(self.guide.on_event)
             self.pipeline.add_message_handler(self._guide_message)
         else:
             self.pipeline.add_message_handler(self._guide_off)
         self.pipeline.add_message_handler(self._cad_state)
+        self.pipeline.add_message_handler(self._cad_commands)
         self.dashboard = None
         if dashboard_port is not None and self.brain is not None:
             from .brain.api import BrainAPI
@@ -74,6 +76,14 @@ class ApexApp:
         if self.guide is not None:
             self.guide.context.set_state(str(message.get("platform") or "freecad"), message.get("state"),
                                          str(message.get("reason") or "change"))
+        return True
+
+    def _cad_commands(self, message: dict) -> bool:
+        """The commands a plugin's application has (on connect): the guide's tool list for it."""
+        if message.get("op") != "cad_commands":
+            return False
+        if self.guide is not None:
+            self.guide.set_commands(str(message.get("platform") or "freecad"), message)
         return True
 
     def _guide_off(self, message: dict) -> bool:
