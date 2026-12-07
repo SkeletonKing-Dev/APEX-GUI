@@ -109,6 +109,8 @@ Learner level: **Explain for** in the dock and on the dashboard (mirrored), or `
 *Intermediate* names them briefly; *Advanced* gives only tool, selection and values. When a step's
 tool is not on screen, FreeCAD's workbench drop-down is highlighted and the dock says which workbench
 to choose, that the sketch must be opened, or, if the toolbar is hidden, the menu path to use.
+Inside a dialog (Pad, Pocket, ...) the step's field or button in the Tasks panel (Length, Reversed,
+OK) is outlined; the guide sees the open panel's labels.
 
 Buttons are named and highlighted from a list of every toolbar command of every built-in workbench with
 FreeCAD's own labels (generated from FreeCAD, `tools/update_freecad_commands.py`), updated live by the

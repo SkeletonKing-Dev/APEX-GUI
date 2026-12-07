@@ -192,6 +192,13 @@ def read():
     except Exception:
         pass
     try:
+        from .taskpanel import describe as describe_panel
+        panel = describe_panel(Gui.getMainWindow())
+        if panel:
+            state["task_panel"] = panel
+    except Exception:
+        pass
+    try:
         for sel in Gui.Selection.getSelectionEx("*", 0)[:MAX_SELECTION]:
             subs = list(sel.SubElementNames) or [""]
             for sub in subs:

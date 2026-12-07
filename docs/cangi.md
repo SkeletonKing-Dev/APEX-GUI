@@ -128,6 +128,10 @@ Each step shows:
 - the conversation with the plan's steps (done, current, to do) and the current instruction in the dock
 - a yellow outline on the toolbar button to use (only when that button is on screen, so switch to
   the right workbench first)
+- a yellow outline on the field or button to use in an open task panel (Pad Length, Reversed, OK,
+  ...). A step names it in its `panel` field; it is found by its visible label (exact, then prefix,
+  then contains), together with the input next to the label, and shown once the dialog opens. If it
+  cannot be found the dock says what to look for
 - a red circle in the sketch where to work, drawn in sketch coordinates through the sketch placement
 - Back, Next and Stop buttons. A step also advances by itself when the model's expected event
   happens (for example a sketch is created). Wrong or missing expectations never block Next.
@@ -137,7 +141,8 @@ Each step shows:
 The FreeCAD plugin reads the whole application state (`cangi_freecad/cadstate.py`): open documents,
 the model tree with the key dimensions of each feature (Pad length, box size, sketch geometry and
 constraint counts, named constraints, degrees of freedom), objects that fail to recompute, the
-workbench, the object being edited and the selection. It sends it as
+workbench, the object being edited, the selection and, while a dialog is open, the fields and buttons of
+the task panel (`task_panel`: title and labels), so the plan can name them. It sends it as
 
     {"op": "cad_state", "reason": "connect" | "change", "state": {...}}
 
@@ -228,6 +233,7 @@ Step kinds a diagnosis can produce:
 | highlight | tool (command id), subtle | toolbar button highlight (FreeCAD), panel line elsewhere |
 | arrow | world [x, y, z], text | marker and label at the model position |
 | region | space (sketch or world), center, radius, text | circle with a label (FreeCAD only) |
+| field | label | outline on the task panel field or button with that label (FreeCAD only) |
 | panel | lines | text panel |
 
 ## Layout

@@ -9,6 +9,7 @@ from .catalog import WORKBENCH_SELECTOR
 
 MAX_STEPS = 12
 MAX_TEXT = 400
+MAX_PANEL = 60
 MAX_RADIUS = 1e6
 SPACES = ("sketch", "world")
 
@@ -37,6 +38,7 @@ class GuideStep:
     tool: Optional[str] = None
     region: Optional[Region] = None
     expect: Optional[Expect] = None
+    panel: Optional[str] = None     # label of a field or button in the task panel (e.g. "Length", "OK")
 
 
 @dataclass(frozen=True)
@@ -122,7 +124,8 @@ def parse_plan(text: str, tools: Collection[str]) -> GuidePlan:
             instruction=instruction,
             tool=tool,
             region=_region(raw.get("region")),
-            expect=_expect(raw.get("expect"))))
+            expect=_expect(raw.get("expect")),
+            panel=_text(raw.get("panel"))[:MAX_PANEL] or None))
     if not steps:
         raise PlanError("plan has no usable steps")
     return GuidePlan(_text(data.get("title")) or "Guide", tuple(steps))

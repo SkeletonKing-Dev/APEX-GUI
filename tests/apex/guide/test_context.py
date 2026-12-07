@@ -183,3 +183,9 @@ def test_starting_point_names_the_current_sketch():
     c = ContextTracker()
     c.set_state("freecad", state(edit={"document": "Plate", "object": "Sketch", "type": "Sketcher::SketchObject"}))
     assert "Sketch Sketch is open for editing now." in c.summary("freecad").split("Starting point: ")[1]
+
+
+def test_open_task_panel_fields_are_in_the_context():
+    c = ContextTracker()
+    c.set_state("freecad", state(task_panel={"title": "", "fields": ["Length", "Reversed", "OK", "Cancel"]}))
+    assert "Open task panel, fields and buttons: Length, Reversed, OK, Cancel." in c.summary("freecad")

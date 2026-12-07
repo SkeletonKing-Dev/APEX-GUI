@@ -10,7 +10,8 @@ SCHEMA = """{
       "instruction": "one user action, imperative, max 2 sentences",
       "tool": "command id from the list, or null",
       "region": {"space": "sketch", "center": [x, y], "radius": r, "label": "short"} or null,
-      "expect": {"event": "event type", "type": "entity type"} or null
+      "expect": {"event": "event type", "type": "entity type"} or null,
+      "panel": "label of the task panel field or button this step uses, e.g. Length or OK" or null
     }
   ]
 }"""
@@ -80,6 +81,10 @@ def system_prompt(platform: str, catalog: Dict[str, str], grounded: bool = False
         "is in another workbench. Every step that clicks a toolbar button must set tool; a step that switches "
         "workbench uses %s. Use null only for steps without a button (double-click in the tree, drag, type "
         "a value).\n"
+        "- panel: when a step types a value into, ticks or clicks something in the task panel or dialog that "
+        "a tool opens (for example Length, Reversed, Type, OK), give that one label exactly as it is shown "
+        "there; the app outlines it. Use the field names from the current state when a task panel is open. "
+        "One field per step; null when the step uses no panel.\n"
         "- Name buttons exactly by their label in the tool list (for example PartDesign_Body is \"New Body\", "
         "Sketcher_ConstrainHorizontal is \"Horizontal Constraint\"); never invent a button name.\n"
         "- region: circle an area the user must look at. space \"sketch\" uses sketch coordinates in mm "

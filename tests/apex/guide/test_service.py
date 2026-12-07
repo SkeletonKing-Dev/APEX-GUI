@@ -380,3 +380,17 @@ def test_a_real_tool_not_shown_is_still_accepted():
     service, _ = build(FakeChat(stairs))
     ask(service, "make a pocket")
     assert service._session.plan.steps[0].tool == "Arch_Stairs"
+
+
+def test_a_step_can_name_a_task_panel_field():
+    pad = json.dumps({"title": "Pad", "steps": [
+        {"instruction": "Click Pad", "tool": "PartDesign_Pad"},
+        {"instruction": "Type 10 mm in Length", "tool": None, "panel": "Length"},
+        {"instruction": "Click OK", "panel": "&OK"}]})
+    service, rec = build(FakeChat(pad))
+    ask(service, "pad the sketch 10 mm")
+    assert [s.panel for s in service._session.plan.steps] == [None, "Length", "&OK"]
+    nav(service, "next")
+    field = [s for s in rec.last["steps"] if s["kind"] == "field"]
+    assert field and field[0]["payload"] == {"label": "Length"}
+

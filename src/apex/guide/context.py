@@ -253,6 +253,10 @@ def describe(state: Dict, history: List[str], attached: str = "") -> str:
         lines.append(_tree(current))
     if state.get("selection"):
         lines.append("Selected: " + ", ".join(state["selection"]) + ".")
+    panel = state.get("task_panel") or {}
+    if panel.get("fields"):
+        lines.append("Open task panel%s, fields and buttons: %s." % (
+            " (%s)" % panel["title"] if panel.get("title") else "", ", ".join(panel["fields"])))
     if attached:
         lines.append(attached)
     if history:

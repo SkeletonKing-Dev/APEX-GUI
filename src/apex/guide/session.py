@@ -8,6 +8,7 @@ FOREVER = float("inf")
 PANEL_ID = "guide:panel"
 TOOL_ID = "guide:tool"
 REGION_ID = "guide:region"
+FIELD_ID = "guide:field"
 
 
 class GuideSession:
@@ -54,6 +55,8 @@ class GuideSession:
         out = [Step(PANEL_ID, "panel", 3, FOREVER, {"lines": [header, step.instruction]})]
         if step.tool:
             out.append(Step(TOOL_ID, "highlight", 5, FOREVER, {"tool": step.tool, "subtle": False}))
+        if step.panel:
+            out.append(Step(FIELD_ID, "field", 6, FOREVER, {"label": step.panel}))
         if step.region:
             r = step.region
             out.append(Step(REGION_ID, "region", 8, FOREVER, {
