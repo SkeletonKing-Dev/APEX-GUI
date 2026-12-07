@@ -77,3 +77,11 @@ def test_by_default_unlisted_commands_stay():
     """FreeCAD registers some commands only once their workbench was opened (Part_Tube)."""
     m = merge_live(FREECAD, TOOLBARS["freecad"], KEEP["freecad"], {"labels": {"PartDesign_Body": "New Body"}})
     assert set(m.labels) == set(FREECAD) and not m.dropped
+
+
+
+def test_summary_says_how_much_the_app_confirmed():
+    m = merge_live({"A_One": "One", "A_Two": "Two", "A_Three": "Three"}, {}, set(),
+                   {"labels": {"A_One": "One", "A_Two": "Zwei"}, "toolbar": {"A_One": ["One", "T"]}})
+    assert m.summary() == ("3 tools: 2 of the 3 base tools named by the app (1 on its loaded toolbars), "
+                           "1 relabelled, 0 added from its toolbars, 0 dropped")

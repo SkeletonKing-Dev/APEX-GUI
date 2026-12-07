@@ -67,10 +67,15 @@ class Merge:
     relabelled: int = 0
     dropped: List[str] = field(default_factory=list)
     added: int = 0
+    seen: int = 0            # base tools the app's live list mentions (by label or toolbar button)
+    on_toolbars: int = 0     # base tools among the app's toolbar buttons (what a live-only list would hold)
+    base: int = 0
 
     def summary(self) -> str:
-        return "%d tools (%d relabelled from the app, %d not in this app, %d added from its toolbars)" % (
-            len(self.labels), self.relabelled, len(self.dropped), self.added)
+        return ("%d tools: %d of the %d base tools named by the app (%d on its loaded toolbars), "
+                "%d relabelled, %d added from its toolbars, %d dropped" % (
+                    len(self.labels), self.seen, self.base, self.on_toolbars, self.relabelled, self.added,
+                    len(self.dropped)))
 
 
 def _label(value) -> str:
@@ -93,9 +98,11 @@ def merge_live(base: Dict[str, str], base_toolbars: Dict[str, str], keep: Set[st
     for k, v in (live.get("toolbar") or {}).items():
         if isinstance(v, (list, tuple)) and v and _label(v[0]):
             toolbar_live[str(k)] = (_label(v[0]), _label(v[1]) if len(v) > 1 else "")
-    out = Merge({}, dict(base_toolbars))
+    out = Merge({}, dict(base_toolbars), base=len(base))
     for k, label in base.items():
         new = labels_live.get(k) or (toolbar_live[k][0] if k in toolbar_live else None)
+        out.seen += new is not None
+        out.on_toolbars += k in toolbar_live
         if new is None and labels_live and drop_missing and k not in keep:
             out.dropped.append(k)
             continue
