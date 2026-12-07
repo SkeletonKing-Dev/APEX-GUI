@@ -8,6 +8,8 @@ from .style import DOCK, repolish
 from .taskpanel import TaskPanelHighlight
 from .toolbar import ToolbarHighlight
 
+RECHECK_MS = 500   # how often a step's button or field that is not on screen yet is looked for again
+
 
 log = logging.getLogger("cangi.hud")
 
@@ -35,7 +37,10 @@ class Hud:
         self.toolbar = ToolbarHighlight(main_window)
         self.task_panel = TaskPanelHighlight(main_window)
         self._field = None
-        self._field_check = False
+        self._tool = None
+        self._notes = ""
+        self._tool_note = self._field_note = ""
+        self._check_queued = False
 
         title = QtWidgets.QLabel("APEX")
         title.setObjectName("ApexTitle")
@@ -89,10 +94,9 @@ class Hud:
         active = self.scope()
         p = plan(self._steps, active)
         self.scene.show(p["markers"], p["regions"])
-        self._field = p["field"]
-        notes = [self.toolbar.set(p["tool"]), self.task_panel.set(self._field)]
-        self.panel.show_tool_hint(" ".join(n for n in notes if n))
-        self._watch_field()
+        self._tool, self._field = p["tool"], p["field"]
+        self._highlight()
+        self._watch()
         self.hint.show_hint(p["hint"], p["message"])
         self.diagnostics.set_context(active)
         self.diagnostics.set_intent(p["intent"])
@@ -101,20 +105,30 @@ class Hud:
             self.on_rendered(p["finding"])
         self._drawn_finding = p["finding"]
 
-    def _watch_field(self):
-        """The step's field is in a panel the user has not opened yet: look again shortly."""
-        if self.task_panel.pending and not self._field_check:
-            self._field_check = True
-            QtCore.QTimer.singleShot(500, self._recheck_field)
+    def _highlight(self, only_pending=False):
+        """Highlight the step's tool and task panel field; show the dock note only when it changes.
+        only_pending: redo only what was not found yet (a found field is not scrolled to again)."""
+        if not only_pending or self.toolbar.pending:
+            self._tool_note = self.toolbar.set(self._tool)
+        if not only_pending or self.task_panel.pending:
+            self._field_note = self.task_panel.set(self._field)
+        text = " ".join(n for n in (self._tool_note, self._field_note) if n)
+        if text != self._notes:
+            self._notes = text
+            self.panel.show_tool_hint(text)
 
-    def _recheck_field(self):
-        self._field_check = False
-        if self._field and self.task_panel.pending:
-            note = self.task_panel.set(self._field)
-            if not self.task_panel.pending or note:
-                self.rerender()
-            else:
-                self._watch_field()
+    def _watch(self):
+        """The step's button or field is not on screen yet (a dialog not opened yet, or a new document
+        whose Tasks panel and toolbars FreeCAD is still building): look again shortly."""
+        if (self.toolbar.pending or self.task_panel.pending) and not self._check_queued:
+            self._check_queued = True
+            QtCore.QTimer.singleShot(RECHECK_MS, self._recheck)
+
+    def _recheck(self):
+        self._check_queued = False
+        if self.toolbar.pending or self.task_panel.pending:
+            self._highlight(only_pending=True)
+            self._watch()
 
     def close(self):
         self.apply({})
