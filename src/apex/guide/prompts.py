@@ -46,6 +46,13 @@ def system_prompt(platform: str, catalog: Dict[str, str], grounded: bool = False
         "- expect: the event that shows the step is done. event is one of: %s. "
         "type is a lowercase entity type such as sketch, body, pad, box. Use null if unsure.\n"
         "- Say which workbench is needed when it matters.\n"
+        "- The current state describes what is open in the application now: the model tree with its "
+        "dimensions, what is being edited, the selection and the user's recent changes. Follow its "
+        "\"Starting point\" line. When the user already has a model, build on it: name their objects as "
+        "they appear in the tree and leave out steps for anything that already exists (a document, body, "
+        "sketch or feature that is there). Start from a new document only when nothing suitable is open or "
+        "the user asks for a new part. If an object fails to recompute and the request is about fixing "
+        "the model, start with that object.\n"
         "%s\n"
         "Available tools:\n%s"
     ) % (app, SCHEMA, ", ".join(EVENT_TYPES), GROUNDING.format(app=app) if grounded else "", tools)
@@ -53,7 +60,7 @@ def system_prompt(platform: str, catalog: Dict[str, str], grounded: bool = False
 
 def user_prompt(request: str, context: str, passages: Sequence = (), earlier: Sequence[str] = ()) -> str:
     """passages: retrieved knowledge with .title and .text (see apex.rag); earlier: previous requests."""
-    parts = ["Current state: %s" % context]
+    parts = ["Current state:\n%s" % context]
     if earlier:
         parts.append("Earlier requests in this session (oldest first): " + " | ".join(earlier))
     if passages:

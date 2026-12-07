@@ -81,6 +81,13 @@ asking the model it searches a local knowledge base (curated FreeCAD and APEX pa
 the chat lists them as sources. The brain's view of the active sketch (hole count, current hint,
 degrees of freedom) is added too, so the guide agrees with the diagnostic.
 
+The guide also knows the open model. The FreeCAD plugin sends the full state (documents, model tree
+with dimensions, edit mode, selection, workbench) when it connects, so a model opened before APEX
+started is known in full, and again after every change; APEX keeps a history of the learner's changes.
+The prompt says whether to build on the existing model or start a new document. The dashboard's
+**Guide** tab shows exactly what the guide is told (*What the guide knows*); `docs/cangi.md` has the
+message format and `docs/evidence/cad-context-comparison.md` compares plans with and without it.
+
 | Command | What it does |
 |---|---|
 | `apex rag search "make the hole stay centred"` | Shows what the guide would retrieve. |
@@ -182,6 +189,9 @@ requests once `CI result` passes. Make a release with `git tag v0.3.0 && git pus
   not learning outcomes. A confident inferred intent may raise a warning (experimental, team
   decision of 2026-12-04, a deviation from the plan's declared-only release); `--no-inferred-warnings`
   or the dashboard's *may warn* switch restores the plan's behaviour.
+- The guide's CAD context covers FreeCAD only, describes the active document's tree (at most 60
+  objects) and keeps the last 40 changes; the plugin reads the state on the GUI thread, which is
+  quick for learner-sized models but grows with the number of objects.
 - The FreeCAD dock and HUD were verified in an offscreen GUI session. AutoCAD and QCAD carry
   telemetry and text only; the diagnostic brain does not run on them yet.
 - The retrieval questions and the curated corpus are written by the team, so the retrieval scores

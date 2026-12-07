@@ -1,18 +1,166 @@
+"""What the guide knows about the learner's CAD session: the open model and how it got there.
+
+Two sources:
+  - cad_state messages from a plugin (FreeCAD today, see cangi_freecad.cadstate): the full state of
+    the application, sent when the plugin connects and again after changes. The first one tells the
+    guide about a model that was open before APEX started; each later one is compared with the
+    previous to record what the user changed.
+  - telemetry events, for applications that do not send a state (AutoCAD, QCAD): object names and
+    the current mode only.
+
+summary(platform) is the text for the model prompt. It ends with a starting point that tells the
+model whether to build on the open model or to start a new document.
+"""
 import threading
-from typing import Dict
+import time
+from collections import deque
+from typing import Deque, Dict, List, Optional
 
 from cangi.schema import Event
 
-MAX_LISTED = 30
+MAX_LISTED = 30          # objects named in the event-only summary
+MAX_TREE = 60            # objects described in the model tree
+MAX_HISTORY = 40         # changes kept per application
+MAX_HISTORY_SHOWN = 15   # changes put in the prompt
+MAX_CHANGES_PER_OBJECT = 3
+
+
+def _count(n: int, noun: str) -> str:
+    return "%d %s%s" % (n, noun, "" if n == 1 else "s")
+
+
+def _workbench(name: str) -> str:
+    name = name or ""
+    return name[:-len("Workbench")] if name.endswith("Workbench") else name
+
+
+def _shown(obj: Dict) -> str:
+    label, name = obj.get("label") or obj["name"], obj["name"]
+    return label if label == name else "%s (%s)" % (label, name)
+
+
+def _props_text(obj: Dict) -> str:
+    p = dict(obj.get("props") or {})
+    if obj.get("type") == "Sketcher::SketchObject":
+        parts = ["%s geometry, %s constraints" % (p.get("geometry", 0), p.get("constraints", 0))]
+        if p.get("fully_constrained"):
+            parts.append("fully constrained")
+        elif "dof" in p:
+            parts.append("%s degrees of freedom left" % p["dof"])
+        if p.get("named"):
+            parts.append("named " + ", ".join("%s=%g" % kv for kv in p["named"].items()))
+        if p.get("on"):
+            parts.append("on " + p["on"])
+        return ", ".join(parts)
+    features, tip = p.pop("features", None), p.pop("tip", None)
+    parts = ["%s %s" % (k, v if not isinstance(v, bool) else str(v).lower()) for k, v in p.items()]
+    if tip:
+        parts.append("tip " + tip)
+    if features == []:
+        parts.append("empty")
+    return ", ".join(parts)
+
+
+def _index(state: Optional[Dict]) -> Dict:
+    """{(document, object name): object} for diffing."""
+    out = {}
+    for doc in (state or {}).get("documents") or []:
+        for obj in doc.get("objects") or []:
+            out[(doc["name"], obj["name"])] = obj
+    return out
+
+
+def _fmt(v) -> str:
+    return "%g" % v if isinstance(v, float) else str(v)
+
+
+def _value_change(key: str, old, new) -> str:
+    old, new = (None if old is None else _fmt(old)), (None if new is None else _fmt(new))
+    if old is None:
+        return "%s set to %s" % (key, new)
+    if new is None:
+        return "%s removed" % key
+    return "%s %s -> %s" % (key, old, new)
+
+
+def _object_changes(old: Dict, new: Dict) -> List[str]:
+    changes = []
+    po, pn = old.get("props") or {}, new.get("props") or {}
+    for key in list(dict.fromkeys(list(po) + list(pn))):
+        if key in ("features", "tip", "fully_constrained"):
+            continue
+        if key == "named":
+            a, b = po.get(key) or {}, pn.get(key) or {}
+            for n in dict.fromkeys(list(a) + list(b)):
+                if a.get(n) != b.get(n):
+                    changes.append(_value_change(n, a.get(n), b.get(n)))
+        elif po.get(key) != pn.get(key):
+            changes.append(_value_change(key, po.get(key), pn.get(key)))
+    if po.get("tip") != pn.get("tip") and pn.get("tip"):
+        changes.append("tip is now " + pn["tip"])
+    if not po.get("fully_constrained") and pn.get("fully_constrained"):
+        changes.append("now fully constrained")
+    if (old.get("label") or old["name"]) != (new.get("label") or new["name"]):
+        changes.append("renamed to " + (new.get("label") or new["name"]))
+    return changes
+
+
+def diff(old: Optional[Dict], new: Dict) -> List[Dict]:
+    """Changes from one state to the next, as {"key", "text"} entries (key merges repeats)."""
+    out: List[Dict] = []
+    old = old or {}
+    old_docs = {d["name"]: d for d in old.get("documents") or []}
+    new_docs = {d["name"]: d for d in new.get("documents") or []}
+    for name in new_docs.keys() - old_docs.keys():
+        out.append({"key": "doc+" + name, "text": "opened document " + new_docs[name].get("label", name)})
+    for name in old_docs.keys() - new_docs.keys():
+        out.append({"key": "doc-" + name, "text": "closed document " + old_docs[name].get("label", name)})
+    if old.get("active_document") != new.get("active_document") and new.get("active_document") \
+            and old.get("active_document") and new.get("active_document") in old_docs:
+        out.append({"key": "active", "text": "switched to document " + new["active_document"]})
+    if _workbench(old.get("workbench", "")) != _workbench(new.get("workbench", "")) and new.get("workbench"):
+        out.append({"key": "workbench", "text": "switched to the %s workbench" % _workbench(new["workbench"])})
+    a, b = _index(old), _index(new)
+    for key in b.keys() - a.keys():
+        if key[0] in old_docs:   # objects of a newly opened document are not listed one by one
+            obj = b[key]
+            where = " in " + obj["parent"] if obj.get("parent") else ""
+            out.append({"key": "add:%s/%s" % key, "text": "added %s (%s)%s" % (_shown(obj), obj["type"], where)})
+    for key in a.keys() - b.keys():
+        if key[0] in new_docs:
+            out.append({"key": "del:%s/%s" % key, "text": "deleted " + _shown(a[key])})
+    for key in a.keys() & b.keys():
+        changes = _object_changes(a[key], b[key])
+        if changes:
+            text = "%s: %s" % (_shown(b[key]), "; ".join(changes[:MAX_CHANGES_PER_OBJECT]))
+            out.append({"key": "chg:%s/%s" % key, "text": text, "before": a[key], "after": b[key]})
+        if b[key].get("error") and not a[key].get("error"):
+            out.append({"key": "err:%s/%s" % key, "text": "%s now fails to recompute" % _shown(b[key])})
+        elif a[key].get("error") and not b[key].get("error"):
+            out.append({"key": "err:%s/%s" % key, "text": "%s recomputes again" % _shown(b[key])})
+    oe, ne = old.get("edit") or {}, new.get("edit") or {}
+    if oe.get("object") != ne.get("object") or oe.get("document") != ne.get("document"):
+        if oe.get("object"):
+            out.append({"key": "edit", "text": "closed %s" % oe["object"]})
+        if ne.get("object"):
+            out.append({"key": "edit", "text": "opened %s for editing" % ne["object"]})
+    return out
 
 
 class ContextTracker:
-    """Keeps a short description of what is open in each application, for the model prompt."""
+    """Keeps, per application, the latest CAD state, a history of changes, and an event fallback."""
 
-    def __init__(self):
+    def __init__(self, clock=time.time, max_history: int = MAX_HISTORY):
         self._lock = threading.Lock()
+        self._clock = clock
+        self._max_history = max_history
         self._objects: Dict[str, Dict[str, str]] = {}
         self._mode: Dict[str, str] = {}
+        self._state: Dict[str, Dict] = {}
+        self._history: Dict[str, Deque[Dict]] = {}
+        self._attached: Dict[str, str] = {}
+
+    # ----- input -------------------------------------------------------------------------------
 
     def update(self, event: Event) -> None:
         with self._lock:
@@ -26,9 +174,142 @@ class ContextTracker:
             elif event.event_type == "document_closed":
                 objs.clear()
 
+    def set_state(self, platform: str, state: Dict, reason: str = "change") -> None:
+        """A full state from a plugin; reason "connect" when the plugin has just (re)connected."""
+        if not isinstance(state, dict):
+            return
+        with self._lock:
+            previous = self._state.get(platform)
+            history = self._history.setdefault(platform, deque(maxlen=self._max_history))
+            now = self._clock()
+            if previous is None:
+                count = sum(len(d.get("objects") or []) for d in state.get("documents") or [])
+                if count:
+                    self._attached[platform] = (
+                        "APEX connected while the user already had work open; the model below was read in "
+                        "full at that point (%s in %s), so changes made before then are not in the history."
+                        % (_count(count, "object"), _count(len(state.get("documents") or []), "document")))
+                else:
+                    self._attached[platform] = ""
+            else:
+                for change in diff(previous, state):
+                    self._record(history, change, now)
+            self._state[platform] = state
+
+    def _record(self, history: Deque[Dict], change: Dict, now: float) -> None:
+        """Append a change; a repeat of the last change (same object dragged again) replaces it."""
+        last = history[-1] if history else None
+        if last is not None and last["key"] == change["key"] and change["key"].startswith("chg:"):
+            merged = _object_changes(last["before"], change["after"])
+            if merged:
+                obj_text = change["text"].split(":", 1)[0]
+                last.update(text="%s: %s" % (obj_text, "; ".join(merged[:MAX_CHANGES_PER_OBJECT])),
+                            after=change["after"], t=now)
+            else:
+                history.pop()   # changed and changed back: nothing to report
+            return
+        history.append(dict(change, t=now))
+
+    # ----- output ------------------------------------------------------------------------------
+
+    def history(self, platform: str) -> List[str]:
+        with self._lock:
+            return [h["text"] for h in self._history.get(platform, ())]
+
+    def state(self, platform: str) -> Optional[Dict]:
+        with self._lock:
+            return self._state.get(platform)
+
     def summary(self, platform: str) -> str:
         with self._lock:
-            objs = list(self._objects.get(platform, {}).items())[:MAX_LISTED]
-            mode = self._mode.get(platform, "unknown")
-        listed = ", ".join("%s (%s)" % (k, v or "object") for k, v in objs) or "none"
-        return "mode: %s; objects: %s" % (mode, listed)
+            state = self._state.get(platform)
+            if state is None:
+                objs = list(self._objects.get(platform, {}).items())[:MAX_LISTED]
+                mode = self._mode.get(platform, "unknown")
+                listed = ", ".join("%s (%s)" % (k, v or "object") for k, v in objs) or "none"
+                return "mode: %s; objects: %s" % (mode, listed)
+            history = [h["text"] for h in self._history.get(platform, ())][-MAX_HISTORY_SHOWN:]
+            attached = self._attached.get(platform, "")
+        return describe(state, history, attached)
+
+
+def describe(state: Dict, history: List[str], attached: str = "") -> str:
+    lines = []
+    wb = _workbench(state.get("workbench", ""))
+    edit = state.get("edit") or {}
+    head = "Workbench: %s." % (wb or "unknown")
+    if edit.get("object"):
+        head += " Editing %s in document %s." % (edit["object"], edit.get("document", "?"))
+    lines.append(head)
+    docs = state.get("documents") or []
+    active = state.get("active_document")
+    if not docs:
+        lines.append("Open documents: none.")
+    else:
+        lines.append("Open documents: " + ", ".join(_doc_text(d, d["name"] == active) for d in docs) + ".")
+    current = next((d for d in docs if d["name"] == active), docs[0] if len(docs) == 1 else None)
+    if current is not None:
+        lines.append(_tree(current))
+    if state.get("selection"):
+        lines.append("Selected: " + ", ".join(state["selection"]) + ".")
+    if attached:
+        lines.append(attached)
+    if history:
+        lines.append("Recent changes by the user (oldest first):\n" + "\n".join("- " + h for h in history))
+    lines.append("Starting point: " + starting_point(state))
+    return "\n".join(lines)
+
+
+def _doc_text(doc: Dict, active: bool) -> str:
+    n = len(doc.get("objects") or [])
+    notes = ["active"] if active else []
+    notes.append(_count(n, "object"))
+    if not doc.get("file"):
+        notes.append("never saved")
+    return "%s (%s)" % (doc.get("label") or doc["name"], ", ".join(notes))
+
+
+def _tree(doc: Dict) -> str:
+    objs = doc.get("objects") or []
+    if not objs:
+        return "Model tree of %s: empty." % (doc.get("label") or doc["name"])
+    names = {o["name"] for o in objs}
+    children: Dict[Optional[str], List[Dict]] = {}
+    for o in objs:
+        parent = o.get("parent") if o.get("parent") in names else None
+        children.setdefault(parent, []).append(o)
+    out, count = [], [0]
+
+    def walk(parent, depth):
+        for o in children.get(parent, []):
+            if count[0] >= MAX_TREE:
+                return
+            count[0] += 1
+            props = _props_text(o)
+            out.append("%s- %s [%s]%s%s" % ("  " * depth, _shown(o), o["type"], (": " + props) if props else "",
+                                            "  FAILS TO RECOMPUTE" if o.get("error") else ""))
+            walk(o["name"], depth + 1)
+    walk(None, 0)
+    more = len(objs) - count[0]
+    if more > 0 or doc.get("truncated"):
+        out.append("- ... and more objects not listed")
+    return "Model tree of %s:\n%s" % (doc.get("label") or doc["name"], "\n".join(out))
+
+
+def starting_point(state: Dict) -> str:
+    docs = state.get("documents") or []
+    if not docs:
+        return "nothing is open, so the plan must start by creating a new document."
+    active = next((d for d in docs if d["name"] == state.get("active_document")), None)
+    if active is None:
+        return ("documents are open but none is active; tell the user which one to click in the tree, "
+                "or start a new document if the request is for a new part.")
+    n = len(active.get("objects") or [])
+    name = active.get("label") or active["name"]
+    if n == 0:
+        return "document %s is open and empty; build in it and do not create another document." % name
+    return ("the user already has a model in %s (%s). If the request is about this model (change, "
+            "fix, improve or add to it), work on these objects by their names and skip steps for anything "
+            "that already exists. Start a new document only if the user asks for a new, separate part."
+            % (name, _count(n, "object")))
+

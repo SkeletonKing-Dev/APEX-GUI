@@ -2,7 +2,7 @@
 
     APEX_SMOKE_PORT=8765 APEX_PLUGIN_PATH=plugins/freecad/Cangi FreeCAD tools/freecad/gui_smoke.py
 
-Starts the plugin, opens a sketch in edit mode, draws the defect fixture step by step, waits for
+Opens a document with a box, starts the plugin, opens a sketch in edit mode, draws the defect fixture step by step, waits for
 the brain's hint to be drawn in the 3D view and the dock, then resizes, undoes, leaves edit mode
 and writes a JSON report to APEX_SMOKE_REPORT. Does not save any document.
 """
@@ -53,9 +53,15 @@ def main():
             time.sleep(0.02)
         return bool(until and until())
 
+    # A model that is already open when the plugin connects: the guide must still know about it.
+    existing = FreeCAD.newDocument("Existing")
+    existing.addObject("Part::Box", "Box")
+    existing.recompute()
     cangi_freecad.start(port=int(os.environ["APEX_SMOKE_PORT"]))
     hud = cangi_freecad._running["hud"]
-    pump(1.5)
+    publisher = cangi_freecad._running["publisher"]
+    connected = pump(10.0, until=lambda: publisher._last is not None)
+    log("connected, CAD state sent", sent=connected)
     doc = FreeCAD.newDocument("SmokePart")
     sk = doc.addObject("Sketcher::SketchObject", "Sketch")
     doc.recompute()
@@ -134,7 +140,8 @@ def main():
     log("left edit", in_edit=bool(Gui.ActiveDocument.getInEdit()))
     cangi_freecad.stop()
     FreeCAD.closeDocument(doc.Name)
-    report["ok"] = all([shown, drawn, cleared, back, dismissed, planned, synced, finished])
+    FreeCAD.closeDocument(existing.Name)
+    report["ok"] = all([connected, shown, drawn, cleared, back, dismissed, planned, synced, finished])
 
 
 try:

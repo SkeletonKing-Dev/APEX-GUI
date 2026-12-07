@@ -25,6 +25,12 @@ class GuideAPI:
     def subscribe(self, listener: Callable[[Dict], None]) -> None:
         self.service.subscribe(listener)
 
+    def context(self, platform: str = "freecad") -> Dict:
+        """What the guide would tell the model about the learner's CAD session right now."""
+        ctx = self.service.context
+        return {"enabled": True, "platform": platform, "has_state": ctx.state(platform) is not None,
+                "text": ctx.summary(platform), "history": ctx.history(platform)}
+
 
 class DisabledGuide:
     def __init__(self, reason: str = OFF_TEXT):
@@ -36,6 +42,10 @@ class DisabledGuide:
 
     def send(self, message: Dict) -> bool:
         return False
+
+    def context(self, platform: str = "freecad") -> Dict:
+        return {"enabled": False, "platform": platform, "has_state": False, "text": "", "history": [],
+                "reason": self.reason}
 
     def subscribe(self, listener: Callable[[Dict], None]) -> None:
         pass
