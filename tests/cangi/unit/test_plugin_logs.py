@@ -1,4 +1,5 @@
 """FreeCAD plugin logging: same line format as the core, levels, Report view, forwarding to APEX."""
+import io
 import logging
 import sys
 from types import SimpleNamespace as NS
@@ -71,7 +72,7 @@ def test_forwarded_record_is_logged_by_the_core_under_its_source(plugin_log, tmp
     root = logging.getLogger()
     before = list(root.handlers)
     try:
-        core.setup("INFO", str(tmp_path / "core"), stream=open("/dev/null", "w"))
+        core.setup("INFO", str(tmp_path / "core"), stream=io.StringIO())
         core.forward(message)
         assert "| WARN  | freecad/cadstate | could not read the CAD state" in (tmp_path / "core" / "apex.log").read_text()
     finally:
