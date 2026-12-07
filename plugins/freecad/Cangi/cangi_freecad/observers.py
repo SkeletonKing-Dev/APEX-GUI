@@ -1,3 +1,7 @@
+import logging
+
+log = logging.getLogger("cangi.observers")
+
 SKETCH = "Sketcher::SketchObject"
 SKETCH_PROPS = ("Constraints", "Geometry")
 WATCHED_PROPS = ("Constraints", "Geometry", "ExpressionEngine", "Placement")
@@ -57,7 +61,7 @@ class DocObserver:
             try:
                 getattr(self.watcher, method)(*args)
             except Exception:
-                pass
+                log.exception("sketch watcher %s failed", method)
 
     def slotCreatedDocument(self, doc):
         self.emit("slotCreatedDocument", doc.Name, "document")

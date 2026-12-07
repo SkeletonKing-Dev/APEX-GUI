@@ -15,6 +15,10 @@ State (plain JSON):
 describe_document and describe_object take FreeCAD objects but only read attributes, so they are
 tested with fakes. read() is the only function that imports FreeCAD.
 """
+import logging
+
+log = logging.getLogger("cangi.cadstate")
+
 MAX_OBJECTS = 150
 MAX_SELECTION = 20
 # Helper objects every Body or Part carries; listing them only adds noise.
@@ -196,8 +200,11 @@ class StatePublisher:
         try:
             state = self._read()
         except Exception:
+            log.warning("could not read the CAD state; will try again on the next change", exc_info=True)
             return
         if state == self._last:
             return
         self._last = state
         self._send({"op": "cad_state", "reason": reason, "state": state})
+        log.debug("CAD state sent (%s): %d documents, workbench %s", reason, len(state.get("documents") or []),
+                  state.get("workbench") or "?")

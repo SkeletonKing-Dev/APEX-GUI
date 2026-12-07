@@ -7,8 +7,13 @@ if _here and _here not in sys.path:
 
 
 def _autostart():
-    import cangi_freecad
-    cangi_freecad.start()
+    try:
+        import cangi_freecad
+        cangi_freecad.start()
+    except Exception:
+        import traceback
+        import FreeCAD
+        FreeCAD.Console.PrintError("APEX plugin failed to start:\n%s" % traceback.format_exc())
 
 
 if os.environ.get("CANGI_AUTOSTART", "1") != "0":
