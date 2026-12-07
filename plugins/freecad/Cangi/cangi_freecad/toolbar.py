@@ -1,32 +1,133 @@
+import logging
+
 from .qt import QtWidgets
+from .toolhint import hidden_tool, missing_tool
+
+log = logging.getLogger("cangi.toolbar")
 
 STYLE_STRONG = "border: 2px solid #ffc800; background: rgba(255, 200, 0, 60);"
 STYLE_SUBTLE = "border: 1px solid rgba(255, 200, 0, 140);"
 
+# The workbench selector: a combo box (default) or a tab bar, depending on the user's preferences.
+SELECTOR_CLASSES = ("Gui::WorkbenchComboBox", "Gui::WorkbenchTabWidget")
+
+
+def _active_workbench():
+    try:
+        import FreeCADGui as Gui
+        return Gui.activeWorkbench().name()
+    except Exception:
+        return ""
+
+
+def _editing_sketch():
+    try:
+        import FreeCADGui as Gui
+        vp = Gui.ActiveDocument.getInEdit() if Gui.ActiveDocument else None
+        return vp is not None and vp.Object.TypeId == "Sketcher::SketchObject"
+    except Exception:
+        return False
+
 
 class ToolbarHighlight:
-    """Outlines the toolbar buttons of a FreeCAD command and restores them afterwards."""
+    """Outlines the toolbar buttons of a FreeCAD command and restores them afterwards.
 
-    def __init__(self, main_window):
+    When no button of the command is visible, it outlines the workbench selector instead if the
+    command lives in another workbench, and set() returns a message for the dock."""
+
+    def __init__(self, main_window, workbench=_active_workbench, editing=_editing_sketch):
         self.main_window = main_window
+        self._workbench = workbench
+        self._editing = editing
         self._styled = {}
+        self._last = None
 
     def set(self, tool):
-        """tool is (command name, subtle) or None."""
+        """tool is (command name, subtle) or None. Returns a message for the dock, or ""."""
         self._restore()
         if not tool:
-            return
+            self._last = None
+            return ""
         command, subtle = tool
-        for button in self.main_window.findChildren(QtWidgets.QToolButton):
-            action = button.defaultAction()
-            if action is not None and action.objectName() == command:
-                self._styled[button] = button.styleSheet()
-                button.setStyleSheet(STYLE_SUBTLE if subtle else STYLE_STRONG)
+        style = STYLE_SUBTLE if subtle else STYLE_STRONG
+        buttons = [b for b in self.main_window.findChildren(QtWidgets.QToolButton)
+                   if b.defaultAction() is not None and b.defaultAction().objectName() == command]
+        visible = [b for b in buttons if b.isVisible()]
+        for button in visible:
+            self._style(button, style)
+        if visible:
+            self._report(("button", command), logging.DEBUG, "highlighting %s (%d button%s)", command,
+                         len(visible), "" if len(visible) == 1 else "s")
+            return ""
+        workbench = self._workbench()
+        hint = missing_tool(command, workbench, self._editing())
+        if hint is None:
+            menu = self._menu_path(command)
+            if not buttons and not menu:
+                self._report(("missing", command), logging.INFO,
+                             "no button or menu entry for %s in workbench %s; nothing to highlight",
+                             command, workbench or "?")
+                return ""
+            toolbars = sorted({b.parent().objectName() for b in buttons
+                               if b.parent() is not None and b.parent().objectName()})
+            self._report(("hidden", command), logging.INFO,
+                         "%s has no visible button (toolbars %s hidden); pointing to the menu %s", command,
+                         ", ".join(toolbars) or "none", " > ".join(menu) or "(none)")
+            return hidden_tool(command, toolbars, menu)
+        if hint["switch_to"]:
+            selectors = self._selectors()
+            for widget in selectors:
+                self._style(widget, style)
+            self._report(("switch", command, workbench), logging.INFO,
+                         "%s is not in workbench %s; highlighting the workbench selector (%d found)",
+                         command, workbench or "?", len(selectors))
+            if not selectors:
+                log.warning("workbench selector not found (looked for %s)", ", ".join(SELECTOR_CLASSES))
+        else:
+            self._report(("edit", command), logging.INFO, "%s needs a sketch in edit mode", command)
+        return hint["text"]
+
+    def _menu_path(self, command):
+        """Menu titles leading to the command, e.g. ["Part Design", "Create a subtractive feature", "Pocket"]."""
+        try:
+            menus = self.main_window.findChildren(QtWidgets.QMenu)
+            def title(widget):
+                return widget.title().replace("&", "")
+            for menu in menus:
+                action = next((a for a in menu.actions() if a.objectName() == command), None)
+                if action is None:
+                    continue
+                path = [action.text().replace("&", "").rstrip(". "), title(menu)]
+                current = menu
+                for _ in range(5):
+                    parent = next((m for m in menus if current.menuAction() in m.actions()), None)
+                    if parent is None:
+                        break
+                    path.append(title(parent))
+                    current = parent
+                return [p for p in reversed(path) if p]
+        except Exception:
+            log.debug("menu lookup for %s failed", command, exc_info=True)
+        return []
+
+    def _selectors(self):
+        return [w for w in self.main_window.findChildren(QtWidgets.QWidget)
+                if w.metaObject().className() in SELECTOR_CLASSES and w.isVisible()]
+
+    def _style(self, widget, style):
+        self._styled[widget] = widget.styleSheet()
+        widget.setStyleSheet(style)
+
+    def _report(self, key, level, msg, *args):
+        """Log once per situation, not on every re-render."""
+        if key != self._last:
+            self._last = key
+            log.log(level, msg, *args)
 
     def _restore(self):
-        for button, old in self._styled.items():
+        for widget, old in self._styled.items():
             try:
-                button.setStyleSheet(old)
+                widget.setStyleSheet(old)
             except RuntimeError:
                 pass
         self._styled = {}

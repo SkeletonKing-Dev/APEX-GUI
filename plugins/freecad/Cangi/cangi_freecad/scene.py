@@ -96,11 +96,15 @@ def _label(coin, at, text):
 def scene_graph():
     """The scene graph of the active 3D view, or None when there is no 3D view."""
     try:
+        # getSceneGraph() returns a pivy object; without pivy.coin imported first it raises
+        # "No SWIG wrapped library loaded".
+        from pivy import coin  # noqa: F401
         import FreeCADGui as Gui
         doc = Gui.ActiveDocument
         view = doc.ActiveView if doc is not None else None
         return view.getSceneGraph() if view is not None and hasattr(view, "getSceneGraph") else None
     except Exception:
+        log.warning("cannot get the 3D view's scene graph", exc_info=True)
         return None
 
 
@@ -121,6 +125,7 @@ class SceneOverlay:
         self._find_graph = graph or scene_graph
         self._pending = None
         self._retrying = False
+        self._waiting = False   # logged "no 3D view" for the pending graphics
 
     def show(self, markers, regions):
         self.clear()
@@ -130,19 +135,24 @@ class SceneOverlay:
         if graph is None:
             # No 3D view yet (Start page, no document, or a non-3D tab). Keep the graphics and try
             # again shortly, so they appear once a 3D view exists.
-            log.debug("no 3D view to draw in; overlay deferred")
+            if not self._waiting:
+                self._waiting = True
+                log.info("no 3D view to draw in yet (start page or no document); the overlay will appear "
+                         "when one opens")
             self._pending = (markers, regions)
             if not self._retrying:
                 self._retrying = True
                 self._schedule(RETRY_MS, self._retry)
             return
+        self._waiting = False
         try:
             root = build(markers, resolve_regions(regions))
             graph.addChild(root)
         except Exception:
-            log.exception("scene overlay failed")
+            log.exception("scene overlay failed (%d markers, %d regions)", len(markers), len(regions))
             return
         self._root, self._graph = root, graph
+        log.debug("overlay drawn: %d markers, %d regions", len(markers), len(regions))
 
     def _retry(self):
         self._retrying = False

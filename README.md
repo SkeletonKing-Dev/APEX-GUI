@@ -99,6 +99,17 @@ The prompt says whether to build on the existing model or start a new document. 
 **Guide** tab shows exactly what the guide is told (*What the guide knows*); `docs/cangi.md` has the
 message format and `docs/evidence/cad-context-comparison.md` compares plans with and without it.
 
+Sketches are sent with their geometry (lines, circles, arcs, the closed outline and its centroid), so
+"centre" means the centre of the outline, not the sketch origin. A request changes the current sketch
+(the one being edited, else the selected or last one) unless the user asks for a new sketch or none
+exists.
+
+Learner level: **Explain for** in the dock and on the dashboard (mirrored), or `--guide-level`.
+*Beginner* (default) spells out every action, including switching workbench and opening the sketch;
+*Intermediate* names them briefly; *Advanced* gives only tool, selection and values. When a step's
+tool is not on screen, FreeCAD's workbench drop-down is highlighted and the dock says which workbench
+to choose, that the sketch must be opened, or, if the toolbar is hidden, the menu path to use.
+
 | Command | What it does |
 |---|---|
 | `apex rag search "make the hole stay centred"` | Shows what the guide would retrieve. |

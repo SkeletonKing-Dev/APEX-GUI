@@ -22,6 +22,11 @@ class _blocked:
         self.widget.blockSignals(self._old)
 
 
+# The guide's learner levels (apex.guide.prompts.LEVELS); basic is the default.
+GUIDE_LEVELS = (("Beginner (explain everything)", "basic"), ("Intermediate", "intermediate"),
+                ("Advanced (brief)", "advanced"))
+
+
 def _esc(text):
     return str(text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
@@ -225,7 +230,11 @@ class ChatPanel(Card):
         step_layout.setContentsMargins(6, 4, 6, 4)
         step_layout.addWidget(self._step_head)
         step_layout.addWidget(self._step_text)
+        self._tool_hint = _label(name="ApexToolHint")
+        self._tool_hint.setVisible(False)
         self._status = _label(name="ApexMuted")
+        self._level = _combo(GUIDE_LEVELS)
+        self._level.setToolTip("How much the guide spells out. Applies to the next question.")
         self._back = QtWidgets.QPushButton("Back")
         self._next = QtWidgets.QPushButton("Next")
         self._next.setObjectName("ApexPrimary")
@@ -248,9 +257,14 @@ class ChatPanel(Card):
         top = QtWidgets.QHBoxLayout()
         top.addWidget(self._input, 1)
         top.addWidget(ask)
+        level_row = QtWidgets.QHBoxLayout()
+        level_row.addWidget(_label("Explain for", "ApexMuted", wrap=False))
+        level_row.addWidget(self._level, 1)
         layout = self.body()
+        layout.addLayout(level_row)
         layout.addWidget(self._log, 1)
         layout.addWidget(self._step)
+        layout.addWidget(self._tool_hint)
         layout.addWidget(self._status)
         layout.addLayout(nav)
         layout.addLayout(top)
@@ -261,7 +275,14 @@ class ChatPanel(Card):
         self._next.clicked.connect(lambda *_: self._send({"action": "next"}))
         self._stop.clicked.connect(lambda *_: self._send({"action": "stop"}))
         self._clear.clicked.connect(lambda *_: self._send({"action": "clear"}))
+        self._level.currentIndexChanged.connect(
+            lambda *_: self._send({"action": "level", "level": self._level.currentData()}))
         self.show_chat(None, {})
+
+    def show_tool_hint(self, text):
+        """Why the step's tool is not highlighted, e.g. it is in another workbench ("" hides it)."""
+        self._tool_hint.setText(text or "")
+        self._tool_hint.setVisible(bool(text))
 
     def _submit(self):
         text = self._input.text().strip()
@@ -286,6 +307,11 @@ class ChatPanel(Card):
         if step:
             self._step_head.setText(step[0])
             self._step_text.setText(step[1])
+        level = (state or {}).get("level") or GUIDE_LEVELS[0][1]
+        index = self._level.findData(level)
+        if index >= 0 and index != self._level.currentIndex():
+            with _blocked(self._level):
+                self._level.setCurrentIndex(index)
         active = bool(state and state.get("active"))
         self._back.setEnabled(active and state["active"]["index"] > 0)
         self._next.setEnabled(active)

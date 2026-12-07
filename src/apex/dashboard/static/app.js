@@ -543,6 +543,9 @@ function renderChat() {
   $("chat-back").disabled = !active || active.index === 0;
   $("chat-clear").disabled = !c.turns.length;
   $("chat-input").disabled = !c.enabled;
+  const level = $("guide-level");
+  level.disabled = !c.enabled;
+  if (document.activeElement !== level) level.value = c.level || "basic";
   const log = $("chat-log");
   if (!c.enabled) { log.innerHTML = `<div class="muted">${esc(c.reason)}</div>`; }
   else if (!c.turns.length && st.state !== "thinking") { log.innerHTML = `<div class="muted">No conversation yet. Ask here or in the FreeCAD dock.</div>`; }
@@ -635,6 +638,7 @@ function bind() {
   $("chat-next").addEventListener("click", () => chat("next"));
   $("chat-stop").addEventListener("click", () => chat("stop"));
   $("chat-clear").addEventListener("click", () => chat("clear"));
+  $("guide-level").addEventListener("change", (e) => chat("level", { level: e.target.value }));
   $("chat-log").addEventListener("click", (e) => { const li = e.target.closest("[data-goto]"); if (li) chat("goto", { index: +li.dataset.goto }); });
   $("hud-check").addEventListener("click", () => message("check"));
   $("hud-dismiss").addEventListener("click", () => message("dismiss", { finding_id: $("hud-dismiss").dataset.finding }));

@@ -10,6 +10,9 @@ REGION = {"space": "world", "center": [0, 0, 0], "radius": 5, "text": "here"}
 
 def with_gui(monkeypatch, gui):
     monkeypatch.setitem(sys.modules, "FreeCADGui", gui)
+    coin = NS()
+    monkeypatch.setitem(sys.modules, "pivy", NS(coin=coin))
+    monkeypatch.setitem(sys.modules, "pivy.coin", coin)
 
 
 def test_no_document_defers_quietly(monkeypatch, caplog):

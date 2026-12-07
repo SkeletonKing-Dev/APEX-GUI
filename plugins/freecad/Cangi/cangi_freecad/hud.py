@@ -1,9 +1,14 @@
+import logging
+
 from .panel import ChatPanel, DiagnosticPanel, HintCard
 from .plan import IDLE, plan
 from .qt import QtCore, QtWidgets
 from .scene import SceneOverlay
 from .style import DOCK, repolish
 from .toolbar import ToolbarHighlight
+
+
+log = logging.getLogger("cangi.hud")
 
 
 class Hud:
@@ -60,6 +65,11 @@ class Hud:
         self._status = IDLE
         self._drawn_finding = None
         self.set_connected(False)
+        # Switching workbench shows other toolbar buttons: move the highlight to the step's tool.
+        try:
+            main_window.workbenchActivated.connect(lambda *_: self.rerender())
+        except Exception:
+            log.debug("workbenchActivated signal not available; highlight follows the next frame")
 
     def set_connected(self, online):
         self._conn.setText("● connected" if online else "○ offline (start apex run)")
@@ -75,7 +85,7 @@ class Hud:
         active = self.scope()
         p = plan(self._steps, active)
         self.scene.show(p["markers"], p["regions"])
-        self.toolbar.set(p["tool"])
+        self.panel.show_tool_hint(self.toolbar.set(p["tool"]))
         self.hint.show_hint(p["hint"], p["message"])
         self.diagnostics.set_context(active)
         self.diagnostics.set_intent(p["intent"])

@@ -139,3 +139,47 @@ def test_bad_state_is_ignored_and_other_platforms_keep_the_event_summary():
     c.update(Event(1, "autocad", "object_created", "L1", "line"))
     assert c.summary("autocad") == "mode: unknown; objects: L1 (line)"
     assert c.summary("freecad").startswith("Workbench: PartDesign.")
+
+
+# ----- which sketch a request should change ---------------------------------------------------
+
+def with_second_sketch(s):
+    s["documents"][0]["objects"].append(
+        {"name": "Sketch001", "label": "Holes", "type": "Sketcher::SketchObject", "parent": "Body",
+         "props": {"geometry": 1, "constraints": 1}})
+    return s
+
+
+def focus(s):
+    from apex.guide.context import sketch_focus
+    return sketch_focus(s, s["documents"][0])
+
+
+def test_sketch_being_edited_is_the_default():
+    s = with_second_sketch(state(edit={"document": "Plate", "object": "Sketch", "type": "Sketcher::SketchObject"}))
+    text = focus(s)
+    assert text.startswith("Sketch Sketch is open for editing now.")
+    assert "do not create a new sketch" in text and "do not tell them to open it" in text
+
+
+def test_selected_sketch_beats_the_last_one():
+    s = with_second_sketch(state(selection=["Plate.Sketch.Edge1"]))
+    assert focus(s).startswith("Sketch Sketch is selected; no sketch is open for editing.")
+
+
+def test_last_sketch_is_opened_first():
+    text = focus(with_second_sketch(state()))
+    assert text.startswith("Sketch Holes (Sketch001) is the most recent sketch")
+    assert "the first step opens it (double-click it in the model tree)" in text
+
+
+def test_no_sketch_needs_a_new_one():
+    s = state()
+    s["documents"][0]["objects"] = s["documents"][0]["objects"][:1]
+    assert focus(s).startswith("There is no sketch yet")
+
+
+def test_starting_point_names_the_current_sketch():
+    c = ContextTracker()
+    c.set_state("freecad", state(edit={"document": "Plate", "object": "Sketch", "type": "Sketcher::SketchObject"}))
+    assert "Sketch Sketch is open for editing now." in c.summary("freecad").split("Starting point: ")[1]

@@ -311,8 +311,47 @@ def starting_point(state: Dict) -> str:
     name = active.get("label") or active["name"]
     if n == 0:
         return "document %s is open and empty; build in it and do not create another document." % name
-    return ("the user already has a model in %s (%s). If the request is about this model (change, "
+    text = ("the user already has a model in %s (%s). If the request is about this model (change, "
             "fix, improve or add to it), work on these objects by their names and skip steps for anything "
             "that already exists. Start a new document only if the user asks for a new, separate part."
             % (name, _count(n, "object")))
+    sketch = sketch_focus(state, active)
+    return text + (" " + sketch if sketch else "")
+
+
+SKETCH_TYPE = "Sketcher::SketchObject"
+
+
+def current_sketch(state: Dict, doc: Dict):
+    """(sketch object, how it was found) the user is most likely working on: the one being edited,
+    else a selected one, else the last in the tree. (None, "") when the document has no sketch."""
+    sketches = [o for o in doc.get("objects") or [] if o.get("type") == SKETCH_TYPE]
+    if not sketches:
+        return None, ""
+    by_name = {o["name"]: o for o in sketches}
+    edit = state.get("edit") or {}
+    if edit.get("document") == doc["name"] and edit.get("object") in by_name:
+        return by_name[edit["object"]], "edit"
+    for sel in state.get("selection") or []:
+        parts = sel.split(".")
+        if len(parts) >= 2 and parts[0] == doc["name"] and parts[1] in by_name:
+            return by_name[parts[1]], "selected"
+    return sketches[-1], "last"
+
+
+def sketch_focus(state: Dict, doc: Dict) -> str:
+    """Which sketch a drawing request should change. Default: the current sketch, not a new one."""
+    sketch, how = current_sketch(state, doc)
+    if sketch is None:
+        return ("There is no sketch yet: a request to draw something needs a new sketch (on a face or a "
+                "base plane).")
+    shown = _shown(sketch)
+    unless = ("Unless the user asks for a new or separate sketch, or the change needs a different plane or "
+              "face, draw in %s and do not create a new sketch" % shown)
+    if how == "edit":
+        return "Sketch %s is open for editing now. %s; it is already open, so do not tell them to open it." % (
+            shown, unless)
+    where = "selected" if how == "selected" else "the most recent sketch"
+    return ("Sketch %s is %s; no sketch is open for editing. %s; the first step opens it (double-click it "
+            "in the model tree)." % (shown, where, unless))
 

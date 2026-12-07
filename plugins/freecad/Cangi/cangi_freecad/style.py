@@ -21,6 +21,7 @@ QLabel#ApexHeadline { font-weight: 600; }
 QFrame#ApexStep { border: 1px solid %(accent)s; border-radius: 6px; padding: 6px; }
 QLabel#ApexStepHead { color: palette(mid); }
 QLabel#ApexStepText { font-size: 10.5pt; }
+QLabel#ApexToolHint { border-left: 3px solid %(warn)s; padding-left: 6px; }
 QWidget#ApexRoot QPushButton#ApexPrimary { background: %(accent)s; color: white; border: 1px solid %(accent)s; border-radius: 4px; padding: 3px 12px; }
 QWidget#ApexRoot QPushButton#ApexPrimary:disabled { background: palette(mid); border-color: palette(mid); }
 QTextBrowser { border: 1px solid palette(mid); border-radius: 6px; }
