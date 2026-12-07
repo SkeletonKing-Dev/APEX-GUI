@@ -1,13 +1,11 @@
-import json
 
-import pytest
 
 from apex.rag import KnowledgeBase
 from apex.rag.bm25 import BM25, tokens
 from apex.rag.corpus import CURATED, load_corpus, passages_of
 from apex.rag.embed import EmbedError
 from apex.rag.evaluate import evaluate, load_queries, report
-from apex.rag.wiki import document, import_pages, wikitext_to_markdown
+from apex.rag.wiki import import_pages, wikitext_to_markdown
 
 DOC = """---
 title: Pad

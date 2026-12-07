@@ -35,9 +35,9 @@ class OllamaEmbedder:
                 data = json.loads(r.read())
         except urllib.error.HTTPError as exc:
             raise EmbedError("embedding model %s: HTTP %d (is it pulled? ollama pull %s)"
-                             % (self.model, exc.code, self.model))
+                             % (self.model, exc.code, self.model)) from exc
         except (urllib.error.URLError, OSError, ValueError) as exc:
-            raise EmbedError("cannot reach Ollama at %s: %s" % (self.url, getattr(exc, "reason", exc)))
+            raise EmbedError("cannot reach Ollama at %s: %s" % (self.url, getattr(exc, "reason", exc))) from exc
         vecs = data.get("embeddings")
         if not isinstance(vecs, list) or len(vecs) != len(inputs):
             raise EmbedError("unexpected embedding response")

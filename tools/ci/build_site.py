@@ -131,10 +131,12 @@ def build(args):
 
 REPORT_TITLES = {"fixtures": "Diagnostic fixtures (this build)",
                  "intent": "Learned-intent training and evaluation (this build, synthetic data)",
+                 "rag": "Guide retrieval evaluation (this build, BM25 on the curated corpus)",
                  "smoke": "FreeCAD GUI smoke test (this build)",
                  "verify": "Analytic probe vs FreeCAD (this build)"}
 EVIDENCE_NOTES = {"gui-smoke": "FreeCAD GUI smoke test transcript",
                   "intent-eval": "learned-intent evaluation report",
+                  "rag-eval": "guide retrieval: BM25 vs vector vs hybrid, curated corpus plus FreeCAD wiki",
                   "verify-freecad": "analytic probe cross-checked against FreeCAD"}
 
 

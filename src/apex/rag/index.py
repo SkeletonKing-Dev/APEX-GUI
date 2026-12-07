@@ -27,7 +27,7 @@ WIKI_WEIGHT = 0.8
 
 class KnowledgeBase:
     def __init__(self, passages: Sequence[Passage], embedder=None, cache: Optional[Path] = None,
-                 k: int = 4, mode: str = "hybrid"):
+                 k: int = 4, mode: str = "bm25"):
         self.passages = list(passages)
         self.embedder = embedder
         self.k = k

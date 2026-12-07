@@ -239,11 +239,14 @@ def _rag(args) -> int:
         return 0
     from .rag.evaluate import evaluate, load_queries, report
     modes = ("bm25",) if args.mode == "bm25" else ("bm25", "vector", "hybrid")
-    text = report(evaluate(kb, load_queries(), modes))
+    result = evaluate(kb, load_queries(), modes)
+    text = report(result)
     print(text)
     if args.report:
         Path(args.report).parent.mkdir(parents=True, exist_ok=True)
         Path(args.report).write_text(text + "\n")
+    if args.check and result["modes"]["bm25"]["mrr"] < result["target_mrr"]:
+        return 1
     return 0
 
 
@@ -260,8 +263,9 @@ def build_parser() -> argparse.ArgumentParser:
                    help="enable the LLM guide: cloud (default; online, needs .env) or local (Ollama, "
                         "model APEX_LOCAL_LLM_MODEL, default qwen3.5:4b)")
     r.add_argument("--no-rag", action="store_true", help="guide without the local knowledge base")
-    r.add_argument("--rag-mode", choices=["hybrid", "bm25", "vector"], default="hybrid",
-                   help="retrieval: BM25 + embeddings (default), BM25 only, or embeddings only")
+    r.add_argument("--rag-mode", choices=["hybrid", "bm25", "vector"], default="bm25",
+                   help="retrieval: BM25 (default; best on the retrieval eval, no model needed), "
+                        "BM25 + Ollama embeddings, or embeddings only")
     r.add_argument("--demo", action="store_true", help="cangi's fixed demo overlay on every change")
     r.add_argument("--echo", action="store_true", help="print normalized events")
     r.add_argument("--no-brain", action="store_true", help="telemetry only, no diagnostics")
@@ -320,8 +324,11 @@ def build_parser() -> argparse.ArgumentParser:
     ge = gs.add_parser("eval", help="MRR@3 and recall@3 for BM25, vector and hybrid retrieval")
     ge.add_argument("--report", help="also write the text report here")
     ge.add_argument("--curated-only", action="store_true", help="leave out imported wiki pages")
-    for sp in (gb, gq, ge):
-        sp.add_argument("--mode", choices=["hybrid", "bm25", "vector"], default="hybrid")
+    ge.add_argument("--check", action="store_true", help="exit 1 when BM25 (the default) is below the MRR target")
+    gb.add_argument("--mode", choices=["hybrid", "bm25", "vector"], default="hybrid")
+    gq.add_argument("--mode", choices=["hybrid", "bm25", "vector"], default="bm25")
+    ge.add_argument("--mode", choices=["hybrid", "bm25", "vector"], default="hybrid",
+                    help="bm25: BM25 only; otherwise compare all three")
     gw = gs.add_parser("import-wiki", help="fetch selected FreeCAD wiki pages once (online), for offline use")
     gw.add_argument("pages", nargs="*", help="page names (default: the built-in list)")
     g.set_defaults(func=_rag)

@@ -1,0 +1,26 @@
+Retrieval evaluation: 40 queries, MRR@3 and recall@3 (target MRR >= 0.85)
+Corpus: 66 documents (36 from the FreeCAD wiki), 243 passages; embeddings: ollama:nomic-embed-text
+Queries and curated corpus are written by the team, so this is a development set.
+
+bm25    MRR 0.863  recall 0.900    0.6 ms/query  meets target
+vector  MRR 0.762  recall 0.900   57.9 ms/query  below target
+hybrid  MRR 0.825  recall 0.875   57.8 ms/query  below target
+
+bm25: 7 queries where the first result was not relevant:
+  make the hole stay in the middle when the plate gets wider -> apex/design-intent, apex/centred-hole, apex/fixed-offset-hole (want apex/centred-hole or freecad/symmetric or freecad/expressions)
+  add a round hole to the sketch -> apex/centred-hole, freecad/pocket, apex/fixed-offset-hole (want freecad/circle)
+  connect the end of one line to another point -> freecad/line, freecad/coincident, freecad/horizontal-vertical (want freecad/coincident)
+  make this line perfectly flat -> freecad/new-sketch, freecad/line, freecad/coincident (want freecad/horizontal-vertical)
+  remove a constraint I added by mistake -> freecad/lock-block, PartDesign_Fillet, PartDesign_Chamfer (want freecad/edit-constraint)
+  freeze a point so it cannot move -> freecad/drag-geometry, freecad/constraints-overview, freecad/edit-constraint (want freecad/lock-block)
+  undo my last change -> freecad/drag-geometry, freecad/new-document, freecad/constraints-overview (want freecad/new-document)
+
+Curated corpus only (apex rag eval --curated-only, what CI checks):
+bm25    MRR 0.863  recall 0.900    0.7 ms/query  meets target
+vector  MRR 0.762  recall 0.900   52.3 ms/query  below target
+hybrid  MRR 0.863  recall 0.925   51.1 ms/query  meets target
+
+Decision (2026-12-07): the guide defaults to BM25. With the wiki pages imported it beats hybrid on
+MRR and recall, needs no embedding model and answers in about 1 ms. Hybrid and vector stay available
+(--rag-mode). Fusion weights were not tuned on this set: with 40 queries the best grid point was
+one query better than BM25, which is within the noise of a development set.

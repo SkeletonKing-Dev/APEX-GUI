@@ -108,7 +108,7 @@ jobs:
           if-no-files-found: ignore
 
   gates:
-    name: Brain gates (fixtures, intent model)
+    name: Brain gates (fixtures, intent model, retrieval)
     needs: lint
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -122,15 +122,18 @@ jobs:
         run: uv run apex fixtures | tee fixtures.txt
       - name: Learned intent trains and evaluates (synthetic data)
         run: uv run apex train-intent --out "$RUNNER_TEMP/intent-model.json" --report intent.txt
+      - name: Guide retrieval (BM25, curated corpus) must meet MRR@3 >= 0.85
+        run: uv run apex rag eval --mode bm25 --curated-only --check --report rag.txt
       - name: Job summary
         run: |
-          { echo '### Brain gates'; echo '```'; cat fixtures.txt; echo; head -12 intent.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo '### Brain gates'; echo '```'; cat fixtures.txt; echo; head -12 intent.txt; echo; head -6 rag.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: gates
           path: |
             fixtures.txt
             intent.txt
+            rag.txt
           retention-days: 30
 
   freecad:
@@ -264,6 +267,7 @@ jobs:
           --coverage-html results/tests/htmlcov --coverage-xml results/tests/coverage.xml
           --junit results/tests/junit.xml
           --report fixtures=results/gates/fixtures.txt --report intent=results/gates/intent.txt
+          --report rag=results/gates/rag.txt
           --report verify=results/freecad/verify.txt --report smoke=results/freecad/smoke.txt
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
