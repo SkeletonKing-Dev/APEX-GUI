@@ -134,7 +134,9 @@ Each step shows:
   cannot be found the dock says what to look for
 - a red circle in the sketch where to work, drawn in sketch coordinates through the sketch placement
 - Back, Next and Stop buttons. A step also advances by itself when the model's expected event
-  happens (for example a sketch is created). Wrong or missing expectations never block Next.
+  happens (for example a sketch is created). Wrong or missing expectations never block Next. One action finishes at most one
+  step: the burst of events it causes (a rectangle sends 4 lines and their constraints) does not
+  also finish the steps after it (`SETTLE_NS` in `apex/guide/session.py`).
 
 ### What the guide knows about the open model
 

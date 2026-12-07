@@ -135,7 +135,8 @@ class GuideService:
     def on_event(self, event: Event) -> None:
         self.context.update(event)
         with self._lock:
-            if self._session and self._session.matches(event):
+            if self._session and self._session.completes(event):
+                log.debug("step %d done by %s %s", self._session.index + 1, event.event_type, event.entity_type)
                 self._advance_locked()
                 self._publish_locked()
 
