@@ -105,7 +105,8 @@ def main() -> int:
         app.start()
         env = dict(os.environ, FREECAD_USER_HOME=os.path.join(tmp, "home"), CANGI_AUTOSTART="0",
                    APEX_SMOKE_PORT=str(port), APEX_PLUGIN_PATH=str(ROOT / "plugins" / "freecad" / "Cangi"),
-                   APEX_SMOKE_REPORT=os.path.join(tmp, "report.json"))
+                   APEX_SMOKE_REPORT=os.path.join(tmp, "report.json"),
+                   APEX_LOG_DIR=os.path.join(tmp, "logs"))   # never the user's log folder
         if args.shots:
             env["APEX_SMOKE_SHOTS"] = str(Path(args.shots).resolve())
         if not args.show:
@@ -123,6 +124,9 @@ def main() -> int:
         report_path = Path(env["APEX_SMOKE_REPORT"])
         if not report_path.exists():
             print("FreeCAD wrote no smoke report. Its output:\n" + output[-4000:], file=sys.stderr)
+            plugin_log = Path(env["APEX_LOG_DIR"]) / "freecad-plugin.log"
+            if plugin_log.exists():
+                print("Plugin log:\n" + plugin_log.read_text()[-4000:], file=sys.stderr)
             print("SMOKE TEST FAILED")
             return 1
         report = json.loads(report_path.read_text())
