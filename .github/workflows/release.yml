@@ -1,5 +1,5 @@
 # CD: pushing a tag such as v0.1.0 runs the full CI (FreeCAD included), then publishes a GitHub
-# Release with Python packages, desktop executables, the FreeCAD adapter and verification evidence.
+# Release with the desktop executables, the voice pack, Python packages and the FreeCAD, QCAD and AutoCAD plugins.
 name: Release
 
 on:
@@ -37,11 +37,10 @@ jobs:
       - name: Collect release files
         run: |
           mkdir release
-          cp out/dist/* out/desktop-linux-x64/APEX-GUI-Linux out/desktop-windows-x64/APEX-GUI-Windows-x64.zip release/
+          cp out/desktop-linux-x64/APEX-GUI-Linux out/desktop-windows-x64/APEX-GUI-Windows-x64.zip release/
           cp out/voice-pack-linux-x64/apex-voice-* out/voice-pack-windows-x64/apex-voice-* release/
-          for f in out/gates/fixtures.txt out/gates/intent.txt out/freecad/verify.txt out/freecad/smoke.txt; do
-            [ -f "$f" ] && cp "$f" "release/evidence-$(basename "$f")"
-          done
+          cp out/dist/* release/
+          cp out/plugins/apex-*-plugin.zip release/
           ls -l release
       - name: Create release
         env:

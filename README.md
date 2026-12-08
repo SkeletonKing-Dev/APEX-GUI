@@ -284,9 +284,9 @@ Evidence from this milestone is in [docs/evidence](docs/evidence):
 
 | Workflow | When | What |
 |---|---|---|
-| `ci.yml` | every push to any branch, pull requests, manual | lint → tests on Linux/Windows/macOS × Python 3.10/3.12 with coverage → brain gates (fixtures 8/8, intent model trains) → FreeCAD 1.1.3 job (main, PRs, tags, manual: worker tests, `apex verify`, GUI smoke test) → build wheel, sdist and plugin zip → on main, deploy the build report to GitHub Pages. `CI result` is the single required check. |
+| `ci.yml` | every push to any branch, pull requests, manual | lint → tests on Linux/Windows/macOS × Python 3.10/3.12 with coverage → brain gates (fixtures 8/8, intent model trains) → FreeCAD 1.1.3 job (main, PRs, tags, manual: worker tests, `apex verify`, GUI smoke test) → build wheel and sdist → on main, deploy the build report to GitHub Pages. `CI result` is the single required check. |
 | `branches.yml` | nightly, manual | tests every branch on GitHub, including ones created before CI existed, and writes a pass/fail table per branch. |
-| `release.yml` | tag `v*` | runs the full CI, then publishes a GitHub Release with Linux and Windows desktop builds, Python packages, the plugin zip and evidence. |
+| `release.yml` | tag `v*` | runs the full CI, then publishes a GitHub Release with Linux and Windows desktop builds, the voice pack, Python packages and the FreeCAD, QCAD and AutoCAD plugin zips. |
 | `codeql.yml` | main, PRs, weekly | security scanning of Python, the dashboard JavaScript and the workflows. |
 
 Dependabot keeps the actions and dev tools current. `main` is protected: changes land through pull

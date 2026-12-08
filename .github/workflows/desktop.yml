@@ -8,7 +8,7 @@ on:
       - '.github/workflows/desktop.yml'
       - '.github/workflows/release.yml'
       - 'src/**'
-      - 'plugins/freecad/**'
+      - 'plugins/**'
       - 'tools/desktop/**'
 
 permissions:
@@ -42,6 +42,32 @@ jobs:
         with:
           name: desktop-linux-x64
           path: dist/APEX-GUI-Linux
+          if-no-files-found: error
+
+  plugins:
+    name: Package CAD plugins
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: FreeCAD and QCAD plugins
+        run: |
+          mkdir -p dist
+          (cd plugins/freecad && zip -qr "$GITHUB_WORKSPACE/dist/apex-freecad-plugin.zip" Cangi -x '*__pycache__*')
+          (cd plugins && zip -qr "$GITHUB_WORKSPACE/dist/apex-qcad-plugin.zip" qcad)
+      - name: AutoCAD plugin (built against Autodesk's AutoCAD.NET reference package)
+        run: |
+          dotnet build plugins/autocad/Cangi.AutoCad.csproj -c Release -o build/autocad
+          (cd build/autocad && zip -q "$GITHUB_WORKSPACE/dist/apex-autocad-plugin.zip" Cangi.AutoCad.dll)
+      - name: Check the archives
+        run: for z in dist/apex-*-plugin.zip; do unzip -l "$z"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugins
+          path: dist/apex-*-plugin.zip
           if-no-files-found: error
 
   windows-build:
