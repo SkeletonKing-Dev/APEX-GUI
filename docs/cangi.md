@@ -232,14 +232,21 @@ its tab is marked when another tab is open (the user's tab is not switched); an 
 is circled in blue in the drawing, at drawing coordinates, with its label. Highlights and markers are
 removed on Clear, when the step changes and when APEX disconnects.
 
+**Voice** (push-to-talk, as in FreeCAD): hold **Hold to Ask** in the palette, or the voice shortcut
+(Alt+Space, or the one set in the APEX app's Voice settings) anywhere in AutoCAD, while you speak and
+release to ask. At most 20 s; recorded with `apex-record.exe` (built with the APEX desktop app; found
+through `APEX_RECORDER`, next to `Cangi.AutoCad.dll` or on `PATH`), sent only to APEX on this computer
+for transcription, and not stored. APEX needs voice on (`apex run --guide --voice` or the desktop app).
+
 Commands: `APEX` opens the palette, `APEXASK` asks from the command line, `APEXGUIDE` is Next / Back /
-Stop / Clear from the command line, `APEXCOMMANDS` writes the ribbon's commands for
+Stop / Clear from the command line, `APEXVOICE` is Hold to Ask from the command line (Start, then Send
+or Cancel), `APEXCOMMANDS` writes the ribbon's commands for
 `tools/update_autocad_commands.py` (which refreshes the guide's AutoCAD command list, see its docstring).
 
 `dotnet test plugins/autocad/tests` runs the plugin's tests that need no AutoCAD (any OS).
 `uv run python tools/autocad_smoke.py` runs the plugin in a real AutoCAD against a stand-in APEX and checks
 the command list, the drawing state, the events, the question from the dock, what the dock shows, the
-ribbon highlight and the circled area; it
+ribbon highlight, the circled area and Hold to Ask (with a stand-in recorder); it
 opens an AutoCAD window for about a minute. The test suite runs it on Windows with `APEX_AUTOCAD_SMOKE=1`.
 
 ## QCAD
@@ -306,7 +313,8 @@ Step kinds a diagnosis can produce:
                                  scene, toolbar, panel (hint, design intent, guide chat), intent and
                                  chatview (pure logic for the dock), style, hud
       autocad/                   C# project: link, log, plugin (events, commands), cad state, ribbon
-                                 (command list, where a command is), dock and chat view, hud; tests/
+                                 (command list, where a command is), dock and chat view, hud, voice;
+                                 tests/
       qcad/telemetry.js
     tests/
       cangi/unit/                no sockets or threads beyond the bus
