@@ -9,6 +9,8 @@ it works for any dialog without knowing its internals; normalize() and score() a
 import logging
 import re
 
+from .hud_colors import DEFAULT_TOOL
+
 log = logging.getLogger("cangi.taskpanel")
 
 TASK_VIEW = "Gui::TaskView::TaskView"
@@ -182,6 +184,7 @@ class TaskPanelHighlight:
         self.main_window = main_window
         self._find = finder
         self._outlines = outlines
+        self.color = DEFAULT_TOOL
         self._last = None
         self.pending = False
 
@@ -200,6 +203,7 @@ class TaskPanelHighlight:
             if self._outlines is None:
                 from .outline import Outlines
                 self._outlines = Outlines()
+            self._outlines.color = self.color
             for w in widgets:
                 self._outlines.show(w)
             _scroll_to(widgets[-1])

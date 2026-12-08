@@ -40,7 +40,7 @@ def test_deferred_overlay_is_drawn_once_a_3d_view_exists(monkeypatch):
     later, graph = [], NS(children=[])
     graph.addChild = graph.children.append
     view = {"graph": None}
-    monkeypatch.setattr(scene, "build", lambda markers, rings: "root")
+    monkeypatch.setattr(scene, "build", lambda markers, rings, color: "root")
     monkeypatch.setattr(scene, "resolve_regions", lambda regions: regions)
     overlay = SceneOverlay(schedule=lambda ms, fn: later.append(fn), graph=lambda: view["graph"])
     overlay.show([], [REGION])

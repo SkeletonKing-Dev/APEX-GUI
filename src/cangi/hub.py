@@ -74,6 +74,15 @@ class Hub:
             if not c.send(data):
                 self._drop(c)
 
+    def broadcast_control(self, frame: dict) -> None:
+        """Send a control message without replacing the latest overlay for new clients."""
+        data = encode(frame)
+        with self._lock:
+            clients = list(self._clients)
+        for client in clients:
+            if not client.send(data):
+                self._drop(client)
+
     def client_count(self) -> int:
         with self._lock:
             return len(self._clients)

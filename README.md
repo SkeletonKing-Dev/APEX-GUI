@@ -77,7 +77,10 @@ Use **Profile** to set a local display name and guide experience and review your
 In **Settings**, users can change the workspace accent, startup page, CAD reference retrieval, and
 push-to-talk shortcut. **Voice & shortcuts** lets desktop users select a Python executable with
 `faster-whisper` installed and a Whisper model folder or model name for local transcription.
-The updated CAD dock reads the same shortcut preference.
+The updated CAD dock reads the same shortcut preference. **Model tuning** controls the loopback model
+endpoint, response budget, temperature, timeout, reference count and additional tools per query.
+**Diagnostics** controls the backend, hint detail, cooldown and expiry after restart, and the live log
+level. **HUD colors** update the FreeCAD tool and geometry colors while it is open.
 
 To run from a checkout with PySide6 Essentials installed:
 
