@@ -1,7 +1,8 @@
 """What the guide knows about the learner's CAD session: the open model and how it got there.
 
 Two sources:
-  - cad_state messages from a plugin (FreeCAD today, see cangi_freecad.cadstate): the full state of
+  - cad_state messages from a plugin (FreeCAD and QCAD, see cangi_freecad.cadstate and
+    plugins/qcad/telemetry.js): the full state of
     the application, sent when the plugin connects and again after changes. The first one tells the
     guide about a model that was open before APEX started; each later one is compared with the
     previous to record what the user changed.
@@ -231,6 +232,8 @@ class ContextTracker:
                 return "mode: %s; objects: %s" % (mode, listed)
             history = [h["text"] for h in self._history.get(platform, ())][-MAX_HISTORY_SHOWN:]
             attached = self._attached.get(platform, "")
+        if platform == "qcad":
+            return describe_qcad(state, history, attached)
         return describe(state, history, attached)
 
 
@@ -360,3 +363,66 @@ def sketch_focus(state: Dict, doc: Dict) -> str:
             "(double-click it in the model tree), then continue with the steps that make the change."
             % (shown, where, unless))
 
+
+
+# ----- QCAD ------------------------------------------------------------------------------------------
+# The QCAD plugin sends the same shape as FreeCAD, so diff() and the history work unchanged:
+#   {"application": "QCAD 3.32.6", "active_document": name, "selection": [entity names], "tool": label,
+#    "documents": [{"name", "label", "units", "current_layer", "layers": [...], "extent": "(x, y) to (x, y)",
+#                   "truncated": int, "objects": [{"name", "label", "type", "layer", "props": {...}}]}]}
+# props hold the geometry as text, e.g. {"from": "(0, 0)", "to": "(80, 0)", "length": 80}.
+
+def _entity_text(obj: Dict) -> str:
+    props = ", ".join("%s %s" % (k, _fmt(v)) for k, v in (obj.get("props") or {}).items())
+    layer = " on layer %s" % obj["layer"] if obj.get("layer") else ""
+    return "- %s%s%s" % (obj.get("label") or obj["name"], layer, ": " + props if props else "")
+
+
+def describe_qcad(state: Dict, history: List[str], attached: str = "") -> str:
+    lines = []
+    docs = state.get("documents") or []
+    active = state.get("active_document")
+    doc = next((d for d in docs if d["name"] == active), docs[0] if docs else None)
+    if doc is None:
+        lines.append("No drawing is open.")
+    else:
+        layers = doc.get("layers") or []
+        current = doc.get("current_layer")
+        layer_text = ", ".join("%s (current)" % n if n == current else n for n in layers) or "0"
+        head = "Drawing: %s (units %s). Layers: %s." % (doc.get("label") or doc["name"], doc.get("units") or "mm",
+                                                        layer_text)
+        if doc.get("extent"):
+            head += " Extent: %s." % doc["extent"]
+        lines.append(head)
+        objects = doc.get("objects") or []
+        if objects:
+            shown = objects[:MAX_TREE]
+            more = len(objects) - len(shown) + int(doc.get("truncated") or 0)
+            lines.append("Entities (%d):\n%s%s" % (len(objects) + int(doc.get("truncated") or 0),
+                                                   "\n".join(_entity_text(o) for o in shown),
+                                                   "\n- ... %d more" % more if more > 0 else ""))
+        else:
+            lines.append("Entities: none (empty drawing).")
+        others = [d.get("label") or d["name"] for d in docs if d is not doc]
+        if others:
+            lines.append("Other open drawings: " + ", ".join(others) + ".")
+    lines.append("Active tool: %s." % state["tool"] if state.get("tool") else "No tool is running.")
+    if state.get("selection"):
+        lines.append("Selected: " + ", ".join(state["selection"]) + ".")
+    if attached:
+        lines.append(attached)
+    if history:
+        lines.append("Recent changes by the user (oldest first):\n" + "\n".join("- " + h for h in history))
+    lines.append("Starting point: " + qcad_starting_point(doc))
+    return "\n".join(lines)
+
+
+def qcad_starting_point(doc: Optional[Dict]) -> str:
+    if doc is None:
+        return "no drawing is open; start with New (NewFile)."
+    count = len(doc.get("objects") or []) + int(doc.get("truncated") or 0)
+    if not count:
+        return ("the drawing %s is empty; draw in it, starting at the origin (0, 0) unless the user gives other "
+                "coordinates." % (doc.get("label") or doc["name"]))
+    return ("the drawing %s has %s; build on them and use their coordinates. Start a new drawing only if the "
+            "user asks for one." % (doc.get("label") or doc["name"], _count(count, "entity").replace("entitys", "entities")))

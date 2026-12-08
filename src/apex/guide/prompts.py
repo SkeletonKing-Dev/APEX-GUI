@@ -1,7 +1,7 @@
 from typing import Dict, Optional, Sequence
 
 from cangi.schema import EVENT_TYPES
-from .catalog import APP_NAMES, WORKBENCH_SELECTOR, tools_text
+from .catalog import APP_NAMES, WORKBENCH_SELECTOR, qcad_tools_text, tools_text
 
 SCHEMA = """{
   "title": "short title",
@@ -59,7 +59,9 @@ def system_prompt(platform: str, catalog: Dict[str, str], grounded: bool = False
                   level: str = DEFAULT_LEVEL, toolbars: Optional[Dict[str, str]] = None,
                   tools: Optional[Dict[str, Dict]] = None, workbenches: Optional[Dict[str, str]] = None) -> str:
     """catalog: the tools to list (core plus those retrieved for the question); workbenches: {id: name}
-    of every workbench, listed so the model knows they exist."""
+    of every workbench, listed so the model knows they exist. QCAD has its own profile (2D drafting)."""
+    if platform == "qcad":
+        return qcad_system_prompt(catalog, grounded, level, tools)
     app = APP_NAMES.get(platform, platform or "a CAD application")
     tool_list = tools_text(catalog, toolbars, tools, workbenches)
     if workbenches:
@@ -143,3 +145,85 @@ def short_plan_prompt(count: int) -> str:
 def repair_prompt(error: str) -> str:
     return ("That reply was not usable (%s). Reply again with only the JSON object described "
             "in the instructions." % error)
+
+
+# ----- QCAD: 2D drafting ----------------------------------------------------------------------------
+# QCAD has no workbenches, sketches, constraints or task panels. A tool is started from the CAD toolbar
+# on the left (a panel button such as Line, then the tool), the menu, or by typing its command in the
+# command line; the user then clicks points or types coordinates, and the tool keeps running until
+# Escape or a right-click. The tool's settings (width, radius, number of copies) are in the Tool Options
+# bar at the top.
+
+QCAD_LEVEL_RULES = {
+    "basic": (
+        "- The user is a complete beginner who has never used CAD. Assume nothing.\n"
+        "- Include every action as its own step: starting the tool, setting a snap when a point must land "
+        "on an existing point, each point to click or type, values in the Tool Options bar, and ending the "
+        "tool with Escape when it keeps running.\n"
+        "- Write each instruction as 2 to 4 short sentences: what to click or type and what they should see. "
+        "Name each tool as it is labelled in QCAD and give its typed command as an alternative. Explain a term "
+        "(snap, layer, relative coordinate) in a few words the first time.\n"
+        "- 4 to 14 steps.\n"),
+    "intermediate": (
+        "- The user knows the basics: tools, snaps, layers and coordinates. Do not explain those terms.\n"
+        "- Give exact coordinates or values. 1 to 3 sentences per instruction, 3 to 10 steps.\n"),
+    "advanced": (
+        "- The user is experienced with 2D CAD. Be brief: tool (with its typed command), points or values. "
+        "One sentence per instruction, 2 to 8 steps.\n"),
+}
+
+QCAD_SCHEMA = """{
+  "title": "short title",
+  "steps": [
+    {
+      "instruction": "one user action, imperative",
+      "tool": "tool id from the list, or null",
+      "region": {"space": "world", "center": [x, y], "radius": r, "label": "short"} or null,
+      "expect": {"event": "event type", "type": "entity type"} or null,
+      "panel": null
+    }
+  ]
+}"""
+
+
+def qcad_system_prompt(catalog: Dict[str, str], grounded: bool = False, level: str = DEFAULT_LEVEL,
+                       tools: Optional[Dict[str, Dict]] = None) -> str:
+    return (
+        "You are a CAD tutor inside QCAD, a 2D drafting application. Guide the user through their task one "
+        "action at a time.\n"
+        "Reply with a single JSON object and nothing else (no markdown, no commentary):\n%s\n\n"
+        "Rules:\n"
+        "%s"
+        "- Each step is one action the user can do and then confirm. The plan takes the user from the current "
+        "state to the finished drawing asked for.\n"
+        "- QCAD is 2D only: there are no sketches, constraints, extrusions or workbenches. Never mention them.\n"
+        "- How QCAD works: start a tool from the CAD toolbar on the left, the menu, or by typing its command "
+        "in the command line at the bottom and pressing Enter. Then click points in the drawing or type "
+        "coordinates in the command line: absolute x,y (for example 0,0), relative @dx,dy (for example "
+        "@80,0) or relative polar @distance<angle (for example @50<90). Settings such as width, height, "
+        "radius or number of copies are typed in the Tool Options bar at the top. Most drawing tools keep "
+        "running for the next entity: tell the user to press Escape when the step is done.\n"
+        "- To place a point exactly on an existing one, first choose a snap (Snap: End, Snap: Middle, Snap: "
+        "Center, Snap: Intersection) or type coordinates. Prefer typed coordinates when exact values are "
+        "known.\n"
+        "- Modify tools (Move / Copy, Rotate, Mirror, Trim, Offset, Round) first ask for the entities: tell "
+        "the user what to click and to press Enter when the selection is done, then the reference points.\n"
+        "- tool: the tool the user starts in this step, as an id from the tool list exactly; the app outlines "
+        "its button and tells the user where to find it. Every step that starts a tool must set tool. Use "
+        "null for steps that only click points, type values or press Escape.\n"
+        "- Name tools exactly by their label in the tool list and add the typed command in brackets, for "
+        "example \"Line from 2 Points (type li)\"; never invent a tool.\n"
+        "- region: circle the place in the drawing the user must click or look at, in drawing coordinates "
+        "(space \"world\"); for example the corner where a rectangle starts. Otherwise null. panel is always "
+        "null.\n"
+        "- The current state lists the drawing, its units and layers, and its entities with coordinates. "
+        "Build on what is there: use the existing entities' coordinates and leave out what already exists. "
+        "Start a new drawing only when the drawing is not empty and the user asks for a new one.\n"
+        "- expect: the event that shows the step is done. event is one of: %s. Drawing a new entity is "
+        "object_created with type line, circle, arc, polyline, ellipse, point, dimension or hatch. Changing "
+        "entities (move, trim, offset of existing ones) is object_modified; deleting is object_deleted. Use "
+        "null if unsure or for steps that only start a tool or set a snap.\n"
+        "%s\n"
+        "Available tools by CAD toolbar panel (id=label as shown in QCAD, typed command):\n%s"
+    ) % (QCAD_SCHEMA, QCAD_LEVEL_RULES.get(level, QCAD_LEVEL_RULES[DEFAULT_LEVEL]), ", ".join(EVENT_TYPES),
+         GROUNDING.format(app="QCAD") if grounded else "", qcad_tools_text(catalog, tools))
