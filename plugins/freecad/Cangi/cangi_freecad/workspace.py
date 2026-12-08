@@ -227,6 +227,8 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         route_order = [key for key, _ in PAGES]
         if "skills" in self._routes:
             route_order.insert(route_order.index("diagnostics") + 1, "skills")
+        if "profile" in self._routes:
+            route_order.insert(route_order.index("settings") + 1, "profile")
         for key in route_order:
             name = self._routes[key]
             if key in {"home", "settings", "help"}:
@@ -235,7 +237,7 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
                 group_title = {"home": "WORKSPACE", "settings": "PREFERENCES", "help": "SUPPORT"}[key]
                 nav.addWidget(label(group_title, "WorkspaceNavGroup"))
             visible_name = name.replace("&", "&&")
-            icon = ICONS.get(key, "⌘")
+            icon = ICONS.get(key, "◉" if key == "profile" else "⌘")
             item = button(f"{icon}   {visible_name}", lambda route=key: self.show_page(route))
             item.setObjectName("WorkspaceNav")
             item.setAccessibleName(name)
@@ -362,6 +364,9 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         title = label("CAD workspace", "WorkspaceHeroTitle")
         title.setWordWrap(False)
         intro.addWidget(title)
+        self._profile_greeting = label(role="WorkspaceSection")
+        self._profile_greeting.hide()
+        intro.addWidget(self._profile_greeting)
         intro.addWidget(label("Ask about your model, work through a CAD operation, or check a sketch before you edit it."))
         self._home_state = label(role="WorkspaceMuted")
         intro.addWidget(self._home_state)
@@ -407,6 +412,10 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         self._activity = label(role="WorkspaceMuted")
         activity.addWidget(self._activity)
         layout.addStretch(1)
+
+    def set_profile_name(self, display_name):
+        self._profile_greeting.setVisible(bool(display_name))
+        self._profile_greeting.setText(f"Welcome, {display_name}" if display_name else "")
 
     def set_appearance(self, accent, show_activity=True):
         self._accent = accent

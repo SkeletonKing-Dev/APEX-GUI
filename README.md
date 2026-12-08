@@ -57,9 +57,11 @@ a simulated CAD host, so the demo works without FreeCAD.
 
 See the [desktop user guide](docs/desktop-user-guide.md) for first launch, lessons, chat, voice and troubleshooting.
 
-On Windows x64, extract the desktop ZIP and open **APEX-GUI.exe**. On Linux x64, open
-**APEX-GUI-Linux**. Home, Settings, and Tutorial open with CAD closed. In **Settings**, choose
-the local Ollama model and CAD connection port. Chat requires Ollama and the selected model.
+Tagged [GitHub releases](https://github.com/SkeletonKing-Dev/APEX-GUI/releases) include the desktop builds.
+On Windows x64, extract the desktop ZIP and open **APEX-GUI.exe**. On Linux x64, make the downloaded
+**APEX-GUI-Linux** executable (`chmod +x APEX-GUI-Linux`) and open it. Home, Settings, and Tutorial
+open with CAD closed. In **Settings**, choose the local Ollama model and CAD connection port.
+Chat requires Ollama and the selected model.
 The desktop app starts its own APEX service, which the CAD adapter connects to on port 8765 by
 default. Keep the app open for live sketch diagnostics and CAD overlays. If a separate `apex run`
 is already using that port, stop it or configure the desktop app and adapter to use another port.
@@ -73,6 +75,8 @@ parametric mounting plate. With FreeCAD and the APEX adapter connected, select a
 after the last check to save your progress and unlock dependent skills. These authored lessons run
 without a model service.
 
+Use **Profile** to set a local display name and guide experience and review your skill and task progress.
+
 In **Settings**, users can change the workspace accent, startup page, CAD reference retrieval, and
 push-to-talk shortcut. **Voice & shortcuts** lets desktop users select a Python executable with
 `faster-whisper` installed and a Whisper model folder or model name for local transcription.
@@ -85,15 +89,11 @@ PYTHONPATH=src:plugins/freecad/Cangi python -m apex.desktop
 ```
 
 To build the Linux executable, use the same environment with PyInstaller and the Qt X11 runtime
-libraries (including `libxcb-cursor.so.0`):
+libraries. On Ubuntu, install `libegl1`, `libgl1`, `libxcb-cursor0`, `libxcb-icccm4`,
+`libxcb-keysyms1`, `libxcb-shape0` and `libxkbcommon-x11-0` before running the build script.
 
 ```sh
-python -m PyInstaller --onefile --name APEX-GUI-Linux --paths "$PWD/src" \
-  --paths "$PWD/plugins/freecad/Cangi" --exclude-module PySide2 \
-  --add-data "$PWD/src/apex/guide/data:apex/guide/data" \
-  --add-data "$PWD/src/apex/rag/corpus:apex/rag/corpus" \
-  --add-data "$PWD/src/apex/guide/voice.py:apex/guide" \
-  --specpath dist --workpath dist/build tools/desktop/launch.py
+tools/desktop/build_linux.sh
 ```
 
 The Windows bundle is built using the Python 3.12 x64 embeddable ZIP, MinGW-w64, and the
@@ -280,7 +280,7 @@ Evidence from this milestone is in [docs/evidence](docs/evidence):
 |---|---|---|
 | `ci.yml` | every push to any branch, pull requests, manual | lint → tests on Linux/Windows/macOS × Python 3.10/3.12 with coverage → brain gates (fixtures 8/8, intent model trains) → FreeCAD 1.1.3 job (main, PRs, tags, manual: worker tests, `apex verify`, GUI smoke test) → build wheel, sdist and plugin zip → on main, deploy the build report to GitHub Pages. `CI result` is the single required check. |
 | `branches.yml` | nightly, manual | tests every branch on GitHub, including ones created before CI existed, and writes a pass/fail table per branch. |
-| `release.yml` | tag `v*` | runs the full CI, then publishes a GitHub Release with the packages, plugin zip and evidence. |
+| `release.yml` | tag `v*` | runs the full CI, then publishes a GitHub Release with Linux and Windows desktop builds, Python packages, the plugin zip and evidence. |
 | `codeql.yml` | main, PRs, weekly | security scanning of Python, the dashboard JavaScript and the workflows. |
 
 Dependabot keeps the actions and dev tools current. `main` is protected: changes land through pull
