@@ -477,6 +477,11 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         row.addWidget(self._ask)
         row.addWidget(self._clear)
         chat_layout.addLayout(row)
+        self._composer = row
+
+    def add_composer_widget(self, widget):
+        """Put a widget at the start of the ask row (the desktop app's CAD app selector)."""
+        self._composer.insertWidget(0, widget)
 
     def set_history_visible(self, visible):
         if self._chat_history is not None:

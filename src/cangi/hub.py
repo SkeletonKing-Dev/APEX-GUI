@@ -2,7 +2,8 @@ import json
 import logging
 import socketserver
 import threading
-from typing import Callable, Optional, Set, Tuple
+import itertools
+from typing import Callable, Dict, Optional, Set, Tuple
 
 from .bus import EventBus
 from .protocol import encode
@@ -19,6 +20,8 @@ class _Client:
     def __init__(self, sock):
         self.sock = sock
         self._lock = threading.Lock()
+        self.platform: Optional[str] = None     # from the client's first line that names one
+        self.last_active = 0                    # order of its last line other than a log line (0: none yet)
 
     def send(self, data: bytes) -> bool:
         with self._lock:
@@ -43,6 +46,7 @@ class Hub:
         self._lock = threading.Lock()
         self._last: Optional[bytes] = None
         self._serving = False
+        self._activity = itertools.count(1)     # orders activity exactly; a clock can tick too coarsely (Windows)
         hub = self
 
         class Handler(socketserver.StreamRequestHandler):
@@ -87,6 +91,16 @@ class Hub:
         with self._lock:
             return len(self._clients)
 
+    def platforms(self) -> Dict[str, int]:
+        """Connected CAD applications: {platform: order of its last activity, higher is more recent}.
+        Activity is any event or message except log lines, so the highest is the application in use."""
+        out: Dict[str, int] = {}
+        with self._lock:
+            for c in self._clients:
+                if c.platform:
+                    out[c.platform] = max(out.get(c.platform, 0), c.last_active)
+        return out
+
     def _drop(self, client: _Client) -> None:
         with self._lock:
             self._clients.discard(client)
@@ -108,17 +122,21 @@ class Hub:
             client.send(last)
         try:
             for line in rfile:
-                self._ingest(line)
+                self._ingest(line, client)
         except OSError:
             pass
         finally:
             self._drop(client)
 
-    def _ingest(self, line: bytes) -> None:
+    def _ingest(self, line: bytes, client: Optional[_Client] = None) -> None:
         try:
             raw = json.loads(line)
             if not isinstance(raw, dict):
                 raise ValueError("not an object")
+            if client is not None and isinstance(raw.get("platform"), str):
+                client.platform = raw["platform"]
+                if raw.get("op") != "log":
+                    client.last_active = next(self._activity)
             if "op" in raw:
                 self._dispatch(raw)
                 return

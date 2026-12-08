@@ -31,6 +31,7 @@ from .history import ChatHistory
 from .lessons import lesson_plan
 from .guide.api import GuideAPI
 from .guide.chat import MAX_TURNS
+from .guideapps import GUIDE_APP_SETTING, GUIDE_APPS, auto_label, guide_app
 from .guide import voice
 from . import voicepack
 from .guide.llm import LLMConfig, LLMError, OpenAICompatClient
@@ -96,6 +97,18 @@ class DesktopSession:
                 reveal=lambda: self.window.show_page("voice"),
                 ready=lambda: self.core is not None and self.window._voice.available and self.transcriber is not None,
             )
+        self.app_choice = QtWidgets.QComboBox()
+        self.app_choice.setAccessibleName("CAD application for questions")
+        self.app_choice.setToolTip("Which CAD application the guide plans for. Auto uses the connected "
+                                   "application you used last; choose one to override it.")
+        self.app_choice.addItem(auto_label({}), "auto")
+        for key, name in GUIDE_APPS:
+            self.app_choice.addItem(name, key)
+        saved = self.app_choice.findData(settings.value(GUIDE_APP_SETTING, "auto", type=str))
+        self.app_choice.setCurrentIndex(max(saved, 0))
+        self.app_choice.currentIndexChanged.connect(
+            lambda _: self.settings.setValue(GUIDE_APP_SETTING, self.app_choice.currentData()))
+        self.window.add_composer_widget(self.app_choice)
         self.window.set_profile_name(self.profile.name.text())
         self.update_appearance()
         self.window.show_page(self.start_page.currentData())
@@ -597,12 +610,15 @@ class DesktopSession:
         focus = state.focus
         return state.latest(focus) if focus else None
 
+    def connected_apps(self):
+        return self.core.pipeline.hub.platforms() if self.core is not None else {}
+
     def send_guide(self, message):
         if self.guide is None:
             return False
-        snapshot = self.active_snapshot()
-        if snapshot:
-            message = dict(message, platform=snapshot.platform)
+        platform = guide_app(self.app_choice.currentData(), self.connected_apps())
+        if platform:
+            message = dict(message, platform=platform)
         sent = self.guide.send(dict(message, origin="desktop"))
         if sent and message.get("action") == "level":
             self.settings.setValue("guideLevel", self.guide.state()["level"])
@@ -617,6 +633,9 @@ class DesktopSession:
             self.brain.send(dict(message, op="diagnostic", scope=snapshot.scope.to_dict()))
 
     def refresh(self):
+        auto = auto_label(self.connected_apps())
+        if self.app_choice.itemText(0) != auto:
+            self.app_choice.setItemText(0, auto)
         count = self.core.pipeline.hub.client_count() if self.core else 0
         snapshot = self.active_snapshot()
         scope = dict(snapshot.scope.to_dict(), revision=snapshot.revision) if snapshot else None
