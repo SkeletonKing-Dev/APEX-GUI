@@ -82,8 +82,12 @@ without a model service.
 Use **Profile** to set a local display name and guide experience and review your skill and task progress.
 
 In **Settings**, users can change the workspace accent, startup page, CAD reference retrieval, and
-push-to-talk shortcut. **Voice & shortcuts** lets desktop users select a Python executable with
-`faster-whisper` installed and a Whisper model folder or model name for local transcription.
+push-to-talk shortcut. **Voice & shortcuts** downloads the **voice pack**: the Whisper worker built
+as its own program (`apex-voice-linux-x64`, `apex-voice-windows-x64.exe`), published with each
+release with a `.sha256` and checked before it is installed in the user's data folder
+(`~/.local/share/apex-gui/voice` on Linux). It keeps the desktop download small; only voice users
+fetch it. Advanced: an external Python with `faster-whisper` can be set instead. Build the pack
+locally with `uv run --extra voice --group build python tools/desktop/build_voice_pack.py`.
 The updated CAD dock reads the same shortcut preference. **Model tuning** controls the loopback model
 endpoint, response budget, temperature, timeout, reference count and additional tools per query.
 **Diagnostics** controls the backend, hint detail, cooldown and expiry after restart, and the live log
