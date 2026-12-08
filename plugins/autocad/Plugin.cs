@@ -19,7 +19,7 @@ namespace Cangi
         readonly Dictionary<Document, Database> hookedDbs = new Dictionary<Document, Database>();
         Link link;
         Hud hud;
-        SynchronizationContext ui;
+        System.Threading.SynchronizationContext ui;
 
         public void Initialize()
         {
@@ -29,7 +29,7 @@ namespace Cangi
                 string host = Environment.GetEnvironmentVariable("CANGI_HOST") ?? "127.0.0.1";
                 if (!int.TryParse(Environment.GetEnvironmentVariable("CANGI_PORT"), out int port)) port = 8765;
 
-                ui = SynchronizationContext.Current ?? new System.Windows.Forms.WindowsFormsSynchronizationContext();
+                ui = System.Threading.SynchronizationContext.Current ?? new System.Windows.Forms.WindowsFormsSynchronizationContext();
                 Log.CommandLine = text => ui.Post(_ =>
                 {
                     try { AcApp.DocumentManager.MdiActiveDocument?.Editor.WriteMessage("\n" + text + "\n"); }

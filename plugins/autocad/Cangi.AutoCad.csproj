@@ -1,15 +1,22 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <!-- AutoCAD 2025 and later (.NET 8). Built against the AutoCAD in AutoCadDir; when that folder has no
+       AcMgd.dll (another version or drive, or no AutoCAD on a build machine), against Autodesk's
+       AutoCAD.NET reference package instead. Either way AutoCAD's own DLLs are used at run time. -->
   <PropertyGroup>
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>disable</Nullable>
     <AssemblyName>Cangi.AutoCad</AssemblyName>
     <RootNamespace>Cangi</RootNamespace>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <AutoCadDir Condition="'$(AutoCadDir)' == ''">C:\Program Files\Autodesk\AutoCAD 2025</AutoCadDir>
   </PropertyGroup>
-  <ItemGroup>
+  <ItemGroup Condition="Exists('$(AutoCadDir)\AcMgd.dll')">
     <Reference Include="AcMgd"><HintPath>$(AutoCadDir)\AcMgd.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="AcDbMgd"><HintPath>$(AutoCadDir)\AcDbMgd.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="AcCoreMgd"><HintPath>$(AutoCadDir)\AcCoreMgd.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+  <ItemGroup Condition="!Exists('$(AutoCadDir)\AcMgd.dll')">
+    <PackageReference Include="AutoCAD.NET" Version="25.0.1" ExcludeAssets="runtime" />
   </ItemGroup>
 </Project>
