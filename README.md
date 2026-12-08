@@ -308,11 +308,11 @@ requests once `CI result` passes. Make a release with `git tag v0.3.0 && git pus
   not learning outcomes. A confident inferred intent may raise a warning (experimental, team
   decision of 2026-12-04, a deviation from the plan's declared-only release); `--no-inferred-warnings`
   or the dashboard's *may warn* switch restores the plan's behaviour.
-- The guide's CAD context covers FreeCAD only, describes the active document's tree (at most 60
+- The guide's CAD context covers FreeCAD and QCAD, describes the active document (at most 60
   objects) and keeps the last 40 changes; the plugin reads the state on the GUI thread, which is
   quick for learner-sized models but grows with the number of objects.
-- The FreeCAD dock and HUD were verified in an offscreen GUI session. AutoCAD and QCAD carry
-  telemetry and text only; the diagnostic brain does not run on them yet.
+- The FreeCAD dock and HUD and the QCAD dock were verified in offscreen GUI sessions. AutoCAD
+  carries telemetry and text only; the diagnostic brain runs on FreeCAD only.
 - The retrieval questions and the curated corpus are written by the team, so the retrieval scores
   come from a development set. A small local model still makes mistakes with RAG on (see
   `docs/evidence/rag-guide-comparison.md`, prompt 3), and on a 4 GB GPU a plan takes 1 to 2 minutes.
