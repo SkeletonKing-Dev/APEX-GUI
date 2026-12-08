@@ -84,7 +84,7 @@ PYTHONPATH=src:plugins/freecad/Cangi python -m apex.desktop
 ```
 
 To build the Linux executable, use the same environment with PyInstaller and the Qt X11 runtime
-libraries (including `libxcb-cursor.so.0`):
+libraries (including `libegl1`, `libgl1`, `libxcb-cursor0` and `libxkbcommon-x11-0` on Ubuntu):
 
 ```sh
 tools/desktop/build_linux.sh
