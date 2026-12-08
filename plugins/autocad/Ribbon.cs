@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.Internal.Windows;
 using Autodesk.Windows;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
 
@@ -185,6 +186,72 @@ namespace Cangi
                 else if (label != main.Label) place += " (" + label + " drop-down > " + main.Label + ")";
             }
             return "Tool: " + label + ". Where: " + place + ", or type " + typed;
+        }
+
+        // ----- highlight: the step's button, its drop-down, panel and tab ------------------------------
+        // The button and its drop-down get AutoCAD's own "new" marker, the panel's title bar the HUD's tool
+        // colour (amber, as the FreeCAD and QCAD HUDs) and the tab a marker, so the user sees which tab to
+        // open. The user's ribbon tab is not switched. Everything is put back by ClearHighlight.
+
+        static readonly System.Windows.Media.Brush ToolBrush = Frozen(0xff, 0xc8, 0x00);
+        static readonly List<Action> restore = new List<Action>();
+        static readonly List<string> highlighted = new List<string>();
+
+        static System.Windows.Media.Brush Frozen(byte r, byte g, byte b)
+        {
+            var brush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(r, g, b));
+            brush.Freeze();
+            return brush;
+        }
+
+        // What is highlighted now, for the smoke test: "Home > Draw > Rectangle".
+        public static List<string> Highlighted => new List<string>(highlighted);
+
+        public static void ClearHighlight()
+        {
+            for (int i = restore.Count - 1; i >= 0; i--)
+            {
+                try { restore[i](); } catch (System.Exception) { /* the ribbon was rebuilt */ }
+            }
+            restore.Clear();
+            highlighted.Clear();
+        }
+
+        public static void Highlight(List<Button> buttons, string command)
+        {
+            ClearHighlight();
+            var main = Main(buttons, command);
+            if (main == null) return;
+            var item = main.Item;
+            var oldItem = item.Highlight;
+            item.Highlight = HighlightMode.New;
+            restore.Add(() => item.Highlight = oldItem);
+            if (main.Group != null)
+            {
+                var group = main.Group;
+                var oldGroup = group.Highlight;
+                var oldDrop = group.HighlightDropDown;
+                group.Highlight = HighlightMode.New;
+                group.HighlightDropDown = HighlightMode.New;
+                restore.Add(() => { group.Highlight = oldGroup; group.HighlightDropDown = oldDrop; });
+            }
+            if (main.PanelItem != null)
+            {
+                var panel = main.PanelItem;
+                var oldBar = panel.HighlightPanelTitleBar;
+                var oldBrush = panel.CustomPanelTitleBarBackground;
+                panel.CustomPanelTitleBarBackground = ToolBrush;
+                panel.HighlightPanelTitleBar = true;
+                restore.Add(() => { panel.CustomPanelTitleBarBackground = oldBrush; panel.HighlightPanelTitleBar = oldBar; });
+            }
+            if (main.TabItem != null && !main.TabItem.IsActive)
+            {
+                var tab = main.TabItem;
+                var oldTab = tab.Highlight;
+                tab.Highlight = HighlightMode.New;
+                restore.Add(() => tab.Highlight = oldTab);
+            }
+            highlighted.Add(main.Place + " > " + main.Label);
         }
 
         public static void Message(string text)

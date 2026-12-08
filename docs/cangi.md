@@ -17,7 +17,7 @@ the CAD application. It knows nothing about diagnosis; APEX features attach thro
 | | events out | overlay in | overlay drawn with |
 |---|---|---|---|
 | FreeCAD | TCP | TCP | Coin3D markers in the 3D view, toolbar button style, dock panel |
-| AutoCAD | TCP | TCP | transient graphics in the drawing, APEX palette |
+| AutoCAD | TCP | TCP | ribbon highlight, transient graphics in the drawing, APEX palette |
 | QCAD | TCP | TCP | dock panel |
 
 Wire format: `src/cangi/protocol.py`.
@@ -226,7 +226,11 @@ drawing, command, selection or modes change). Drawing objects become `ObjectAppe
 steps can complete on `object_created` and `object_deleted`. The **APEX palette** (command `APEX` opens
 it) has the guide: an ask box, the conversation (shared with the dashboard and the desktop app), the
 current step with where to find its command (*Tool: Rectangle. Where: Home tab > Draw panel, or type
-REC*; aliases from `acad.pgp`), and Back / Next / Stop / Clear.
+REC*; aliases from `acad.pgp`), and Back / Next / Stop / Clear. The step's ribbon button and its drop-down
+get AutoCAD's highlight marker, its panel's title bar turns amber (the FreeCAD and QCAD tool colour) and
+its tab is marked when another tab is open (the user's tab is not switched); an area the step points at
+is circled in blue in the drawing, at drawing coordinates, with its label. Highlights and markers are
+removed on Clear, when the step changes and when APEX disconnects.
 
 Commands: `APEX` opens the palette, `APEXASK` asks from the command line, `APEXGUIDE` is Next / Back /
 Stop / Clear from the command line, `APEXCOMMANDS` writes the ribbon's commands for
@@ -234,7 +238,8 @@ Stop / Clear from the command line, `APEXCOMMANDS` writes the ribbon's commands 
 
 `dotnet test plugins/autocad/tests` runs the plugin's tests that need no AutoCAD (any OS).
 `uv run python tools/autocad_smoke.py` runs the plugin in a real AutoCAD against a stand-in APEX and checks
-the command list, the drawing state, the events, the question from the dock and what the dock shows; it
+the command list, the drawing state, the events, the question from the dock, what the dock shows, the
+ribbon highlight and the circled area; it
 opens an AutoCAD window for about a minute. The test suite runs it on Windows with `APEX_AUTOCAD_SMOKE=1`.
 
 ## QCAD
@@ -279,9 +284,9 @@ Step kinds a diagnosis can produce:
 
 | kind | payload | drawn as |
 |---|---|---|
-| highlight | tool (command id), subtle | toolbar button highlight (FreeCAD), panel line elsewhere |
+| highlight | tool (command id), subtle | toolbar button highlight (FreeCAD, QCAD), ribbon highlight (AutoCAD) |
 | arrow | world [x, y, z], text | marker and label at the model position |
-| region | space (sketch or world), center, radius, text | circle with a label (FreeCAD only) |
+| region | space (sketch or world), center, radius, text | circle with a label (FreeCAD; world regions in QCAD and AutoCAD) |
 | field | label | outline on the task panel field or button with that label (FreeCAD only) |
 | panel | lines | text panel |
 
@@ -322,10 +327,10 @@ against the core normalizer using the fixtures.
 
 ## Known limits
 
-- Region circles exist in FreeCAD and QCAD only; AutoCAD shows the step's text.
 - Model plans can be wrong, for example a hallucinated coordinate or a skipped step. Back and Next
   always work.
 - QCAD draws no markers in the drawing, only the panel.
-- AutoCAD markers do not update on pan or zoom until the next frame. The step's command is named in the
-  APEX palette with where to find it; the ribbon button is not highlighted.
+- AutoCAD markers are sized when the step is shown and do not follow a later zoom until the next frame.
+  A ribbon button that is hidden (a collapsed panel, a tab turned off) is marked but not visible; the
+  palette still says where to find it and what to type.
 - The frame file tail cannot detect a truncation to the same or a larger size.
