@@ -94,7 +94,7 @@ class DesktopSession:
         if self.window._voice is not None:
             self.shortcut = PushToTalkShortcut(
                 self.window, self.window, self.window._voice,
-                reveal=lambda: self.window.show_page("voice"),
+                reveal=self.show_chat_for_voice,
                 ready=lambda: self.core is not None and self.window._voice.available and self.transcriber is not None,
             )
         self.app_choice = QtWidgets.QComboBox()
@@ -609,6 +609,12 @@ class DesktopSession:
         state = self.core.brain.state
         focus = state.focus
         return state.latest(focus) if focus else None
+
+    def show_chat_for_voice(self):
+        """The voice shortcut keeps you on Chat or Voice, and from any other page opens Chat, where the
+        question and its answer appear."""
+        if self.window.current_page() not in ("chat", "voice"):
+            self.window.show_page("chat")
 
     def connected_apps(self):
         return self.core.pipeline.hub.platforms() if self.core is not None else {}
