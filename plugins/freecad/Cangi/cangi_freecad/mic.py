@@ -38,6 +38,10 @@ class Microphone(QtCore.QObject):
     def available(self):
         return self._recorder is not None
 
+    @property
+    def recording(self):
+        return self._process.state() != QtCore.QProcess.NotRunning
+
     def press(self):
         if not self.available or self._process.state() != QtCore.QProcess.NotRunning:
             return False

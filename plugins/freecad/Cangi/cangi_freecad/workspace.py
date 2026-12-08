@@ -320,6 +320,9 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         self._pages[key] = scroll
         return layout
 
+    def current_page(self):
+        return next((key for key, page in self._pages.items() if page is self._stack.currentWidget()), None)
+
     def show_page(self, key):
         if self._voice is not None and self._stack.currentWidget() is self._pages["voice"] and key != "voice":
             self._voice.cancel()
@@ -473,8 +476,12 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         self._question.returnPressed.connect(self._submit)
         self._ask = button("Ask", self._submit, True)
         self._clear = button("Clear chat", self._clear_chat)
+        self._chat_voice = QtWidgets.QPushButton("Hold to Ask")   # wired to the microphone in _voice_page
+        self._chat_voice.setAccessibleName("Hold to ask by voice")
+        self._chat_voice.setToolTip("Hold while you speak, release to ask. Transcribed on this computer.")
         row.addWidget(self._question, 1)
         row.addWidget(self._ask)
+        row.addWidget(self._chat_voice)
         row.addWidget(self._clear)
         chat_layout.addLayout(row)
         self._composer = row
@@ -572,9 +579,12 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         self._voice_button = QtWidgets.QPushButton("Hold to Ask")
         self._voice_button.setObjectName("WorkspacePrimary")
         if on_voice is not None:
-            self._voice = Microphone(self, on_voice, self._voice_status.setText)
-            self._voice_button.pressed.connect(self._voice.press)
-            self._voice_button.released.connect(self._voice.release)
+            self._voice = Microphone(self, on_voice, self._show_voice_status)
+            for control in (self._voice_button, self._chat_voice):
+                control.pressed.connect(self._voice.press)
+                control.released.connect(self._voice.release)
+        else:
+            self._chat_voice.hide()
         controls.addWidget(self._voice_button, 0, QtCore.Qt.AlignLeft)
         controls.addWidget(self._voice_status)
         self._voice_chord = label(role="WorkspaceMetric")
@@ -590,6 +600,11 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
 
     def set_voice_shortcut(self, shortcut):
         self._voice_chord.setText(shortcut or "Keyboard shortcut off")
+
+    def _show_voice_status(self, text):
+        """Microphone messages, on the Voice page and under the chat."""
+        self._voice_status.setText(text)
+        self._chat_status.setText(text)
 
     def _session(self):
         layout = self._page("session", "Session report", "Summary of the conversation currently retained by APEX.")
@@ -788,7 +803,8 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
             self._transcript.setHtml(rendered)
             scroll = self._transcript.verticalScrollBar()
             scroll.setValue(scroll.maximum())
-        self._chat_status.setText(status_text(status))
+        if self._voice is None or not self._voice.recording:     # keep "Listening…" while recording
+            self._chat_status.setText(status_text(status))
         turns = state.get("turns", [])
         self._clear.setEnabled(self._online and bool(turns))
         self._refresh_steps(state, active, status)
@@ -820,6 +836,7 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         self._level.setEnabled(self._online and bool(state.get("enabled")))
         available = self._voice is not None and self._voice.available
         self._voice_button.setEnabled(self._online and available and self._voice_runtime_ready)
+        self._chat_voice.setEnabled(self._voice_button.isEnabled())
         if not available:
             detail = MISSING if self._voice is not None else "Microphone capture is unavailable in this build."
             self._voice_status.setText(detail)
