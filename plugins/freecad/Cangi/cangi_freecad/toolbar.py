@@ -1,13 +1,14 @@
 import logging
 
 from .qt import QtWidgets
+from .hud_colors import DEFAULT_TOOL, rgb
 from .taskpanel import in_task_panel
 from .toolhint import grouped_tool, hidden_tool, missing_tool
 
 log = logging.getLogger("cangi.toolbar")
 
-STYLE_STRONG = "border: 2px solid #ffc800; background: rgba(255, 200, 0, 60);"
-STYLE_SUBTLE = "border: 1px solid rgba(255, 200, 0, 140);"
+STYLE_STRONG = "border: 2px solid %s; background: rgba(%d, %d, %d, 60);"
+STYLE_SUBTLE = "border: 1px solid rgba(%d, %d, %d, 140);"
 # The style is scoped to the highlighted widget by a property: a bare style sheet would also colour the
 # widget's hover tooltip, which inherits it.
 PROPERTY = "apexHighlight"
@@ -62,6 +63,7 @@ class ToolbarHighlight:
         self._workbench = workbench
         self._editing = editing
         self._styled = {}
+        self.color = DEFAULT_TOOL
         self._outlines = None
         self._last = None
         # True while the step's tool has no button on screen: FreeCAD may still be building it (the
@@ -77,7 +79,8 @@ class ToolbarHighlight:
             self._last = None
             return ""
         command, subtle = tool
-        style = STYLE_SUBTLE if subtle else STYLE_STRONG
+        components = rgb(self.color)
+        style = STYLE_SUBTLE % components if subtle else STYLE_STRONG % (self.color, *components)
         if command == WORKBENCH_SELECTOR:
             selectors = self._selectors()
             for widget in selectors:
@@ -174,6 +177,7 @@ class ToolbarHighlight:
             if self._outlines is None:
                 from .outline import Outlines
                 self._outlines = Outlines()
+            self._outlines.color = self.color
             self._outlines.show(widget)
             return
         self._styled[widget] = widget.styleSheet()

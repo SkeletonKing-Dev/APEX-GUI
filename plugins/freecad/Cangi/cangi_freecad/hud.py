@@ -8,6 +8,7 @@ from .style import DOCK, repolish
 from .taskpanel import TaskPanelHighlight
 from .toolbar import ToolbarHighlight
 from .voice_shortcut import PushToTalkShortcut
+from .hud_colors import read_colors, rgb
 
 RECHECK_MS = 500   # how often a step's button or field that is not on screen yet is looked for again
 
@@ -89,6 +90,12 @@ class Hud:
         self._status = IDLE
         self._drawn_finding = None
         self.set_connected(False)
+        self._hud_settings = QtCore.QSettings("APEX", "APEX-GUI")
+        self._hud_colors = None
+        self._color_timer = QtCore.QTimer(self.dock)
+        self._color_timer.timeout.connect(self._refresh_colors)
+        self._refresh_colors()
+        self._color_timer.start(1000)
         # Switching workbench shows other toolbar buttons: move the highlight to the step's tool.
         try:
             main_window.workbenchActivated.connect(lambda *_: self.rerender())
@@ -143,6 +150,15 @@ class Hud:
             self.on_rendered(p["finding"])
         self._drawn_finding = p["finding"]
 
+    def _refresh_colors(self):
+        self._hud_settings.sync()
+        colors = read_colors(self._hud_settings)
+        if colors != self._hud_colors:
+            self._hud_colors = colors
+            self.toolbar.color, self.task_panel.color = colors[0], colors[0]
+            self.scene.color = tuple(channel / 255 for channel in rgb(colors[1]))
+            self.rerender()
+
     def _highlight(self, only_pending=False):
         """Highlight the step's tool and task panel field; show the dock note only when it changes.
         only_pending: redo only what was not found yet (a found field is not scrolled to again)."""
@@ -171,6 +187,7 @@ class Hud:
             self._watch()
 
     def close(self):
+        self._color_timer.stop()
         if self._workspace is not None:
             self._workspace.close()
             self._workspace.deleteLater()

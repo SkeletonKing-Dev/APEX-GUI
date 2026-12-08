@@ -1,4 +1,4 @@
-"""A yellow frame drawn over a widget, for widgets that ignore style sheets.
+"""A highlight frame drawn over a widget, for widgets that ignore style sheets.
 
 FreeCAD's Tasks panel entries (New Body, New Sketch: QSint::ActionLabel) paint themselves, so a style
 sheet on them shows nowhere except in their hover tooltip, which inherits it. Outlines puts a separate,
@@ -6,9 +6,10 @@ mouse-transparent frame on top of the widget instead and keeps it in place when 
 resizes, scrolls or hides. The widget's own style is never touched.
 """
 from .qt import QtCore, QtWidgets
+from .hud_colors import DEFAULT_TOOL, rgb
 
 NAME = "apexOutline"
-STYLE = "#apexOutline { border: 2px solid #ffc800; background: rgba(255, 200, 0, 40); }"
+STYLE = "#apexOutline { border: 2px solid %s; background: rgba(%d, %d, %d, 40); }"
 MARGIN = 2
 FOLLOW = (QtCore.QEvent.Move, QtCore.QEvent.Resize, QtCore.QEvent.Show, QtCore.QEvent.Hide)
 
@@ -17,6 +18,7 @@ class Outlines(QtCore.QObject):
     def __init__(self):
         super().__init__()
         self._frames = {}
+        self.color = DEFAULT_TOOL
 
     def show(self, widget):
         parent = widget.parentWidget()
@@ -26,7 +28,7 @@ class Outlines(QtCore.QObject):
         frame.setObjectName(NAME)
         frame.setAttribute(QtCore.Qt.WA_TransparentForMouseEvents)
         frame.setFocusPolicy(QtCore.Qt.NoFocus)
-        frame.setStyleSheet(STYLE)
+        frame.setStyleSheet(STYLE % (self.color, *rgb(self.color)))
         self._frames[widget] = frame
         widget.installEventFilter(self)
         self._place(widget, frame)

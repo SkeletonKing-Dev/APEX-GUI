@@ -16,16 +16,19 @@ from cangi_freecad.qt import QtCore, QtWidgets
 from cangi_freecad.voice_shortcut import MODIFIERS, SHORTCUT_LABEL, SHORTCUT_SETTING, PushToTalkShortcut, chord, read_shortcut
 from cangi_freecad.workspace import WorkspaceWindow, button, label
 from cangi_freecad.workspace_visuals import brand_pixmap
+from cangi import logs
+from cangi.protocol import log_config_frame
 
 from .app import ApexApp
 from .brain.api import BrainAPI
 from .desktop_learning import ChatHistoryPanel, SkillsPage
+from .desktop_options import OptionsEditor
 from .history import ChatHistory
 from .lessons import lesson_plan
 from .guide.api import GuideAPI
 from .guide.chat import MAX_TURNS
 from .guide import voice
-from .guide.llm import LLMConfig, LOCAL_BASE_URL, OpenAICompatClient
+from .guide.llm import LLMConfig, OpenAICompatClient
 from .rag.index import KnowledgeBase
 
 
@@ -47,6 +50,8 @@ class DesktopSession:
 
         self.has_local_voice = importlib.util.find_spec("faster_whisper") is not None
         preferences = self.settings_panel(port)
+        self.options = self.options_editor.options()
+        logs.setup(self.options.log_level, file_name="desktop.log")
         self.transcriber = self.voice_transcriber()
         pages = (("skills", "Skill tree", "Build from your first sketch to an intermediate mounting plate.",
                   self.skills_page),)
@@ -245,6 +250,8 @@ class DesktopSession:
         appearance.addRow("Open APEX on", self.start_page)
         appearance.addRow(self.show_activity)
 
+        self.options_editor = OptionsEditor(
+            self.settings, tab("Model tuning"), tab("Diagnostics"), tab("HUD colors"))
         footer = QtWidgets.QHBoxLayout()
         footer.addWidget(button("Save and apply", self.apply_settings, True))
         self.settings_status = label(role="WorkspaceMuted")
@@ -307,21 +314,25 @@ class DesktopSession:
         return text
 
     def model_config(self):
-        return replace(LLMConfig.local(), base_url=LOCAL_BASE_URL, model=self.model.text().strip() or self.default_model)
+        return replace(LLMConfig.local(), base_url=self.options.endpoint,
+                       model=self.model.text().strip() or self.default_model, temperature=self.options.temperature,
+                       max_tokens=self.options.max_tokens, timeout_s=self.options.timeout)
 
     def start_core(self):
         config = self.model_config()
         try:
             core = ApexApp(port=self.port.value(), chat=OpenAICompatClient(config),
-                           guide_backend=f"Ollama · {config.model}",
+                           guide_backend=f"Local · {config.model}",
                            guide_level=self.settings.value("guideLevel", "basic", type=str),
-                           knowledge=KnowledgeBase.load() if self.rag.isChecked() else None,
+                           knowledge=KnowledgeBase.load(k=self.options.references) if self.rag.isChecked() else None,
+                           brain_config=self.options.diagnostics(),
                            transcribe=self.transcriber)
         except OSError as exc:
             self.error = f"Could not start APEX on port {self.port.value()}. {exc}"
         else:
             core.pipeline.presenter.sinks.append(self)
             self.core = core
+            core.guide.tools_k = self.options.tools
             self.guide = GuideAPI(core.guide)
             self.brain = BrainAPI(core.brain)
             if self.history and self.conversation_id is not None:
@@ -338,6 +349,7 @@ class DesktopSession:
     def apply_settings(self):
         try:
             shortcut = self.voice_preference()
+            options = self.options_editor.options()
         except ValueError as exc:
             self.settings_status.setText(str(exc))
             return
@@ -345,6 +357,9 @@ class DesktopSession:
         if runtime and (not Path(runtime).is_file() or not Path(runtime).is_absolute()):
             self.settings_status.setText("Choose the full path to a Python executable.")
             return
+        logs_changed = options.log_level != self.options.log_level
+        self.options = options
+        self.options_editor.save(options)
         config = self.model_config()
         self.model.setText(config.model)
         self.settings.setValue("model", config.model)
@@ -357,6 +372,10 @@ class DesktopSession:
         self.settings.setValue("appearance/startPage", self.start_page.currentData())
         self.settings.setValue("appearance/showActivity", self.show_activity.isChecked())
         self.settings.sync()
+        if logs_changed:
+            logs.setup(options.log_level, file_name="desktop.log")
+            if self.core is not None:
+                self.core.pipeline.hub.broadcast_control(log_config_frame())
         self.transcriber = self.voice_transcriber()
         self.update_appearance()
         self.settings_status.setText("Preferences saved.")
@@ -364,16 +383,23 @@ class DesktopSession:
             self.start_core()
         else:
             if self.rag.isChecked() and self.core.guide.knowledge is None:
-                self.core.guide.knowledge = KnowledgeBase.load()
-            elif not self.rag.isChecked():
+                self.core.guide.knowledge = KnowledgeBase.load(k=options.references)
+            elif self.rag.isChecked():
+                self.core.guide.knowledge.k = options.references
+            else:
                 self.core.guide.knowledge = None
+            self.core.guide.tools_k = options.tools
             self.core.guide.set_transcriber(self.transcriber)
             self.core.guide.client = OpenAICompatClient(config)
-            self.core.guide.backend = f"Ollama · {config.model}"
+            self.core.guide.backend = f"Local · {config.model}"
+            restart = []
             if self.core.hub_address[1] != self.port.value():
-                self.error = "The new CAD port will be used after you reopen APEX-GUI."
-            else:
-                self.error = ""
+                restart.append("CAD port")
+            if self.core.brain.config != options.diagnostics():
+                restart.append("diagnostics")
+            self.error = "Reopen APEX-GUI to apply " + " and ".join(restart) + " settings." if restart else ""
+            if restart:
+                self.settings_status.setText(self.error)
             self.refresh()
 
     def send(self, frame):
@@ -451,7 +477,6 @@ def main(argv=None):
     if args.port is not None and not 1 <= args.port <= 65535:
         parser.error("--port must be between 1 and 65535")
 
-    logging.basicConfig(level=logging.WARNING)
     app = QtWidgets.QApplication([])
     app.setApplicationName("APEX-GUI")
     app.setOrganizationName("APEX")

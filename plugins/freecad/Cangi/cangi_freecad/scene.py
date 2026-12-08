@@ -1,13 +1,14 @@
 """Coin3D overlay drawn inside the active 3D view."""
 import logging
 
+from .hud_colors import DEFAULT_GEOMETRY, rgb
 from .observers import SKETCH
 from .plan import circle_points
 
 log = logging.getLogger("cangi.scene")
 
 # Same blue as the dock accent (style.ACCENT, #2f7fe0), so the HUD reads as APEX, not as an error.
-COLOR = (0x2f / 255, 0x7f / 255, 0xe0 / 255)
+COLOR = tuple(channel / 255 for channel in rgb(DEFAULT_GEOMETRY))
 ROOT_NAME = "CangiHud"
 
 
@@ -39,7 +40,7 @@ def resolve_regions(regions):
     return out
 
 
-def build(markers, rings):
+def build(markers, rings, color=COLOR):
     from pivy import coin
     root = coin.SoSeparator()
     root.setName(ROOT_NAME)
@@ -50,7 +51,7 @@ def build(markers, rings):
     light.model.setValue(coin.SoLightModel.BASE_COLOR)
     root.addChild(light)
     mat = coin.SoMaterial()
-    mat.diffuseColor.setValue(*COLOR)
+    mat.diffuseColor.setValue(*color)
     root.addChild(mat)
     style = coin.SoDrawStyle()
     style.lineWidth.setValue(3)
@@ -121,6 +122,7 @@ class SceneOverlay:
     def __init__(self, schedule=_qt_schedule, graph=None):
         """schedule(ms, fn) runs fn later on the GUI thread; graph() finds the 3D view's scene graph."""
         self._root = None
+        self.color = COLOR
         self._graph = None
         self._schedule = schedule
         self._find_graph = graph or scene_graph
@@ -147,7 +149,7 @@ class SceneOverlay:
             return
         self._waiting = False
         try:
-            root = build(markers, resolve_regions(regions))
+            root = build(markers, resolve_regions(regions), self.color)
             graph.addChild(root)
         except Exception:
             log.exception("scene overlay failed (%d markers, %d regions)", len(markers), len(regions))
