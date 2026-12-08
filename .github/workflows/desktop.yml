@@ -20,8 +20,8 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Install desktop build dependencies
@@ -38,7 +38,7 @@ jobs:
         env:
           QT_QPA_PLATFORM: xcb
         run: xvfb-run -a dist/APEX-GUI-Linux --smoke-test
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: desktop-linux-x64
           path: dist/APEX-GUI-Linux
@@ -49,8 +49,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Install Windows build dependencies
@@ -67,7 +67,7 @@ jobs:
           python tools/desktop/build_windows.py python-embed.zip windows-wheels dist/APEX-GUI-Windows-x64.zip \
             --compiler x86_64-w64-mingw32-gcc-posix
           unzip -tq dist/APEX-GUI-Windows-x64.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: desktop-windows-x64
           path: dist/APEX-GUI-Windows-x64.zip
@@ -82,8 +82,8 @@ jobs:
       matrix:
         os: [ubuntu-22.04, windows-latest]
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Install voice and build dependencies
@@ -99,7 +99,7 @@ jobs:
           pack=$(ls dist/apex-voice-* | grep -v '\.sha256$')
           "$pack" --check
           cd dist && sha256sum -c apex-voice-*.sha256
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: voice-pack-${{ runner.os == 'Windows' && 'windows' || 'linux' }}-x64
           path: dist/apex-voice-*
@@ -111,7 +111,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: desktop-windows-x64
       - name: Launch installer-free executable

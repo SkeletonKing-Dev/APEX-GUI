@@ -43,8 +43,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
       - name: Sync (lock file must be up to date)
@@ -67,8 +67,8 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
         python: ["3.10", "3.12"]
     steps:
-      - uses: actions/checkout@v5
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
           python-version: ${{ matrix.python }}
@@ -97,7 +97,7 @@ jobs:
           PY
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: tests-${{ matrix.os }}-py${{ matrix.python }}
           path: |
@@ -113,8 +113,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
       - run: uv sync --locked
@@ -129,7 +129,7 @@ jobs:
       - name: Job summary
         run: |
           { echo '### Brain gates'; echo '```'; cat fixtures.txt; echo; head -12 intent.txt; echo; head -6 rag.txt; echo; head -7 tools.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: gates
           path: |
@@ -151,8 +151,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
       - run: uv sync --locked
@@ -166,7 +166,7 @@ jobs:
             libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 >/dev/null
       - name: Cache FreeCAD AppImage
         id: fc-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/freecad
           key: freecad-${{ env.FREECAD_APPIMAGE }}
@@ -195,7 +195,7 @@ jobs:
             for f in verify.txt fixtures-freecad.txt smoke.txt; do
               [ -f "$f" ] && { echo "**$f**"; echo '```'; tail -25 "$f"; echo '```'; }
             done; } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: freecad
@@ -214,8 +214,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
       - name: Wheel and sdist
         run: uv build
       - name: Installed wheel works outside the source tree
@@ -229,7 +229,7 @@ jobs:
       - name: Job summary
         run: |
           { echo '### Build'; echo '```'; ls -l dist; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
@@ -250,16 +250,16 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: tests-ubuntu-latest-py3.12
           path: results/tests
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: gates
           path: results/gates
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: needs.freecad.result == 'success'
         with:
           name: freecad
@@ -272,12 +272,12 @@ jobs:
           --report fixtures=results/gates/fixtures.txt --report intent=results/gates/intent.txt
           --report rag=results/gates/rag.txt --report tools=results/gates/tools.txt
           --report verify=results/freecad/verify.txt --report smoke=results/freecad/smoke.txt
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
   result:
     # The one check that branch protection requires; FreeCAD may be skipped on plain branch pushes.
