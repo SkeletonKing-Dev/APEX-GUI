@@ -36,7 +36,11 @@ def model():
     triangle = [LineSegment((0, 0), (60, 0)), LineSegment((60, 0), (30, 40)), LineSegment((30, 40), (0, 0)),
                 LineSegment((0, 0), (30.00001, 40))]
     sketch = Obj("Sketch", "Sketcher::SketchObject", body, Geometry=triangle, DoF=4, FullyConstrained=False,
-                 Constraints=[NS(Name="Width", Value=80.0), NS(Name="", Value=1.0)],
+                 Constraints=[NS(Name="Width", Type="DistanceX", Value=80.0, First=0, FirstPos=1, Second=0,
+                                 SecondPos=2, Third=-2000, ThirdPos=0),
+                              NS(Name="", Type="Coincident", Value=0.0, First=0, FirstPos=2, Second=1,
+                                 SecondPos=1, Third=-2000, ThirdPos=0, Driving=True, IsActive=True)],
+                 ExpressionEngine=[(".Constraints.Width", "Spreadsheet.W")], ConflictingConstraints=[2],
                  AttachmentSupport=[(plane, ("",))])
     pad = Obj("Pad", "PartDesign::Pad", body, Length=Quantity(10.5, "10.50 mm"),
               Length2=Quantity(10, "10.00 mm"), Offset=Quantity(0, "0.00 mm"), Type="Length",
@@ -68,8 +72,13 @@ def test_sketch_summary_and_recompute_errors():
     objs = model().Objects
     props = describe_object(objs[3])["props"]
     shape = props.pop("shape")
+    constraints = props.pop("constraint_list")
     assert props == {"geometry": 4, "constraints": 2, "dof": 4, "fully_constrained": False,
-                     "named": {"Width": 80.0}, "on": "XY_Plane"}
+                     "named": {"Width": 80.0}, "on": "XY_Plane", "conflicting": [1]}
+    assert constraints == [
+        {"i": 0, "type": "DistanceX", "refs": [["g0", "start"], ["g0", "end"]], "value": 80.0, "name": "Width",
+         "expression": "Spreadsheet.W"},
+        {"i": 1, "type": "Coincident", "refs": [["g0", "end"], ["g1", "start"]]}]
     assert shape[0] == {"kind": "line", "start": [0.0, 0.0], "end": [60.0, 0.0]}
     assert shape[3] == {"kind": "line", "start": [0.0, 0.0], "end": [30.0, 40.0], "construction": True}
     assert describe_object(objs[5])["error"] is True and describe_object(objs[4])["error"] is False
@@ -132,3 +141,23 @@ def test_publisher_survives_a_failed_read():
     clock.run()
     pub.changed()
     assert sent == [] and len(clock.pending) == 1
+
+
+def test_sketch_constraints_cover_origin_angles_and_flags():
+    sketch = Obj("S", "Sketcher::SketchObject", Geometry=[], Constraints=[
+        NS(Name="", Type="Angle", Value=0.5235987756, First=0, FirstPos=0, Second=-1, SecondPos=0,
+           Third=-2000, ThirdPos=0, Driving=False, IsActive=False),
+        NS(Name="", Type="DistanceY", Value=5.0, First=-1, FirstPos=1, Second=-3, SecondPos=3,
+           Third=-2000, ThirdPos=0)])
+    sketch.getConstruction = lambda i: False
+    out = describe_object(sketch)["props"]["constraint_list"]
+    assert out[0] == {"i": 0, "type": "Angle", "refs": [["g0", "edge"], ["axis_h", "edge"]], "value": 30.0,
+                      "reference": True, "inactive": True}
+    assert out[1]["refs"] == [["origin", "point"], ["ext0", "center"]]
+
+
+def test_unreadable_constraints_do_not_break_the_sketch():
+    sketch = Obj("S", "Sketcher::SketchObject", Geometry=[], Constraints=[NS(Name="", Value=1.0)],
+                 ExpressionEngine=[(".Constraints[x]", "1")])
+    props = describe_object(sketch)["props"]
+    assert props["constraints"] == 1 and "constraint_list" not in props

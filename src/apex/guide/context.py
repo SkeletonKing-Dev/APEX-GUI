@@ -49,7 +49,10 @@ def _props_text(obj: Dict) -> str:
             parts.append("fully constrained")
         elif "dof" in p:
             parts.append("%s degrees of freedom left" % p["dof"])
-        if p.get("named"):
+        if p.get("conflicting") or p.get("redundant"):
+            parts.append("OVER-CONSTRAINED (%s)" % ", ".join(
+                "%d %s" % (len(p[k]), k) for k in ("conflicting", "redundant") if p.get(k)))
+        if p.get("named") and not p.get("constraint_list"):   # the list below names them otherwise
             parts.append("named " + ", ".join("%s=%g" % kv for kv in p["named"].items()))
         if p.get("on"):
             parts.append("on " + p["on"])
@@ -89,7 +92,7 @@ def _object_changes(old: Dict, new: Dict) -> List[str]:
     changes = []
     po, pn = old.get("props") or {}, new.get("props") or {}
     for key in list(dict.fromkeys(list(po) + list(pn))):
-        if key in ("features", "tip", "fully_constrained", "shape"):
+        if key in ("features", "tip", "fully_constrained", "shape", "constraint_list", "conflicting", "redundant"):
             continue
         if key == "named":
             a, b = po.get(key) or {}, pn.get(key) or {}
@@ -102,6 +105,8 @@ def _object_changes(old: Dict, new: Dict) -> List[str]:
         changes.append("tip is now " + pn["tip"])
     if not po.get("fully_constrained") and pn.get("fully_constrained"):
         changes.append("now fully constrained")
+    if not (po.get("conflicting") or po.get("redundant")) and (pn.get("conflicting") or pn.get("redundant")):
+        changes.append("now over-constrained")
     if (old.get("label") or old["name"]) != (new.get("label") or new["name"]):
         changes.append("renamed to " + (new.get("label") or new["name"]))
     return changes
@@ -297,6 +302,8 @@ def _tree(doc: Dict) -> str:
             out.append("%s- %s [%s]%s%s" % ("  " * depth, _shown(o), o["type"], (": " + props) if props else "",
                                             "  FAILS TO RECOMPUTE" if o.get("error") else ""))
             for line in sketch_shape.describe((o.get("props") or {}).get("shape") or []):
+                out.append("%s    %s" % ("  " * depth, line))
+            for line in sketch_shape.describe_constraints(o.get("props") or {}):
                 out.append("%s    %s" % ("  " * depth, line))
             walk(o["name"], depth + 1)
     walk(None, 0)
