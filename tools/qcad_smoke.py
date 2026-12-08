@@ -5,11 +5,13 @@
 The stand-in listens on a free port, QCAD loads plugins/qcad/telemetry.js, draws a line, asks a question
 in the APEX dock and reports what the dock shows. Checked: the command list and the drawing state reach
 APEX, the new line arrives as an entityCreated event, the question arrives as a guide message, and the
-dock shows the plan, the current step and where to find its tool, the tool's buttons are outlined and
+dock shows the plan, the current step and where to find its tool, holding Hold to Ask sends the
+recording (from a stand-in recorder on PATH) as ask_audio, the tool's buttons are outlined and
 the area is circled in the drawing, and Clear takes the highlight away again. With --shot FILE a screenshot
 of QCAD showing the step is saved. Exit code 0 when everything passed. tests/apex/
 test_qcad_plugin.py runs this when QCAD is installed.
 """
+import base64
 import json
 import os
 import shutil
@@ -39,6 +41,8 @@ later(4000, function () {
     find("ApexAsk").text = "draw an 80 by 50 plate";
     find("ApexAskButton").click();
 });
+later(4300, function () { find("ApexVoice").pressed(); });     // hold to ask...
+later(5300, function () { find("ApexVoice").released(); });    // ...and release
 function styled(name) { var w = find(name); return !isNull(w) && String(w.styleSheet).indexOf("ffc800") >= 0; }
 later(6500, function () {
     if (%(shot)s) appWin.grab().save(%(shot)s);
@@ -88,6 +92,19 @@ def serve(server, received):
                     conn.sendall((json.dumps(CLEARED) + "\n").encode())
 
 
+FAKE_RECORDER = "#!/bin/sh\nhead -c 32000 /dev/zero\nexec sleep 60\n"   # one second of silence, then waits
+
+
+def fake_recorder(tmp):
+    """PATH with a stand-in parec first: the test does not use the microphone."""
+    bin_dir = tmp / "bin"
+    bin_dir.mkdir()
+    recorder = bin_dir / "parec"
+    recorder.write_text(FAKE_RECORDER)
+    recorder.chmod(0o755)
+    return {"PATH": str(bin_dir) + os.pathsep + os.environ.get("PATH", "")}
+
+
 def own_settings(tmp):
     """Environment for a QCAD with its own settings folder holding a copy of the user's settings file
     only. A QCAD the user has open autosaves ~Recovered_*.dxf next to its settings, and a second QCAD then
@@ -111,7 +128,7 @@ def run(qcad, shot=None):
         driver = Path(tmp) / "driver.js"
         driver.write_text(DRIVER % {"plugin": PLUGIN.as_posix(), "shot": json.dumps(str(shot)) if shot else "null"})
         env = dict(os.environ, QT_QPA_PLATFORM="offscreen", CANGI_PORT=str(server.getsockname()[1]),
-                   APEX_LOG_DIR=tmp, **own_settings(Path(tmp)))
+                   APEX_LOG_DIR=tmp, **own_settings(Path(tmp)), **fake_recorder(Path(tmp)))
         proc = subprocess.run([qcad, "-allow-multiple-instances", "-exec", str(driver)], env=env,
                               capture_output=True, text=True, timeout=TIMEOUT_S)
     server.close()
@@ -141,6 +158,9 @@ def check(received, dock):
     if not any(m.get("op") == "guide" and m.get("action") == "ask" and m.get("text") == "draw an 80 by 50 plate"
                for m in received):
         failed.append("guide ask from the dock")
+    audio = next((m["audio"] for m in received if m.get("op") == "guide" and m.get("action") == "ask_audio"), None)
+    if audio is None or len(base64.b64decode(audio)) < 16000:
+        failed.append("ask_audio with the recording from Hold to Ask")
     if not dock:
         failed.append("dock report")
     else:

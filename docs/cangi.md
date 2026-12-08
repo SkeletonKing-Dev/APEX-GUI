@@ -225,6 +225,12 @@ the current step with where to find its tool, and Back / Next / Stop / Clear. Th
 outlined in amber on the CAD toolbar (with the group button that opens it) and on any visible toolbar,
 and an area the step points at is circled in blue in the drawing, at drawing coordinates.
 
+**Voice** (push-to-talk, as in FreeCAD): hold **Hold to Ask** in the dock while you speak and release to
+ask, or press the voice shortcut (Alt+Space, or the one set in the APEX app's Voice settings) to start
+and press it again to ask; QCAD scripts cannot see a key being released. At most 20 s; recorded with
+`parec` or `arecord` (`apex-record.exe` on Windows), sent only to APEX on this computer for
+transcription, and not stored. APEX needs voice on (`apex run --guide --voice` or the desktop app).
+
 `uv run python tools/qcad_smoke.py` runs the plugin in a real QCAD (offscreen) against a stand-in
 APEX and checks all of this; the test suite runs it when `qcad` is on PATH.
 `uv run python tools/update_qcad_commands.py` regenerates the guide's QCAD tool list.
