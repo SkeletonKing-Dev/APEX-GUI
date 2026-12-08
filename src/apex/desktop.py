@@ -7,6 +7,7 @@ import socket
 import sqlite3
 import subprocess
 import sys
+import threading
 from tempfile import TemporaryDirectory
 from pathlib import Path
 from dataclasses import replace
@@ -55,6 +56,8 @@ class DesktopSession:
         self.profile.update_progress(self.skills_page.progress)
 
         self.has_local_voice = importlib.util.find_spec("faster_whisper") is not None
+        self._voice_key = None
+        self.transcriber = None
         preferences = self.settings_panel(port)
         self.options = self.options_editor.options()
         logs.setup(self.options.log_level, file_name="desktop.log")
@@ -286,8 +289,28 @@ class DesktopSession:
             self.voice_runtime.setText(path)
 
     def voice_transcriber(self):
+        """The transcriber for the current voice settings: reused while they are unchanged, so the
+        Whisper model is loaded once, not on every question or settings save."""
         model = self.voice_model.text().strip() or "base"
         executable = self.voice_runtime.text().strip()
+        key = (executable, model, self.has_local_voice)
+        if key == self._voice_key:
+            return self.transcriber
+        self.close_transcriber()
+        self._voice_key = key
+        transcriber = self.new_transcriber(executable, model)
+        if transcriber is not None:
+            threading.Thread(target=transcriber.warm_up, name="apex-voice-load", daemon=True).start()
+        return transcriber
+
+    def close_transcriber(self):
+        close = getattr(self.transcriber, "close", None)
+        if close is not None:
+            close()
+        self.transcriber = None
+        self._voice_key = None
+
+    def new_transcriber(self, executable, model):
         if not executable:
             return voice.WhisperTranscriber(model) if self.has_local_voice else None
 
@@ -300,13 +323,10 @@ class DesktopSession:
             env.pop("LD_LIBRARY_PATH", None)
         env.pop("PYTHONPATH", None)
 
-        def transcribe(pcm):
-            result = subprocess.run([executable, str(worker), model], input=pcm,
-                                    capture_output=True, env=env, timeout=180, check=True,
-                                    creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0)
-            return result.stdout.decode("utf-8").strip()
-
-        return transcribe
+        # One worker process for the session: it loads the model once (see voice.WorkerTranscriber).
+        return voice.WorkerTranscriber(
+            [executable, str(worker), model], env=env,
+            creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0)
 
     def _set_voice_key(self, shortcut):
         self.voice_enabled.setChecked(bool(shortcut))
@@ -487,6 +507,7 @@ class DesktopSession:
 
     def close(self):
         self.timer.stop()
+        self.close_transcriber()
         if self.shortcut is not None:
             self.shortcut.close()
         if self.core is not None:

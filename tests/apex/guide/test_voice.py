@@ -123,3 +123,77 @@ def test_warm_up_failure_is_logged_not_raised(monkeypatch, caplog):
     monkeypatch.setitem(sys.modules, "faster_whisper", None)   # import fails
     WhisperTranscriber("missing").warm_up()
     assert "could not load Whisper model" in caplog.text
+
+
+# ----- persistent worker ------------------------------------------------------------------------
+
+def worker_command(body):
+    """A worker process like the desktop's, with a fake transcriber instead of Whisper."""
+    import sys
+    from pathlib import Path
+    import apex.guide.voice as voice_module
+    script = ("import importlib.util, sys\n"
+              "spec = importlib.util.spec_from_file_location('voice', %r)\n"
+              "voice = importlib.util.module_from_spec(spec); spec.loader.exec_module(voice)\n" % str(
+                  Path(voice_module.__file__)) + body)
+    return [sys.executable, "-c", script]
+
+
+ECHO = ("calls = []\n"
+        "def fake(pcm):\n"
+        "    calls.append(1)\n"
+        "    if pcm[:1] == b'\\x01': raise ValueError('bad audio')\n"
+        "    return 'heard %d bytes, call %d' % (len(pcm), len(calls))\n"
+        "voice.serve(sys.stdin.buffer, sys.stdout.buffer, fake)\n")
+
+
+def test_worker_keeps_one_process_for_many_recordings():
+    from apex.guide.voice import WorkerTranscriber
+    worker = WorkerTranscriber(worker_command(ECHO), timeout_s=10, load_timeout_s=10)
+    try:
+        assert worker(PCM) == "heard 16000 bytes, call 1"
+        first = worker._process.pid
+        assert worker(PCM) == "heard 16000 bytes, call 2"   # same process: the model stays loaded
+        assert worker._process.pid == first
+    finally:
+        worker.close()
+    assert worker._process is None
+
+
+def test_worker_error_is_raised_and_worker_keeps_serving():
+    from apex.guide.voice import WorkerTranscriber
+    worker = WorkerTranscriber(worker_command(ECHO), timeout_s=10, load_timeout_s=10)
+    try:
+        with pytest.raises(RuntimeError, match="bad audio"):
+            worker(b"\x01" + PCM[1:])
+        assert worker(PCM).startswith("heard")
+    finally:
+        worker.close()
+
+
+def test_worker_that_dies_is_restarted():
+    from apex.guide.voice import WorkerTranscriber
+    worker = WorkerTranscriber(worker_command(ECHO), timeout_s=10, load_timeout_s=10)
+    try:
+        worker(PCM)
+        worker._process.kill()
+        worker._process.wait()
+        assert worker(PCM) == "heard 16000 bytes, call 1"   # a fresh process
+    finally:
+        worker.close()
+
+
+def test_worker_that_cannot_load_reports_why():
+    from apex.guide.voice import WorkerTranscriber
+    failing = worker_command("voice._reply(sys.stdout.buffer, {'error': 'could not load Whisper model: gone'})\n")
+    worker = WorkerTranscriber(failing, timeout_s=10, load_timeout_s=10)
+    with pytest.raises(RuntimeError, match="could not load Whisper model"):
+        worker(PCM)
+
+
+def test_worker_crash_reports_its_last_error_line():
+    from apex.guide.voice import WorkerTranscriber
+    crashing = worker_command("import sys; sys.stderr.write('ImportError: no faster_whisper\\n'); sys.exit(1)\n")
+    worker = WorkerTranscriber(crashing, timeout_s=10, load_timeout_s=10)
+    with pytest.raises(RuntimeError, match="no faster_whisper"):
+        worker(PCM)
