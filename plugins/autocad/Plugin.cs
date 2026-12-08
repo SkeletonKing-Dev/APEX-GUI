@@ -43,6 +43,7 @@ namespace Cangi
 
         internal Dock DockPanel => EnsureDock();
         internal List<Ribbon.Button> Buttons => buttons;
+        internal Hud HudLayer => hud;
 
         public void Initialize()
         {
@@ -133,7 +134,7 @@ namespace Cangi
         void Disconnected()
         {
             EnsureDock()?.SetConnected(false);
-            hud.Clear();                 // nothing stale on screen while APEX is away
+            hud.Clear();                 // no highlight or marker left on screen while APEX is away
         }
 
         void Send(Dictionary<string, object> message, bool transient = false)
@@ -255,7 +256,7 @@ namespace Cangi
                 where = Ribbon.Where(buttons, tool);
             }
             EnsureDock()?.Apply(chat, lines, where);
-            try { hud.Apply(frame); } catch (System.Exception ex) { Log.Warn("hud", "could not mark the drawing", ex); }
+            try { hud.Apply(frame, buttons, tool); } catch (System.Exception ex) { Log.Warn("hud", "could not mark the drawing", ex); }
         }
 
         // ----- events to APEX ----------------------------------------------------------------------
@@ -383,12 +384,16 @@ namespace Cangi
             }
         }
 
-        // APEXDOCKSTATE: log what the APEX palette shows (used by tools/autocad_smoke.py).
+        // APEXDOCKSTATE: log what the APEX palette and the HUD show (used by tools/autocad_smoke.py).
         [CommandMethod("APEXDOCKSTATE")]
         public void DockState()
         {
             var dock = Plugin.Current?.DockPanel;
-            if (dock != null) Log.Info("smoke", "dock " + Format.Json(dock.Describe()));
+            if (dock == null) return;
+            var shown = dock.Describe();
+            shown["highlighted"] = Ribbon.Highlighted;
+            shown["markers"] = Plugin.Current.HudLayer?.Markers ?? 0;
+            Log.Info("smoke", "dock " + Format.Json(shown));
         }
     }
 }

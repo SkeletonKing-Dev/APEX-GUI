@@ -9,7 +9,8 @@ asks a question through the APEX dock (APEXASK), logs what the dock shows (APEXD
 ribbon's command list and the drawing state reach APEX, the new line arrives as an ObjectAppended event
 and in the next state with its length, the question arrives as a guide message, and the dock shows the
 plan, the current step and where to find its tool, with Next enabled; after Clear the step is gone. Exit
-code 0 when everything passed.
+code 0 when everything passed. Also checked: the step's ribbon button is highlighted, the area is circled
+in the drawing, and Clear takes both away again.
 
 AutoCAD opens a visible window for about a minute; do not type in it while the script runs. SECURELOAD is
 set to 0 only while the plugin is loaded (so AutoCAD does not ask whether to trust the DLL) and set back
@@ -173,8 +174,14 @@ def check(received):
         failed.append("current step with where to find its tool in the dock")
     if not dock["next_enabled"] or not dock["ask_enabled"]:
         failed.append("Next and Ask enabled during a plan")
+    if not any("Home > Draw" in h for h in dock.get("highlighted", [])):
+        failed.append("Rectangle button highlighted on the ribbon (Home > Draw)")
+    if dock.get("markers", 0) < 2:
+        failed.append("area circled in the drawing")
     if cleared["step"]:
         failed.append("step removed after Clear")
+    if cleared.get("highlighted") or cleared.get("markers"):
+        failed.append("highlight and markers removed after Clear")
     return failed
 
 
