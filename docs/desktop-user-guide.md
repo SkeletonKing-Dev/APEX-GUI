@@ -42,7 +42,7 @@ Open a supported rectangular sketch with a hole in edit mode and go to **Diagnos
 | Host | Current coverage |
 |---|---|
 | FreeCAD | Telemetry, CAD context, guide, dock, skill lessons, HUD and supported sketch diagnostics. |
-| AutoCAD | Adapter and telemetry/HUD transport. The FreeCAD learning path and diagnostics are FreeCAD features. |
+| AutoCAD | Telemetry, CAD context, guide and the APEX palette (ask, steps, chat) in AutoCAD 2025 or later. The FreeCAD learning path and diagnostics are FreeCAD features. |
 | QCAD | File-based telemetry and walkthrough frames through the adapter. |
 
 The standalone packages target Linux x64 and Windows x64. Python CI also runs on macOS. That test run does not establish native macOS desktop or adapter support.

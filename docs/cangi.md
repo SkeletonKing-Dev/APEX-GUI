@@ -17,7 +17,7 @@ the CAD application. It knows nothing about diagnosis; APEX features attach thro
 | | events out | overlay in | overlay drawn with |
 |---|---|---|---|
 | FreeCAD | TCP | TCP | Coin3D markers in the 3D view, toolbar button style, dock panel |
-| AutoCAD | TCP | TCP | transient graphics in the drawing, palette panel |
+| AutoCAD | TCP | TCP | transient graphics in the drawing, APEX palette |
 | QCAD | TCP | TCP | dock panel |
 
 Wire format: `src/cangi/protocol.py`.
@@ -157,8 +157,10 @@ each state with the previous one; repeated edits of one object, such as a drag, 
 Every question to the model carries the model tree, the recent changes and a *starting point*: nothing
 open (start with a new document), an empty document (build in it), or an existing model (work on its
 objects by name and skip what already exists). The dashboard's **Guide** tab shows this text under
-*What the guide knows*. AutoCAD and QCAD do not send a state yet; for them the guide sees object names
-from telemetry only.
+*What the guide knows*. The QCAD and AutoCAD plugins send the same message with their drawings (entities
+with their geometry, layers, units, the running tool or command, the selection; AutoCAD also the drafting
+modes such as Object Snap and Ortho). A plugin that sends no state leaves the guide with object names from
+telemetry only.
 
 ### Which buttons the guide knows
 
@@ -201,12 +203,39 @@ the dock.
 
 ## AutoCAD
 
+AutoCAD 2025 or later (.NET 8), on Windows. Build with the .NET 8 SDK:
+
     cd plugins/autocad
     dotnet build -p:AutoCadDir="C:\Program Files\Autodesk\AutoCAD 2025"
 
-Start `cangi run`, then in AutoCAD run `NETLOAD` and select `bin/Debug/net8.0-windows/Cangi.AutoCad.dll`.
-`CANGI_HOST` and `CANGI_PORT` are honoured. The plugin logs to `autocad-plugin.log`, to the debugger
-output and, for warnings and errors, to the command line.
+`AutoCadDir` is the AutoCAD to build against (default AutoCAD 2025); when it holds no AutoCAD, the build
+uses Autodesk's `AutoCAD.NET` reference package instead.
+
+1. Start `apex run` (or `apex desktop`).
+2. In AutoCAD run `NETLOAD` and select `bin/Debug/net8.0-windows/Cangi.AutoCad.dll`. To load it at every
+   start, add it to the Startup Suite (`APPLOAD` > Contents).
+3. The plugin connects to `CANGI_HOST`/`CANGI_PORT` (default 127.0.0.1:8765), queues events while APEX is
+   down and reconnects every second. It logs to `autocad-plugin.log`, to the debugger output and, for
+   warnings and errors, to the command line.
+
+On connect the plugin sends the ribbon's commands (`cad_commands`: each button's command, label and
+place, such as `RECTANG`, Rectangle, Home > Draw) and the open drawings with their objects, layers,
+units, running command, drafting modes and selection (`cad_state`, again after each change and when the
+drawing, command, selection or modes change). Drawing objects become `ObjectAppended`, `ObjectModified`,
+`ObjectErased` and `ObjectUnerased` events (an unerase is an undone erase or a redone draw), so plan
+steps can complete on `object_created` and `object_deleted`. The **APEX palette** (command `APEX` opens
+it) has the guide: an ask box, the conversation (shared with the dashboard and the desktop app), the
+current step with where to find its command (*Tool: Rectangle. Where: Home tab > Draw panel, or type
+REC*; aliases from `acad.pgp`), and Back / Next / Stop / Clear.
+
+Commands: `APEX` opens the palette, `APEXASK` asks from the command line, `APEXGUIDE` is Next / Back /
+Stop / Clear from the command line, `APEXCOMMANDS` writes the ribbon's commands for
+`tools/update_autocad_commands.py` (which refreshes the guide's AutoCAD command list, see its docstring).
+
+`dotnet test plugins/autocad/tests` runs the plugin's tests that need no AutoCAD (any OS).
+`uv run python tools/autocad_smoke.py` runs the plugin in a real AutoCAD against a stand-in APEX and checks
+the command list, the drawing state, the events, the question from the dock and what the dock shows; it
+opens an AutoCAD window for about a minute. The test suite runs it on Windows with `APEX_AUTOCAD_SMOKE=1`.
 
 ## QCAD
 
@@ -271,7 +300,8 @@ Step kinds a diagnosis can produce:
       freecad/Cangi/             FreeCAD Mod: client, observers, snapshot adapter, watcher, plan,
                                  scene, toolbar, panel (hint, design intent, guide chat), intent and
                                  chatview (pure logic for the dock), style, hud
-      autocad/                   C# project
+      autocad/                   C# project: link, log, plugin (events, commands), cad state, ribbon
+                                 (command list, where a command is), dock and chat view, hud; tests/
       qcad/telemetry.js
     tests/
       cangi/unit/                no sockets or threads beyond the bus
@@ -284,18 +314,18 @@ Step kinds a diagnosis can produce:
     uv run pytest tests/cangi/unit     fast
     uv run pytest -m integration       sockets and files
 
-The full repository layout is in the top-level README. The tests never call a real model. The FreeCAD HUD (Coin3D, Qt) and the AutoCAD and QCAD plugins
-are not covered by automated tests.
-They need the host application. Plugin output is checked against the core normalizer using the
-fixtures.
+The full repository layout is in the top-level README. The tests never call a real model. The FreeCAD HUD
+(Coin3D, Qt) and the AutoCAD and QCAD plugins need the host application: `tools/qcad_smoke.py` and
+`tools/autocad_smoke.py` run them against a stand-in APEX, and the AutoCAD plugin's messages are run
+through the real core by a stand-in in `tests/apex/test_autocad_plugin.py`. Plugin output is checked
+against the core normalizer using the fixtures.
 
 ## Known limits
 
-- The guide's ask box and region circles exist in FreeCAD only. AutoCAD and QCAD show the
-  instruction text but cannot ask yet.
+- Region circles exist in FreeCAD and QCAD only; AutoCAD shows the step's text.
 - Model plans can be wrong, for example a hallucinated coordinate or a skipped step. Back and Next
   always work.
 - QCAD draws no markers in the drawing, only the panel.
-- AutoCAD markers do not update on pan or zoom until the next frame. The tool highlight is shown as
-  panel text.
+- AutoCAD markers do not update on pan or zoom until the next frame. The step's command is named in the
+  APEX palette with where to find it; the ribbon button is not highlighted.
 - The frame file tail cannot detect a truncation to the same or a larger size.
