@@ -85,18 +85,20 @@ endpoint, response budget, temperature, timeout, reference count and additional 
 **Diagnostics** controls the backend, hint detail, cooldown and expiry after restart, and the live log
 level. **HUD colors** update the FreeCAD tool and geometry colors while it is open.
 
-To run from a checkout with PySide6 Essentials installed:
+To run from a checkout (PySide6 is the optional `desktop` extra; add `--extra voice` for local
+Whisper):
 
 ```sh
-PYTHONPATH=src:plugins/freecad/Cangi python -m apex.desktop
+uv sync --extra desktop
+uv run apex desktop                 # --port 8766 to use another CAD port
 ```
 
-To build the Linux executable, use the same environment with PyInstaller and the Qt X11 runtime
-libraries. On Ubuntu, install `libegl1`, `libgl1`, `libxcb-cursor0`, `libxcb-icccm4`,
-`libxcb-keysyms1`, `libxcb-shape0` and `libxkbcommon-x11-0` before running the build script.
+To build the Linux executable, PyInstaller is in the `build` dependency group. It also needs the Qt
+X11 runtime libraries; on Ubuntu, install `libegl1`, `libgl1`, `libxcb-cursor0`, `libxcb-icccm4`,
+`libxcb-keysyms1`, `libxcb-shape0` and `libxkbcommon-x11-0` first.
 
 ```sh
-tools/desktop/build_linux.sh
+uv run --extra desktop --group build tools/desktop/build_linux.sh   # writes dist/APEX-GUI-Linux
 ```
 
 The Windows bundle is built using the Python 3.12 x64 embeddable ZIP, MinGW-w64, and the

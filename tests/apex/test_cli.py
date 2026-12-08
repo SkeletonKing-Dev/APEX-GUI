@@ -86,3 +86,26 @@ def test_voice_needs_the_guide_and_a_local_hub(argv, message):
 def test_no_voice_means_no_transcriber():
     from apex.cli import _transcriber, build_parser
     assert _transcriber(build_parser().parse_args(["run"])) is None
+
+
+def test_desktop_command_passes_its_options_on(monkeypatch):
+    import importlib.util
+    import sys
+    import types
+    from apex import cli
+    seen = []
+    fake = types.ModuleType("apex.desktop")
+    fake.main = lambda argv: seen.append(argv) or 0
+    monkeypatch.setitem(sys.modules, "apex.desktop", fake)
+    monkeypatch.setattr(importlib.util, "find_spec", lambda name: object())
+    cli.main(["desktop", "--port", "8766", "--smoke-test"])
+    assert seen == [["--port", "8766", "--smoke-test"]]
+
+
+def test_desktop_command_explains_missing_qt(monkeypatch):
+    import importlib.util
+    from apex import cli
+    monkeypatch.setattr(importlib.util, "find_spec", lambda name: None)
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["desktop"])
+    assert "--extra desktop" in str(exc.value)
