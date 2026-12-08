@@ -88,6 +88,18 @@ def serve(server, received):
                     conn.sendall((json.dumps(CLEARED) + "\n").encode())
 
 
+def own_settings(tmp):
+    """Environment for a QCAD with its own settings folder holding a copy of the user's settings file
+    only. A QCAD the user has open autosaves ~Recovered_*.dxf next to its settings, and a second QCAD then
+    waits for an answer to "recover these files?", which nobody sees offscreen."""
+    config = tmp / "home" / ".config"
+    (config / "QCAD").mkdir(parents=True)
+    user = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "QCAD" / "QCAD3.conf"
+    if user.is_file():
+        shutil.copy(user, config / "QCAD" / "QCAD3.conf")
+    return {"HOME": str(tmp / "home"), "XDG_CONFIG_HOME": str(config)}
+
+
 def run(qcad, shot=None):
     server = socket.socket()
     server.bind(("127.0.0.1", 0))
@@ -99,7 +111,7 @@ def run(qcad, shot=None):
         driver = Path(tmp) / "driver.js"
         driver.write_text(DRIVER % {"plugin": PLUGIN.as_posix(), "shot": json.dumps(str(shot)) if shot else "null"})
         env = dict(os.environ, QT_QPA_PLATFORM="offscreen", CANGI_PORT=str(server.getsockname()[1]),
-                   APEX_LOG_DIR=tmp)
+                   APEX_LOG_DIR=tmp, **own_settings(Path(tmp)))
         proc = subprocess.run([qcad, "-allow-multiple-instances", "-exec", str(driver)], env=env,
                               capture_output=True, text=True, timeout=TIMEOUT_S)
     server.close()
