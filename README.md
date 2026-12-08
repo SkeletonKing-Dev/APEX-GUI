@@ -55,6 +55,8 @@ a simulated CAD host, so the demo works without FreeCAD.
 
 ### Standalone desktop app
 
+See the [desktop user guide](docs/desktop-user-guide.md) for first launch, lessons, chat, voice and troubleshooting.
+
 On Windows x64, extract the desktop ZIP and open **APEX-GUI.exe**. On Linux x64, open
 **APEX-GUI-Linux**. Home, Settings, and Tutorial open with CAD closed. In **Settings**, choose
 the local Ollama model and CAD connection port. Chat requires Ollama and the selected model.
