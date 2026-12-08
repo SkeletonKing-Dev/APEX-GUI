@@ -18,6 +18,17 @@ var HIGHLIGHT_STYLE = "border: 3px solid " + TOOL_COLOR + "; border-radius: 3px;
 var OVERLAY_ID = 47110;       // the drawing overlay this plugin owns
 var MARKER_SEGMENTS = 64;     // circle markers are polylines (RPainterPath.addEllipse crashes QCAD 3.32)
 var MIN_MARKER_FRACTION = 0.02;   // a marker is at least this share of the drawing's size
+// Push-to-talk, as in the FreeCAD dock (cangi_freecad/mic.py): audio is recorded only while asked to, sent
+// to APEX on this machine for transcription and not stored.
+var VOICE_RATE = 16000;                       // mono signed 16-bit little-endian PCM
+var VOICE_MAX_SECONDS = 20;
+var VOICE_MIN_BYTES = VOICE_RATE / 2;         // a quarter of a second
+var VOICE_SHORTCUT = "Alt+Space";             // unless the APEX app set another (voice/shortcut)
+var RECORDERS = [
+    ["parec", ["--raw", "--format=s16le", "--rate=" + VOICE_RATE, "--channels=1", "--latency-msec=50",
+               "--process-time-msec=20"]],
+    ["arecord", ["-q", "-t", "raw", "-f", "S16_LE", "-r", String(VOICE_RATE), "-c", "1"]]
+];
 
 // --- logging: same format as APEX (see cangi/logs.py) ---------------------------------------
 //   2026-12-07 16:42:10.123 | WARN  | qcad/socket      | connection refused, retrying
@@ -488,6 +499,40 @@ function frameMarkers(frame) {
     return out;
 }
 
+// ----- voice -------------------------------------------------------------------------------------
+
+function findProgram(name) {
+    var windows = RS.getSystemId() === "win";
+    var dirs = envValue("PATH").split(windows ? ";" : ":");
+    dirs.unshift(String(QCoreApplication.applicationDirPath()));
+    for (var i = 0; i < dirs.length; i++) {
+        if (dirs[i] && QFile.exists(dirs[i] + "/" + name)) return dirs[i] + "/" + name;
+    }
+    return "";
+}
+
+// [program, arguments] of the recorder to use, or null: apex-record.exe on Windows (shipped with the APEX
+// plugins), else parec (PulseAudio / PipeWire) or arecord (ALSA).
+function findRecorder() {
+    if (RS.getSystemId() === "win") {
+        var bundled = findProgram("apex-record.exe");
+        return bundled ? [bundled, []] : null;
+    }
+    for (var i = 0; i < RECORDERS.length; i++) {
+        var path = findProgram(RECORDERS[i][0]);
+        if (path) return [path, RECORDERS[i][1]];
+    }
+    return null;
+}
+
+// The push-to-talk shortcut set in the APEX desktop app's Voice settings, else Alt+Space.
+function voiceShortcut() {
+    try {
+        var value = String(new QSettings("APEX", "APEX-GUI").value("voice/shortcut", VOICE_SHORTCUT));
+        return value && value !== "undefined" ? value : VOICE_SHORTCUT;
+    } catch (e) { return VOICE_SHORTCUT; }
+}
+
 // ----- plugin ------------------------------------------------------------------------------------
 
 (function () {
@@ -532,8 +577,14 @@ function frameMarkers(frame) {
         askBox.placeholderText = "Ask APEX, e.g. draw an 80 by 50 plate with a centred hole";
         var askButton = new QPushButton("Ask");
         askButton.objectName = "ApexAskButton";
+        var shortcut = voiceShortcut();
+        var voiceButton = new QPushButton("Hold to Ask");
+        voiceButton.objectName = "ApexVoice";
+        voiceButton.toolTip = "Hold while you speak (up to " + VOICE_MAX_SECONDS + " s), release to ask. " +
+            "Or press " + shortcut + " to start and again to ask. Transcribed by APEX on this computer.";
         askRow.addWidget(askBox, 1, 0);
         askRow.addWidget(askButton, 0, 0);
+        askRow.addWidget(voiceButton, 0, 0);
         layout.addWidget(status, 0, 0);
         layout.addWidget(chat, 1, 0);
         layout.addWidget(step, 0, 0);
@@ -554,8 +605,92 @@ function frameMarkers(frame) {
             buttons.Next.enabled = connected && hasPlan;
             buttons.Stop.enabled = connected && hasPlan;
             buttons.Clear.enabled = connected;
+            voiceButton.enabled = connected && (recorder !== null || recording());
             if (!connected) status.text = "APEX is not running; connecting to " + HOST + ":" + PORT + "...";
         }
+        // --- push-to-talk ---
+        var recorder = findRecorder();
+        var rec = { proc: null, pcm: null, submit: false, cancelled: false };
+        var recLimit = new QTimer(appWin);
+        recLimit.singleShot = true;
+        recLimit.interval = VOICE_MAX_SECONDS * 1000;
+        function recording() { return rec.proc !== null; }
+
+        function voiceStatus(text) { status.text = text; }
+
+        function recordingDone() {
+            var proc = rec.proc;
+            rec.proc = null;
+            recLimit.stop();
+            voiceButton.text = "Hold to Ask";
+            rec.pcm.append(proc.readAllStandardOutput());
+            var pcm = rec.pcm.left(Math.min(rec.pcm.length(), VOICE_RATE * 2 * VOICE_MAX_SECONDS));
+            if (pcm.length() % 2) pcm = pcm.left(pcm.length() - 1);
+            var errors = String(proc.readAllStandardError()).replace(/\s+$/, "");
+            rec.pcm = null;
+            updateControls();
+            if (rec.cancelled) return;
+            if (!rec.submit) {
+                var lines = errors.split("\n");
+                voiceStatus("Microphone recording ended. " + (errors ? lines[lines.length - 1] : "Check the input device."));
+                apexLog("WARN", "voice", "recorder stopped by itself: " + (errors || "no message"));
+            } else if (pcm.length() < VOICE_MIN_BYTES) {
+                voiceStatus("Too short: hold the button (or record until you press " + shortcut + " again) while you speak.");
+            } else if (connected) {
+                send({ op: "guide", action: "ask_audio", audio: String(pcm.toBase64()) }, true);
+                voiceStatus("Sending recording for local transcription...");
+                apexLog("DEBUG", "voice", "sent " + pcm.length() + " bytes of audio");
+            } else {
+                voiceStatus("APEX is not connected; the recording was not sent.");
+            }
+        }
+
+        function startRecording() {
+            if (!connected || recording()) return;
+            if (recorder === null) { voiceStatus("Voice needs a recorder: install pulseaudio-utils (parec) or alsa-utils (arecord)."); return; }
+            var proc = new QProcess(appWin);
+            var env = QProcessEnvironment.systemEnvironment();
+            env.remove("LD_LIBRARY_PATH");          // QCAD's own libraries are not the recorder's
+            proc.setProcessEnvironment(env);
+            rec = { proc: proc, pcm: new QByteArray(), submit: false, cancelled: false };
+            proc.readyReadStandardOutput.connect(function () { if (rec.proc === proc) rec.pcm.append(proc.readAllStandardOutput()); });
+            proc["finished(int,QProcess::ExitStatus)"].connect(function () { if (rec.proc === proc) recordingDone(); });
+            proc.start(recorder[0], recorder[1]);
+            if (!proc.waitForStarted(3000)) {
+                rec.proc = null;
+                voiceStatus("Could not start the microphone recorder (" + recorder[0] + ").");
+                return;
+            }
+            recLimit.start();
+            voiceButton.text = "Listening...";
+            voiceStatus("Listening... release to ask, or press " + shortcut + " again.");
+        }
+
+        function stopRecording(submit) {
+            if (!recording()) return;
+            rec.submit = submit;
+            rec.cancelled = !submit;
+            rec.proc.kill();
+        }
+
+        recLimit.timeout.connect(function () { stopRecording(true); });
+        voiceButton.pressed.connect(startRecording);
+        voiceButton.released.connect(function () { stopRecording(true); });
+        // QCAD scripts see a shortcut's press but not its release, so the shortcut starts and then sends.
+        var voiceAction = new QAction("APEX: ask by voice", appWin);
+        voiceAction.shortcut = new QKeySequence(shortcut);
+        voiceAction.shortcutContext = Qt.ApplicationShortcut;
+        voiceAction.autoRepeat = false;           // holding the keys must not start and stop again
+        voiceAction.triggered.connect(function () { if (recording()) stopRecording(true); else startRecording(); });
+        appWin.addAction(voiceAction);
+        var taken = RGuiAction.getActions();
+        for (var t = 0; t < taken.length; t++) {
+            if (taken[t] !== voiceAction && String(taken[t].shortcut.toString()) === String(voiceAction.shortcut.toString())) {
+                apexLog("WARN", "voice", shortcut + " is also QCAD's shortcut for " + cleanLabel(taken[t].text) +
+                        "; neither works. Choose another voice shortcut in the APEX app (Voice settings).");
+            }
+        }
+
         updateControls();
 
         // --- TCP transport ---
@@ -694,6 +829,7 @@ function frameMarkers(frame) {
 
         socket.disconnected.connect(function () {
             connected = false;
+            stopRecording(false);
             clearHighlight();               // nothing stale on screen while APEX is away
             clearMarkers();
             updateControls();
