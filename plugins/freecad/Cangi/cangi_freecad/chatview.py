@@ -10,7 +10,7 @@ def _esc(text):
     return str(text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
-def _steps(turn, active):
+def _steps(turn, active, link_color):
     live = active is not None and active.get("turn") == turn.get("id")
     rows = []
     for i, step in enumerate(turn.get("steps", [])):
@@ -20,12 +20,12 @@ def _steps(turn, active):
         elif live and i == active["index"]:
             text = "<b>&#9654; %s</b>" % text
         if live:
-            text = "<a href='goto:%d' style='text-decoration:none;color:inherit'>%s</a>" % (i, text)
+            text = "<a href='goto:%d' style='text-decoration:none;color:%s'>%s</a>" % (i, link_color, text)
         rows.append("<li>%s</li>" % text)
     return "<ol style='margin-top:2px;margin-bottom:2px'>%s</ol>" % "".join(rows)
 
 
-def render(state):
+def render(state, *, link_color="inherit"):
     """HTML for the conversation (empty-state text when there is none)."""
     if not state:
         return "<i style='color:gray'>Ask for help with a CAD task. The plan appears here and on the dashboard.</i>"
@@ -47,7 +47,7 @@ def render(state):
                 cites = "<p style='margin:0;color:gray;font-size:small'>Sources: %s</p>" % " &middot; ".join(
                     _esc(s.get("title", "")) for s in sources)
             parts.append("<p style='margin:2px 0 0 0'><u>%s</u></p>%s%s"
-                         % (_esc(turn.get("title", "Plan")), _steps(turn, active), cites))
+                         % (_esc(turn.get("title", "Plan")), _steps(turn, active, link_color), cites))
     if (state.get("status") or {}).get("state") == "thinking":
         parts.append("<p style='color:gray'><i>Thinking...</i></p>")
     return "".join(parts) or render(None)

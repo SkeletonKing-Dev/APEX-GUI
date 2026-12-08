@@ -53,6 +53,14 @@ Intent chosen in the dock or the dashboard shows in both. With `--guide`, the **
 the dashboard's **Guide** tab show the same conversation, and either can ask or step through it. The dashboard (http://127.0.0.1:8770/) follows the sketch being edited and also has
 a simulated CAD host, so the demo works without FreeCAD.
 
+### FreeCAD workspace
+
+Use **Workspace** in the APEX dock to open a larger window for Chat, Guide, Diagnostic brain,
+Voice, Session report, Settings, How to use and Tutorial. **Back to CAD** returns to the model
+and its native highlights. Press **Ctrl+K** while the workspace is focused to jump to a page.
+The workspace uses the same conversation, active guide step and diagnostic state as the dock.
+The tutorial explains the interface and lets you fill in a sample question before sending it.
+
 Other commands:
 
 | Command | What it does |
