@@ -1,0 +1,3061 @@
+{
+ "qcad": "3.32.6",
+ "generator": "tools/update_qcad_commands.py",
+ "commands": {
+  "AddBlock": {
+   "label": "Add Empty Block",
+   "tip": "Add new empty block",
+   "group": "Block",
+   "menu": "Block",
+   "panel": "Block",
+   "toolbar": "Block",
+   "commands": [
+    "blockadd",
+    "ba"
+   ],
+   "shortcut": ""
+  },
+  "AddLayer": {
+   "label": "Add Layer",
+   "tip": "",
+   "group": "Layer",
+   "menu": "Layer",
+   "panel": "Layer",
+   "toolbar": "Layer",
+   "commands": [
+    "layeradd",
+    "addlayer",
+    "ya"
+   ],
+   "shortcut": ""
+  },
+  "AntialiasingMode": {
+   "label": "Anti-aliasing",
+   "tip": "",
+   "group": "View",
+   "menu": "View",
+   "panel": "View",
+   "toolbar": "View",
+   "commands": [
+    "antialiasing",
+    "nt"
+   ],
+   "shortcut": ""
+  },
+  "AppPreferences": {
+   "label": "Application Preferences",
+   "tip": "",
+   "group": "Edit",
+   "menu": "Edit",
+   "panel": "",
+   "toolbar": "",
+   "commands": [
+    "preferences"
+   ],
+   "shortcut": "Ctrl+,"
+  },
+  "Arc2PA": {
+   "label": "2 Points and Angle",
+   "tip": "Draw arc from 2 points and angle",
+   "group": "Draw/Arc",
+   "menu": "Draw > Arc",
+   "panel": "Arc",
+   "toolbar": "Arc",
+   "commands": [
+    "arc2",
+    "a2"
+   ],
+   "shortcut": ""
+  },
+  "Arc2PH": {
+   "label": "2 Points and Height",
+   "tip": "Draw arc from 2 points and height",
+   "group": "Draw/Arc",
+   "menu": "Draw > Arc",
+   "panel": "Arc",
+   "toolbar": "Arc",
+   "commands": [
+    "archeight",
+    "ah"
+   ],
+   "shortcut": ""
+  },
+  "Arc2PL": {
+   "label": "2 Points and Length",
+   "tip": "Draw arc from 2 points and length",
+   "group": "Draw/Arc",
+   "menu": "Draw > Arc",
+   "panel": "Arc",
+   "toolbar": "Arc",
+   "commands": [
+    "arclength",
+    "al"
+   ],
+   "shortcut": ""
+  },
+  "Arc2PR": {
+   "label": "2 Points and Radius",
+   "tip": "Draw arc from 2 points and radius",
+   "group": "Draw/Arc",
+   "menu": "Draw > Arc",
+   "panel": "Arc",
+   "toolbar": "Arc",
+   "commands": [
+    "arcradius",
+    "ad"
+   ],
+   "shortcut": ""
+  },
+  "Arc3P": {
+   "label": "3 Points",
+   "tip": "Draw arc from 3 points",
+   "group": "Draw/Arc",
+   "menu": "Draw > Arc",
+   "panel": "Arc",
+   "toolbar": "Arc",
+   "commands": [
+    "arc3",
+    "a3"
+   ],
+   "shortcut": ""
+  },
+  "ArcCPA": {
+   "label": "Center, Point, Angles",
+   "tip": "Draw arc from center, point on arc and angles",
+   "group": "Draw/Arc",
+   "menu": "Draw > Arc",
+   "panel": "Arc",
+   "toolbar": "Arc",
+   "commands": [
+    "arcc",
+    "ar"
+   ],
+   "shortcut": ""
+  },
+  "ArcConcentric": {
+   "label": "Concentric (with Distance)",
+   "tip": "Draw concentric arc",
+   "group": "Draw/Arc",
+   "menu": "Draw > Arc",
+   "panel": "Arc",
+   "toolbar": "Arc",
+   "commands": [
+    "arcconcentric",
+    "ac"
+   ],
+   "shortcut": ""
+  },
+  "ArcConcentricThrough": {
+   "label": "Concentric (through Point)",
+   "tip": "Draw concentric arc through point",
+   "group": "Draw/Arc",
+   "menu": "Draw > Arc",
+   "panel": "Arc",
+   "toolbar": "Arc",
+   "commands": [
+    "arcconcentricthrough",
+    "ag"
+   ],
+   "shortcut": ""
+  },
+  "ArcTPR": {
+   "label": "Tangent, Point, Radius",
+   "tip": "Draw arc tangential to entity, through point with radius",
+   "group": "Draw/Arc",
+   "menu": "Draw > Arc",
+   "panel": "Arc",
+   "toolbar": "Arc",
+   "commands": [
+    "arctangentpointradius",
+    "at"
+   ],
+   "shortcut": ""
+  },
+  "ArcTangential": {
+   "label": "Tangentially Connected",
+   "tip": "Draw arc tangential to base entity",
+   "group": "Draw/Arc",
+   "menu": "Draw > Arc",
+   "panel": "Arc",
+   "toolbar": "Arc",
+   "commands": [
+    "arctangential",
+    "an"
+   ],
+   "shortcut": ""
+  },
+  "AutoTrim": {
+   "label": "Auto Trim",
+   "tip": "",
+   "group": "Modify",
+   "menu": "Modify",
+   "panel": "Modify",
+   "toolbar": "Modify",
+   "commands": [
+    "autotrim",
+    "ax"
+   ],
+   "shortcut": ""
+  },
+  "AutoZoom": {
+   "label": "Auto Zoom",
+   "tip": "",
+   "group": "View/Zoom",
+   "menu": "View > Zoom",
+   "panel": "Zoom",
+   "toolbar": "View",
+   "commands": [
+    "zoomauto",
+    "za"
+   ],
+   "shortcut": ""
+  },
+  "Batch2Pdf": {
+   "label": "Batch2Pdf visible layout blocks",
+   "tip": "&Batch2Pdf visible layout blocks",
+   "group": "Misc/MiscIO",
+   "menu": "Misc > Import/Export",
+   "panel": "MiscIO",
+   "toolbar": "MiscIO",
+   "commands": [
+    "batch2pdf",
+    "b2pdf"
+   ],
+   "shortcut": ""
+  },
+  "Bevel": {
+   "label": "Chamfer / Bevel",
+   "tip": "",
+   "group": "Modify",
+   "menu": "Modify",
+   "panel": "Modify",
+   "toolbar": "Modify",
+   "commands": [
+    "bevel",
+    "chamfer",
+    "ch"
+   ],
+   "shortcut": ""
+  },
+  "BitmapExport": {
+   "label": "Bitmap Export",
+   "tip": "",
+   "group": "File",
+   "menu": "File",
+   "panel": "File",
+   "toolbar": "File",
+   "commands": [
+    "bitmapexport"
+   ],
+   "shortcut": ""
+  },
+  "BlockFixNames": {
+   "label": "Fix Block Names",
+   "tip": "",
+   "group": "Misc/MiscBlock",
+   "menu": "Misc > Block",
+   "panel": "MiscBlock",
+   "toolbar": "MiscBlock",
+   "commands": [],
+   "shortcut": ""
+  },
+  "BlockListAttributes": {
+   "label": "List Block Attributes",
+   "tip": "",
+   "group": "Misc/MiscBlock",
+   "menu": "Misc > Block",
+   "panel": "MiscBlock",
+   "toolbar": "MiscBlock",
+   "commands": [],
+   "shortcut": ""
+  },
+  "BlockListExport": {
+   "label": "Export Block List",
+   "tip": "",
+   "group": "Misc/MiscBlock",
+   "menu": "Misc > Block",
+   "panel": "MiscBlock",
+   "toolbar": "MiscBlock",
+   "commands": [],
+   "shortcut": ""
+  },
+  "BlockRefExport": {
+   "label": "Export Block References List",
+   "tip": "",
+   "group": "Misc/MiscBlock",
+   "menu": "Misc > Block",
+   "panel": "MiscBlock",
+   "toolbar": "MiscBlock",
+   "commands": [],
+   "shortcut": ""
+  },
+  "BreakOut": {
+   "label": "Break out Segment",
+   "tip": "",
+   "group": "Modify",
+   "menu": "Modify",
+   "panel": "Modify",
+   "toolbar": "Modify",
+   "commands": [
+    "break",
+    "breakout",
+    "d2"
+   ],
+   "shortcut": ""
+  },
+  "BreakOutGap": {
+   "label": "Break out Gap",
+   "tip": "",
+   "group": "Modify",
+   "menu": "Modify",
+   "panel": "Modify",
+   "toolbar": "Modify",
+   "commands": [
+    "breakoutgap",
+    "d3"
+   ],
+   "shortcut": ""
+  },
+  "BreakOutManual": {
+   "label": "Break out Manual",
+   "tip": "",
+   "group": "Modify",
+   "menu": "Modify",
+   "panel": "Modify",
+   "toolbar": "Modify",
+   "commands": [
+    "brk",
+    "b2"
+   ],
+   "shortcut": ""
+  },
+  "ChangeFontToArial": {
+   "label": "Set Font to Arial",
+   "tip": "",
+   "group": "Misc/MiscModify",
+   "menu": "Misc > Modify",
+   "panel": "MiscModify",
+   "toolbar": "MiscModify",
+   "commands": [],
+   "shortcut": ""
+  },
+  "Circle2P": {
+   "label": "2 Points",
+   "tip": "Draw circle from 2 diametrically opposite points",
+   "group": "Draw/Circle",
+   "menu": "Draw > Circle",
+   "panel": "Circle",
+   "toolbar": "Circle",
+   "commands": [
+    "circle2p",
+    "c2"
+   ],
+   "shortcut": ""
+  },
+  "Circle2PR": {
+   "label": "2 Points and Radius",
+   "tip": "Draw circle from 2 points and radius",
+   "group": "Draw/Circle",
+   "menu": "Draw > Circle",
+   "panel": "Circle",
+   "toolbar": "Circle",
+   "commands": [
+    "circleradius",
+    "cd"
+   ],
+   "shortcut": ""
+  },
+  "Circle2TP": {
+   "label": "2 Tangents and Point",
+   "tip": "Draw circle tangential to two entities, through point",
+   "group": "Draw/Circle",
+   "menu": "Draw > Circle",
+   "panel": "Circle",
+   "toolbar": "Circle",
+   "commands": [
+    "circletangent2",
+    "ct2"
+   ],
+   "shortcut": ""
+  },
+  "Circle2TR": {
+   "label": "2 Tangents and Radius",
+   "tip": "Draw circle tangential to two entities with given radius",
+   "group": "Draw/Circle",
+   "menu": "Draw > Circle",
+   "panel": "Circle",
+   "toolbar": "Circle",
+   "commands": [
+    "circletangent2radius",
+    "ctr"
+   ],
+   "shortcut": ""
+  },
+  "Circle3P": {
+   "label": "3 Points",
+   "tip": "Draw circle from 3 points",
+   "group": "Draw/Circle",
+   "menu": "Draw > Circle",
+   "panel": "Circle",
+   "toolbar": "Circle",
+   "commands": [
+    "Circle3P",
+    "c3"
+   ],
+   "shortcut": ""
+  },
+  "Circle3T": {
+   "label": "3 Tangents",
+   "tip": "Draw circle tangential to three entities",
+   "group": "Draw/Circle",
+   "menu": "Draw > Circle",
+   "panel": "Circle",
+   "toolbar": "Circle",
+   "commands": [
+    "circletangent3",
+    "ct3"
+   ],
+   "shortcut": ""
+  },
+  "CircleCD": {
+   "label": "Center, Diameter",
+   "tip": "Draw circle from center and diameter",
+   "group": "Draw/Circle",
+   "menu": "Draw > Circle",
+   "panel": "Circle",
+   "toolbar": "Circle",
+   "commands": [
+    "circlediameter",
+    "ca"
+   ],
+   "shortcut": ""
+  },
+  "CircleCP": {
+   "label": "Center, Point",
+   "tip": "Draw circle from center and point on circle",
+   "group": "Draw/Circle",
+   "menu": "Draw > Circle",
+   "panel": "Circle",
+   "toolbar": "Circle",
+   "commands": [
+    "circle",
+    "ci"
+   ],
+   "shortcut": ""
+  },
+  "CircleCR": {
+   "label": "Center, Radius",
+   "tip": "Draw circle from center and radius",
+   "group": "Draw/Circle",
+   "menu": "Draw > Circle",
+   "panel": "Circle",
+   "toolbar": "Circle",
+   "commands": [
+    "circlecr",
+    "cr"
+   ],
+   "shortcut": ""
+  },
+  "CircleConcentric": {
+   "label": "Concentric (with Distance)",
+   "tip": "Draw concentric circle",
+   "group": "Draw/Circle",
+   "menu": "Draw > Circle",
+   "panel": "Circle",
+   "toolbar": "Circle",
+   "commands": [
+    "circleconcentric",
+    "cc"
+   ],
+   "shortcut": ""
+  },
+  "CircleConcentricThrough": {
+   "label": "Concentric (through Point)",
+   "tip": "Draw concentric circle through point",
+   "group": "Draw/Circle",
+   "menu": "Draw > Circle",
+   "panel": "Circle",
+   "toolbar": "Circle",
+   "commands": [
+    "circleconcentricthrough",
+    "cg"
+   ],
+   "shortcut": ""
+  },
+  "CircleT2P": {
+   "label": "Tangent and 2 Points",
+   "tip": "Draw circle through two points and tangential to one entity",
+   "group": "Draw/Circle",
+   "menu": "Draw > Circle",
+   "panel": "Circle",
+   "toolbar": "Circle",
+   "commands": [
+    "circletangent2p",
+    "ct1"
+   ],
+   "shortcut": ""
+  },
+  "CircleTPR": {
+   "label": "Tangent, Point, Radius",
+   "tip": "Draw circle tangential to entity, through point with radius",
+   "group": "Draw/Circle",
+   "menu": "Draw > Circle",
+   "panel": "Circle",
+   "toolbar": "Circle",
+   "commands": [
+    "circletangentpointradius",
+    "ctp"
+   ],
+   "shortcut": ""
+  },
+  "CloseFile": {
+   "label": "Close",
+   "tip": "",
+   "group": "File",
+   "menu": "File",
+   "panel": "File",
+   "toolbar": "File",
+   "commands": [
+    "close"
+   ],
+   "shortcut": "Ctrl+F4"
+  },
+  "CommandLineFocus": {
+   "label": "Focus on Command Line",
+   "tip": "",
+   "group": "View",
+   "menu": "View",
+   "panel": "View",
+   "toolbar": "View",
+   "commands": [],
+   "shortcut": "Space"
+  },
+  "ConvertUnit": {
+   "label": "Convert Drawing Unit",
+   "tip": "Convert drawing to a different drawing unit",
+   "group": "Edit",
+   "menu": "Edit",
+   "panel": "Edit",
+   "toolbar": "Edit",
+   "commands": [
+    "convertunit",
+    "cu"
+   ],
+   "shortcut": ""
+  },
+  "Copy": {
+   "label": "Copy",
+   "tip": "",
+   "group": "Edit",
+   "menu": "Edit",
+   "panel": "Edit",
+   "toolbar": "Edit",
+   "commands": [
+    "copy",
+    "cp"
+   ],
+   "shortcut": "Ctrl+C"
+  },
+  "CopyWithReference": {
+   "label": "Copy with Reference",
+   "tip": "",
+   "group": "Edit",
+   "menu": "Edit",
+   "panel": "Edit",
+   "toolbar": "Edit",
+   "commands": [
+    "copywithreference",
+    "rc"
+   ],
+   "shortcut": "Ctrl+Shift+C"
+  },
+  "Counter": {
+   "label": "Counter",
+   "tip": "Auto increment number",
+   "group": "Misc/MiscDraw",
+   "menu": "Misc > Draw",
+   "panel": "MiscDraw",
+   "toolbar": "MiscDraw",
+   "commands": [
+    "counter",
+    "c12"
+   ],
+   "shortcut": ""
+  },
+  "CreateBlock": {
+   "label": "Create Block from Selection",
+   "tip": "",
+   "group": "Block",
+   "menu": "Block",
+   "panel": "Block",
+   "toolbar": "Block",
+   "commands": [
+    "blockcreate",
+    "bc"
+   ],
+   "shortcut": ""
+  },
+  "Cross": {
+   "label": "Centerline Cross",
+   "tip": "Draw centerline cross in arcs, circles or ellipses",
+   "group": "Misc/MiscDraw",
+   "menu": "Misc > Draw",
+   "panel": "MiscDraw",
+   "toolbar": "MiscDraw",
+   "commands": [
+    "cross",
+    "cs"
+   ],
+   "shortcut": ""
+  },
+  "Cut": {
+   "label": "Cut",
+   "tip": "",
+   "group": "Edit",
+   "menu": "Edit",
+   "panel": "Edit",
+   "toolbar": "Edit",
+   "commands": [
+    "cut"
+   ],
+   "shortcut": "Ctrl+X"
+  },
+  "CutWithReference": {
+   "label": "Cut with Reference",
+   "tip": "",
+   "group": "Edit",
+   "menu": "Edit",
+   "panel": "Edit",
+   "toolbar": "Edit",
+   "commands": [
+    "cutwithreference",
+    "rt"
+   ],
+   "shortcut": "Ctrl+Shift+X"
+  },
+  "Delete": {
+   "label": "Delete",
+   "tip": "",
+   "group": "Edit",
+   "menu": "Edit",
+   "panel": "Edit",
+   "toolbar": "Edit",
+   "commands": [
+    "delete",
+    "er"
+   ],
+   "shortcut": "Del"
+  },
+  "DeselectAll": {
+   "label": "Deselect All",
+   "tip": "Deselect all entities",
+   "group": "Select",
+   "menu": "Select",
+   "panel": "Select",
+   "toolbar": "Select",
+   "commands": [
+    "deselectall",
+    "tn"
+   ],
+   "shortcut": "Ctrl+K"
+  },
+  "DeselectBlockReferences": {
+   "label": "Deselect Block References",
+   "tip": "",
+   "group": "Block",
+   "menu": "Block",
+   "panel": "Block",
+   "toolbar": "Block",
+   "commands": [
+    "blockdeselect",
+    "deselectblock",
+    "bx"
+   ],
+   "shortcut": ""
+  },
+  "DeselectLayer": {
+   "label": "Deselect Layer Entities",
+   "tip": "",
+   "group": "Layer",
+   "menu": "Layer",
+   "panel": "Layer",
+   "toolbar": "Layer",
+   "commands": [
+    "layerdeselect",
+    "deselectlayer",
+    "y-",
+    "yd"
+   ],
+   "shortcut": ""
+  },
+  "DimAligned": {
+   "label": "Aligned",
+   "tip": "Draw aligned dimension",
+   "group": "Draw/Dimension",
+   "menu": "Dimension",
+   "panel": "Dimension",
+   "toolbar": "Dimension",
+   "commands": [
+    "dimaligned",
+    "da"
+   ],
+   "shortcut": ""
+  },
+  "DimAngular": {
+   "label": "Angular",
+   "tip": "Draw angular dimension",
+   "group": "Draw/Dimension",
+   "menu": "Dimension",
+   "panel": "Dimension",
+   "toolbar": "Dimension",
+   "commands": [
+    "dimangular",
+    "dn"
+   ],
+   "shortcut": ""
+  },
+  "DimDiametric": {
+   "label": "Diametric",
+   "tip": "Draw diametric dimension",
+   "group": "Draw/Dimension",
+   "menu": "Dimension",
+   "panel": "Dimension",
+   "toolbar": "Dimension",
+   "commands": [
+    "dimdia",
+    "dimdiametric",
+    "dd"
+   ],
+   "shortcut": ""
+  },
+  "DimHorizontal": {
+   "label": "Horizontal",
+   "tip": "Draw horizontal dimension",
+   "group": "Draw/Dimension",
+   "menu": "Dimension",
+   "panel": "Dimension",
+   "toolbar": "Dimension",
+   "commands": [
+    "dimhor",
+    "dimhorizontal",
+    "dh"
+   ],
+   "shortcut": ""
+  },
+  "DimOrdinate": {
+   "label": "Ordinate (X/Y)",
+   "tip": "Draw ordinate dimension",
+   "group": "Draw/Dimension",
+   "menu": "Dimension",
+   "panel": "Dimension",
+   "toolbar": "Dimension",
+   "commands": [
+    "dimordinate",
+    "do"
+   ],
+   "shortcut": ""
+  },
+  "DimRadial": {
+   "label": "Radial",
+   "tip": "Draw radial dimension",
+   "group": "Draw/Dimension",
+   "menu": "Dimension",
+   "panel": "Dimension",
+   "toolbar": "Dimension",
+   "commands": [
+    "dimrad",
+    "dimradial",
+    "dr"
+   ],
+   "shortcut": ""
+  },
+  "DimRegen": {
+   "label": "Reset Label Position",
+   "tip": "",
+   "group": "Draw/Dimension",
+   "menu": "Dimension",
+   "panel": "Dimension",
+   "toolbar": "Dimension",
+   "commands": [
+    "dimregen",
+    "ds"
+   ],
+   "shortcut": ""
+  },
+  "DimRotated": {
+   "label": "Rotated (Linear)",
+   "tip": "Draw linear dimension at a fixed angle",
+   "group": "Draw/Dimension",
+   "menu": "Dimension",
+   "panel": "Dimension",
+   "toolbar": "Dimension",
+   "commands": [
+    "dimlinear",
+    "dimrotated",
+    "dl"
+   ],
+   "shortcut": ""
+  },
+  "DimVertical": {
+   "label": "Vertical",
+   "tip": "Draw vertical dimension",
+   "group": "Draw/Dimension",
+   "menu": "Dimension",
+   "panel": "Dimension",
+   "toolbar": "Dimension",
+   "commands": [
+    "dimver",
+    "dimvertical",
+    "dv"
+   ],
+   "shortcut": ""
+  },
+  "DisplayDistanceAngle": {
+   "label": "Display Distance/Angle",
+   "tip": "",
+   "group": "View",
+   "menu": "View",
+   "panel": "View",
+   "toolbar": "View",
+   "commands": [],
+   "shortcut": "F8"
+  },
+  "Divide": {
+   "label": "Divide",
+   "tip": "",
+   "group": "Modify",
+   "menu": "Modify",
+   "panel": "Modify",
+   "toolbar": "Modify",
+   "commands": [
+    "divide",
+    "di"
+   ],
+   "shortcut": ""
+  },
+  "DraftMode": {
+   "label": "Draft Mode",
+   "tip": "",
+   "group": "View",
+   "menu": "View",
+   "panel": "View",
+   "toolbar": "View",
+   "commands": [
+    "draftmode",
+    "df"
+   ],
+   "shortcut": ""
+  },
+  "Draw": {
+   "label": "Drawing Tools",
+   "tip": "",
+   "group": "Draw",
+   "menu": "",
+   "panel": "",
+   "toolbar": "",
+   "commands": [],
+   "shortcut": ""
+  },
+  "DrawBoundingBox": {
+   "label": "Draw Bounding Box",
+   "tip": "",
+   "group": "Misc/MiscDraw",
+   "menu": "Misc > Draw",
+   "panel": "",
+   "toolbar": "",
+   "commands": [
+    "boundingbox"
+   ],
+   "shortcut": ""
+  },
+  "DrawFmsLanes": {
+   "label": "Draw Fms Lanes",
+   "tip": "Рисуване на ленти за FMS (ребра)",
+   "group": "Misc/MiscDraw",
+   "menu": "Misc > Draw",
+   "panel": "MiscDraw",
+   "toolbar": "MiscDraw",
+   "commands": [
+    "fms_lanes",
+    "pf"
+   ],
+   "shortcut": ""
+  },
+  "DrawFromCSV": {
+   "label": "Draw from CSV",
+   "tip": "Draws entities based on textual entries in a CSV file",
+   "group": "Misc/MiscIO",
+   "menu": "Misc > Import/Export",
+   "panel": "MiscIO",
+   "toolbar": "MiscIO",
+   "commands": [
+    "drawcsv",
+    "dcsv"
+   ],
+   "shortcut": ""
+  },
+  "DrawOrder": {
+   "label": "Draw Order",
+   "tip": "",
+   "group": "Modify",
+   "menu": "",
+   "panel": "",
+   "toolbar": "",
+   "commands": [],
+   "shortcut": ""
+  },
+  "DrawPolyline": {
+   "label": "Draw Polyline",
+   "tip": "Draw polyline with line and arc segments",
+   "group": "Draw/Polyline",
+   "menu": "Draw > Polyline",
+   "panel": "Polyline",
+   "toolbar": "Polyline",
+   "commands": [
+    "polyline",
+    "pl"
+   ],
+   "shortcut": ""
+  },
+  "DrawingPreferences": {
+   "label": "Drawing Preferences",
+   "tip": "",
+   "group": "Edit",
+   "menu": "Edit",
+   "panel": "Edit",
+   "toolbar": "Edit",
+   "commands": [
+    "drawingpreferences"
+   ],
+   "shortcut": "Ctrl+I"
+  },
+  "Duplicate": {
+   "label": "Duplicate",
+   "tip": "",
+   "group": "Edit",
+   "menu": "Edit",
+   "panel": "Edit",
+   "toolbar": "Edit",
+   "commands": [
+    "duplicate",
+    "dp"
+   ],
+   "shortcut": ""
+  },
+  "EditBlock": {
+   "label": "Edit Block",
+   "tip": "Edit contents of selected block",
+   "group": "Block",
+   "menu": "Block",
+   "panel": "Block",
+   "toolbar": "Block",
+   "commands": [
+    "blockedit",
+    "be"
+   ],
+   "shortcut": ""
+  },
+  "EditFromReference": {
+   "label": "Edit Block from Reference",
+   "tip": "",
+   "group": "Block",
+   "menu": "Block",
+   "panel": "Block",
+   "toolbar": "Block",
+   "commands": [
+    "blockeditfromreference",
+    "bd"
+   ],
+   "shortcut": ""
+  },
+  "EditHatch": {
+   "label": "Edit Hatch",
+   "tip": "",
+   "group": "Modify",
+   "menu": "Modify",
+   "panel": "Modify",
+   "toolbar": "Modify",
+   "commands": [
+    "edithatch",
+    "modifyhatch",
+    "mh"
+   ],
+   "shortcut": ""
+  },
+  "EditLayer": {
+   "label": "Edit Layer",
+   "tip": "",
+   "group": "Layer",
+   "menu": "Layer",
+   "panel": "Layer",
+   "toolbar": "Layer",
+   "commands": [
+    "layeredit",
+    "ye"
+   ],
+   "shortcut": ""
+  },
+  "EditMainDrawing": {
+   "label": "Return to Main Drawing",
+   "tip": "",
+   "group": "Block",
+   "menu": "Block",
+   "panel": "Block",
+   "toolbar": "Block",
+   "commands": [
+    "editmain",
+    "em"
+   ],
+   "shortcut": ""
+  },
+  "EditText": {
+   "label": "Edit Text",
+   "tip": "Edit text",
+   "group": "Modify",
+   "menu": "Modify",
+   "panel": "Modify",
+   "toolbar": "Modify",
+   "commands": [
+    "edittext",
+    "modifytext",
+    "mt"
+   ],
+   "shortcut": ""
+  },
+  "EllipseArcCPPA": {
+   "label": "Ellipse Arc",
+   "tip": "Draw ellipse arc from center, major point, ratio and angles",
+   "group": "Draw/Ellipse",
+   "menu": "Draw > Ellipse",
+   "panel": "Ellipse",
+   "toolbar": "Ellipse",
+   "commands": [
+    "ellipsearc",
+    "ea"
+   ],
+   "shortcut": ""
+  },
+  "EllipseCPP": {
+   "label": "Ellipse (Center, Point, Ratio)",
+   "tip": "Draw full ellipse from center, major point and ratio",
+   "group": "Draw/Ellipse",
+   "menu": "Draw > Ellipse",
+   "panel": "Ellipse",
+   "toolbar": "Ellipse",
+   "commands": [
+    "ellipse",
+    "ep"
+   ],
+   "shortcut": ""
+  },
+  "EllipseDD": {
+   "label": "Ellipse with Diameters",
+   "tip": "Draw ellipse with position and diameters",
+   "group": "Draw/Ellipse",
+   "menu": "Draw > Ellipse",
+   "panel": "Ellipse",
+   "toolbar": "Ellipse",
+   "commands": [
+    "ellipsediameters",
+    "ed"
+   ],
+   "shortcut": ""
+  },
+  "EllipseOffset": {
+   "label": "Parallel Curve (with Distance)",
+   "tip": "Draw parallel curve to ellipse",
+   "group": "Draw/Ellipse",
+   "menu": "Draw > Ellipse",
+   "panel": "Ellipse",
+   "toolbar": "Ellipse",
+   "commands": [
+    "ellipseoffset",
+    "ec"
+   ],
+   "shortcut": ""
+  },
+  "EllipseOffsetThrough": {
+   "label": "Parallel Curve (through Point)",
+   "tip": "Draw parallel curve to ellipse through point",
+   "group": "Draw/Ellipse",
+   "menu": "Draw > Ellipse",
+   "panel": "Ellipse",
+   "toolbar": "Ellipse",
+   "commands": [
+    "ellipseoffsetthrough",
+    "eg"
+   ],
+   "shortcut": ""
+  },
+  "EllipseRR": {
+   "label": "Ellipse with Radii",
+   "tip": "Draw ellipse with position and radii",
+   "group": "Draw/Ellipse",
+   "menu": "Draw > Ellipse",
+   "panel": "Ellipse",
+   "toolbar": "Ellipse",
+   "commands": [
+    "ellipseradii",
+    "ei"
+   ],
+   "shortcut": ""
+  },
+  "Esc": {
+   "label": "Escape",
+   "tip": "",
+   "group": "Edit",
+   "menu": "Edit",
+   "panel": "",
+   "toolbar": "",
+   "commands": [
+    "escape"
+   ],
+   "shortcut": "Esc"
+  },
+  "Explode": {
+   "label": "Explode",
+   "tip": "",
+   "group": "Modify",
+   "menu": "Modify",
+   "panel": "Modify",
+   "toolbar": "Modify",
+   "commands": [
+    "explode",
+    "xp"
+   ],
+   "shortcut": ""
+  },
+  "FlipHorizontal": {
+   "label": "Flip Horizontal",
+   "tip": "",
+   "group": "Modify",
+   "menu": "Modify",
+   "panel": "Modify",
+   "toolbar": "Modify",
+   "commands": [
+    "fliphorizontally",
+    "fh"
+   ],
+   "shortcut": ""
+  },
+  "FlipVertical": {
+   "label": "Flip Vertical",
+   "tip": "",
+   "group": "Modify",
+   "menu": "Modify",
+   "panel": "Modify",
+   "toolbar": "Modify",
+   "commands": [
+    "flipvertically",
+    "fv"
+   ],
+   "shortcut": ""
+  },
+  "FlushBackLog": {
+   "label": "Flush Undo History",
+   "tip": "",
+   "group": "Misc/MiscModify",
+   "menu": "Misc > Modify",
+   "panel": "MiscModify",
+   "toolbar": "MiscModify",
+   "commands": [],
+   "shortcut": ""
+  },
+  "HatchFromSelection": {
+   "label": "Hatch from Selection",
+   "tip": "Create hatch or solid fill from selected boundary",
+   "group": "Draw/Hatch",
+   "menu": "Draw > Hatch",
+   "panel": "Hatch",
+   "toolbar": "Hatch",
+   "commands": [
+    "hatch",
+    "ha"
+   ],
+   "shortcut": ""
+  },
+  "HideAllBlocks": {
+   "label": "Hide All Blocks",
+   "tip": "",
+   "group": "Block",
+   "menu": "Block",
+   "panel": "Block",
+   "toolbar": "Block",
+   "commands": [
+    "blockhideAll"
+   ],
+   "shortcut": ""
+  },
+  "HideAllLayers": {
+   "label": "Hide All Layers",
+   "tip": "",
+   "group": "Layer",
+   "menu": "Layer",
+   "panel": "Layer",
+   "toolbar": "Layer",
+   "commands": [
+    "layerhideall",
+    "yh"
+   ],
+   "shortcut": ""
+  },
+  "Image": {
+   "label": "Insert Bitmap",
+   "tip": "",
+   "group": "Draw",
+   "menu": "Draw",
+   "panel": "Main",
+   "toolbar": "Draw",
+   "commands": [
+    "insertbitmap",
+    "bitmap",
+    "im"
+   ],
+   "shortcut": ""
+  },
+  "ImportFile": {
+   "label": "Import",
+   "tip": "",
+   "group": "File",
+   "menu": "File",
+   "panel": "File",
+   "toolbar": "File",
+   "commands": [
+    "import"
+   ],
+   "shortcut": "Ctrl+Shift+I"
+  },
+  "ImportPoints": {
+   "label": "Import Points",
+   "tip": "",
+   "group": "Misc/MiscIO",
+   "menu": "Misc > Import/Export",
+   "panel": "MiscIO",
+   "toolbar": "MiscIO",
+   "commands": [],
+   "shortcut": ""
+  },
+  "InfoAngle": {
+   "label": "Angle",
+   "tip": "",
+   "group": "Information",
+   "menu": "Info",
+   "panel": "Information",
+   "toolbar": "Information",
+   "commands": [
+    "infoangle",
+    "ia"
+   ],
+   "shortcut": ""
+  },
+  "InfoArcCircleArea": {
+   "label": "Arc/Circle/Ellipse Area",
+   "tip": "",
+   "group": "Information",
+   "menu": "Info",
+   "panel": "Information",
+   "toolbar": "Information",
+   "commands": [
+    "acearea",
+    "ic"
+   ],
+   "shortcut": ""
+  },
+  "InfoArea": {
+   "label": "Polygonal Area",
+   "tip": "",
+   "group": "Information",
+   "menu": "Info",
+   "panel": "Information",
+   "toolbar": "Information",
+   "commands": [
+    "infoarea",
+    "ir"
+   ],
+   "shortcut": ""
+  },
+  "InfoBearing": {
+   "label": "Bearing / Azimuth",
+   "tip": "",
+   "group": "Misc/MiscInformation",
+   "menu": "Misc > Information",
+   "panel": "MiscInformation",
+   "toolbar": "MiscInformation",
+   "commands": [],
+   "shortcut": ""
+  },
+  "InfoDistanceEE": {
+   "label": "Distance Entity to Entity",
+   "tip": "",
+   "group": "Information",
+   "menu": "Info",
+   "panel": "Information",
+   "toolbar": "Information",
+   "commands": [
+    "infodistee",
+    "in"
+   ],
+   "shortcut": ""
+  },
+  "InfoDistanceEP": {
+   "label": "Distance Entity to Point",
+   "tip": "",
+   "group": "Information",
+   "menu": "Info",
+   "panel": "Information",
+   "toolbar": "Information",
+   "commands": [
+    "infodistep",
+    "ie"
+   ],
+   "shortcut": ""
+  },
+  "InfoDistancePP": {
+   "label": "Distance Point to Point",
+   "tip": "",
+   "group": "Information",
+   "menu": "Info",
+   "panel": "Information",
+   "toolbar": "Information",
+   "commands": [
+    "infodist",
+    "ip"
+   ],
+   "shortcut": ""
+  },
+  "InfoPosition": {
+   "label": "Position",
+   "tip": "",
+   "group": "Information",
+   "menu": "Info",
+   "panel": "Information",
+   "toolbar": "Information",
+   "commands": [
+    "infopos",
+    "io"
+   ],
+   "shortcut": ""
+  },
+  "InfoPositionPol": {
+   "label": "Polar Position",
+   "tip": "",
+   "group": "Information",
+   "menu": "Info",
+   "panel": "Information",
+   "toolbar": "Information",
+   "commands": [
+    "infopospol",
+    "il"
+   ],
+   "shortcut": ""
+  },
+  "InfoPositionPolRel": {
+   "label": "Relative Polar Position",
+   "tip": "",
+   "group": "Information",
+   "menu": "Info",
+   "panel": "Information",
+   "toolbar": "Information",
+   "commands": [
+    "infopospolrel",
+    "it"
+   ],
+   "shortcut": ""
+  },
+  "InfoPositionRel": {
+   "label": "Relative Position",
+   "tip": "",
+   "group": "Information",
+   "menu": "Info",
+   "panel": "Information",
+   "toolbar": "Information",
+   "commands": [
+    "infoposrel",
+    "iv"
+   ],
+   "shortcut": ""
+  },
+  "InsertBlock": {
+   "label": "Insert Block",
+   "tip": "",
+   "group": "Block",
+   "menu": "Block",
+   "panel": "Block",
+   "toolbar": "Block",
+   "commands": [
+    "blockinsert",
+    "minsert",
+    "insert",
+    "bi"
+   ],
+   "shortcut": ""
+  },
+  "InsertBlockItem": {
+   "label": "Insert Block",
+   "tip": "",
+   "group": "Block",
+   "menu": "",
+   "panel": "",
+   "toolbar": "",
+   "commands": [],
+   "shortcut": ""
+  },
+  "InsertScriptItem": {
+   "label": "Insert Script",
+   "tip": "",
+   "group": "Block",
+   "menu": "",
+   "panel": "",
+   "toolbar": "",
+   "commands": [],
+   "shortcut": ""
+  },
+  "InvertSelection": {
+   "label": "Invert Selection",
+   "tip": "Invert the current selection",
+   "group": "Select",
+   "menu": "Select",
+   "panel": "Select",
+   "toolbar": "Select",
+   "commands": [
+    "selectinvert",
+    "invertselection",
+    "ti"
+   ],
+   "shortcut": ""
+  },
+  "IsoProject": {
+   "label": "Isometric Projection",
+   "tip": "",
+   "group": "Projection/IsometricProjection",
+   "menu": "Modify > Projection",
+   "panel": "Projection",
+   "toolbar": "Projection",
+   "commands": [
+    "isometric",
+    "pj"
+   ],
+   "shortcut": ""
+  },
+  "IsometricGridLeft": {
+   "label": "Left Projection",
+   "tip": "",
+   "group": "View/IsometricView",
+   "menu": "View",
+   "panel": "View",
+   "toolbar": "IsometricView",
+   "commands": [
+    "isometricgridleft",
+    "jl"
+   ],
+   "shortcut": ""
+  },
+  "IsometricGridOff": {
+   "label": "Isometric Grid Off",
+   "tip": "",
+   "group": "View/IsometricView",
+   "menu": "View",
+   "panel": "View",
+   "toolbar": "IsometricView",
+   "commands": [
+    "isometricgridoff",
+    "jo"
+   ],
+   "shortcut": ""
+  },
+  "IsometricGridRight": {
+   "label": "Right Projection",
+   "tip": "",
+   "group": "View/IsometricView",
+   "menu": "View",
+   "panel": "View",
+   "toolbar": "IsometricView",
+   "commands": [
+    "isometricgridright",
+    "jr"
+   ],
+   "shortcut": ""
+  },
+  "IsometricGridTop": {
+   "label": "Top Projection",
+   "tip": "",
+   "group": "View/IsometricView",
+   "menu": "View",
+   "panel": "View",
+   "toolbar": "IsometricView",
+   "commands": [
+    "isometricgridtop",
+    "jt"
+   ],
+   "shortcut": ""
+  },
+  "Leader": {
+   "label": "Leader",
+   "tip": "Draw leader (line sequence with arrow)",
+   "group": "Draw/Dimension",
+   "menu": "Dimension",
+   "panel": "Dimension",
+   "toolbar": "Dimension",
+   "commands": [
+    "leader",
+    "dimlea",
+    "de",
+    "ld"
+   ],
+   "shortcut": ""
+  },
+  "LeaderFromText": {
+   "label": "Leader from Selected Text",
+   "tip": "",
+   "group": "Misc/MiscDraw",
+   "menu": "Misc > Draw",
+   "panel": "MiscDraw",
+   "toolbar": "MiscDraw",
+   "commands": [
+    "LeaderFromText",
+    "lftxt"
+   ],
+   "shortcut": ""
+  },
+  "Lengthen": {
+   "label": "Lengthen / Shorten",
+   "tip": "",
+   "group": "Modify",
+   "menu": "Modify",
+   "panel": "Modify",
+   "toolbar": "Modify",
+   "commands": [
+    "lengthen",
+    "shorten",
+    "trimamount",
+    "le"
+   ],
+   "shortcut": ""
+  },
+  "Line2P": {
+   "label": "Line from 2 Points",
+   "tip": "Draw single line or sequence of lines",
+   "group": "Draw/Line",
+   "menu": "Draw > Line",
+   "panel": "Line",
+   "toolbar": "Line",
+   "commands": [
+    "line",
+    "ln",
+    "li",
+    "l"
+   ],
+   "shortcut": ""
+  },
+  "LineAngle": {
+   "label": "Line from Angle",
+   "tip": "Draw line at a given absolute angle",
+   "group": "Draw/Line",
+   "menu": "Draw > Line",
+   "panel": "Line",
+   "toolbar": "Line",
+   "commands": [
+    "lineangle",
+    "la"
+   ],
+   "shortcut": ""
+  },
+  "LineBisector": {
+   "label": "Angle Bisector",
+   "tip": "Draw angle bisector, trisector, ",
+   "group": "Draw/Line",
+   "menu": "Draw > Line",
+   "panel": "Line",
+   "toolbar": "Line",
+   "commands": [
+    "linebisector",
+    "bisector",
+    "lb"
+   ],
+   "shortcut": ""
+  },
+  "LineBoxJoint": {
+   "label": "Box Joint from 2 Points",
+   "tip": "Draw Box Joint Fingers, Slots and Tennons",
+   "group": "Misc/MiscDraw",
+   "menu": "Misc > Draw",
+   "panel": "MiscDraw",
+   "toolbar": "MiscDraw",
+   "commands": [
+    "boxjoint",
+    "bxj"
+   ],
+   "shortcut": ""
+  },
+  "LineDove": {
+   "label": "Dovetail Joint from 2 Points",
+   "tip": "Draw a dovetail joint",
+   "group": "Misc/MiscDraw",
+   "menu": "Misc > Draw",
+   "panel": "MiscDraw",
+   "toolbar": "MiscDraw",
+   "commands": [
+    "dovetail"
+   ],
+   "shortcut": ""
+  },
+  "LineFreehand": {
+   "label": "Freehand Line",
+   "tip": "Draw freehand line",
+   "group": "Draw/Line",
+   "menu": "Draw > Line",
+   "panel": "Line",
+   "toolbar": "Line",
+   "commands": [
+    "linefree",
+    "freehand",
+    "lf"
+   ],
+   "shortcut": ""
+  },
+  "LineHorizontal": {
+   "label": "Horizontal Line",
+   "tip": "Draw horizontal line",
+   "group": "Draw/Line",
+   "menu": "Draw > Line",
+   "panel": "Line",
+   "toolbar": "Line",
+   "commands": [
+    "linehorizontal",
+    "lh"
+   ],
+   "shortcut": ""
+  },
+  "LineOrthogonal": {
+   "label": "Orthogonal",
+   "tip": "Draw line orthogonal to base entity",
+   "group": "Draw/Line",
+   "menu": "Draw > Line",
+   "panel": "Line",
+   "toolbar": "Line",
+   "commands": [
+    "lineorthogonal",
+    "lo"
+   ],
+   "shortcut": ""
+  },
+  "LineOrthogonalTangent": {
+   "label": "Orthogonal / Tangent",
+   "tip": "Draw line orthogonal to line and tangent to circle, arc or ellipse",
+   "group": "Draw/Line",
+   "menu": "Draw > Line",
+   "panel": "Line",
+   "toolbar": "Line",
+   "commands": [
+    "lineorthogonaltangent",
+    "orthotangent"
+   ],
+   "shortcut": ""
+  },
+  "LineParallel": {
+   "label": "Parallel (with Distance)",
+   "tip": "Draw parallel to existing line or concentric arc, circle",
+   "group": "Draw/Line",
+   "menu": "Draw > Line",
+   "panel": "Line",
+   "toolbar": "Line",
+   "commands": [
+    "lineparallel",
+    "lineoffset",
+    "parallel",
+    "par"
+   ],
+   "shortcut": ""
+  },
+  "LineParallelThrough": {
+   "label": "Parallel (through Point)",
+   "tip": "Draw parallel line or concentric arc or circle through a given point",
+   "group": "Draw/Line",
+   "menu": "Draw > Line",
+   "panel": "Line",
+   "toolbar": "Line",
+   "commands": [
+    "lineparallelthrough",
+    "lineoffsetthrough",
+    "parallelthrough",
+    "lg"
+   ],
+   "shortcut": ""
+  },
+  "LineRadicalAxis": {
+   "label": "Radical Axis of 2 Circles",
+   "tip": "",
+   "group": "Misc/MiscDraw",
+   "menu": "Misc > Draw",
+   "panel": "MiscDraw",
+   "toolbar": "MiscDraw",
+   "commands": [],
+   "shortcut": ""
+  },
+  "LineRelativeAngle": {
+   "label": "Relative Angle",
+   "tip": "Draw line with relative angle to base entity",
+   "group": "Draw/Line",
+   "menu": "Draw > Line",
+   "panel": "Line",
+   "toolbar": "Line",
+   "commands": [
+    "linerelativeangle",
+    "lr"
+   ],
+   "shortcut": ""
+  },
+  "LineSimilarityAxes": {
+   "label": "Similarity Axes of 3 Circles",
+   "tip": "",
+   "group": "Misc/MiscDraw",
+   "menu": "Misc > Draw",
+   "panel": "MiscDraw",
+   "toolbar": "MiscDraw",
+   "commands": [],
+   "shortcut": ""
+  },
+  "LineTangent1": {
+   "label": "Tangent (Point, Circle)",
+   "tip": "Draw tangent (point, circle)",
+   "group": "Draw/Line",
+   "menu": "Draw > Line",
+   "panel": "Line",
+   "toolbar": "Line",
+   "commands": [
+    "linetangent",
+    "tangent",
+    "lt1"
+   ],
+   "shortcut": ""
+  },
+  "LineTangent2": {
+   "label": "Tangent (Two Circles)",
+   "tip": "Draw tangent (circle, circle)",
+   "group": "Draw/Line",
+   "menu": "Draw > Line",
+   "panel": "Line",
+   "toolbar": "Line",
+   "commands": [
+    "linetangent2",
+    "tangent2",
+    "lt2"
+   ],
+   "shortcut": ""
+  },
+  "LineVertical": {
+   "label": "Vertical Line",
+   "tip": "Draw vertical line",
+   "group": "Draw/Line",
+   "menu": "Draw > Line",
+   "panel": "Line",
+   "toolbar": "Line",
+   "commands": [
+    "linevertical",
+    "lv"
+   ],
+   "shortcut": ""
+  },
+  "LinetypeMode": {
+   "label": "Screen-based Linetypes",
+   "tip": "",
+   "group": "View",
+   "menu": "View",
+   "panel": "View",
+   "toolbar": "View",
+   "commands": [
+    "screenlinetype",
+    "nl"
+   ],
+   "shortcut": ""
+  },
+  "LockAllLayers": {
+   "label": "Lock All Layers",
+   "tip": "",
+   "group": "Layer",
+   "menu": "Layer",
+   "panel": "Layer",
+   "toolbar": "Layer",
+   "commands": [
+    "layerlockall",
+    "yk"
+   ],
+   "shortcut": ""
+  },
+  "LockRelativeZero": {
+   "label": "Lock Relative Zero",
+   "tip": "",
+   "group": "Snap",
+   "menu": "Snap",
+   "panel": "Snap",
+   "toolbar": "Snap",
+   "commands": [
+    "lockrelativezero",
+    "rl"
+   ],
+   "shortcut": ""
+  },
+  "Mirror": {
+   "label": "Mirror",
+   "tip": "",
+   "group": "Modify",
+   "menu": "Modify",
+   "panel": "Modify",
+   "toolbar": "Modify",
+   "commands": [
+    "mirror",
+    "mi"
+   ],
+   "shortcut": ""
+  },
+  "MolImport": {
+   "label": "Leetro MOL Import",
+   "tip": "",
+   "group": "Misc/MiscIO",
+   "menu": "Misc > Import/Export",
+   "panel": "MiscIO",
+   "toolbar": "MiscIO",
+   "commands": [
+    "molimport"
+   ],
+   "shortcut": ""
+  },
+  "NewFile": {
+   "label": "New",
+   "tip": "",
+   "group": "File",
+   "menu": "File",
+   "panel": "File",
+   "toolbar": "File",
+   "commands": [
+    "new"
+   ],
+   "shortcut": "Ctrl+N"
+  },
+  "Offset": {
+   "label": "Offset (with Distance)",
+   "tip": "Offset line, arc, circle or ellipse",
+   "group": "Modify",
+   "menu": "Modify",
+   "panel": "Modify",
+   "toolbar": "Modify",
+   "commands": [
+    "offset",
+    "of"
+   ],
+   "shortcut": ""
+  },
+  "OffsetThrough": {
+   "label": "Offset (through Point)",
+   "tip": "Offset line, arc, circle or ellipse through point",
+   "group": "Modify",
+   "menu": "Modify",
+   "panel": "Modify",
+   "toolbar": "Modify",
+   "commands": [
+    "offsetthrough",
+    "oh"
+   ],
+   "shortcut": ""
+  },
+  "OpenFile": {
+   "label": "Open",
+   "tip": "Open an existing drawing",
+   "group": "File",
+   "menu": "File",
+   "panel": "File",
+   "toolbar": "File",
+   "commands": [
+    "open"
+   ],
+   "shortcut": "Ctrl+O"
+  },
+  "PanZoom": {
+   "label": "Pan Zoom",
+   "tip": "",
+   "group": "View/Zoom",
+   "menu": "View > Zoom",
+   "panel": "Zoom",
+   "toolbar": "View",
+   "commands": [
+    "zoompan",
+    "zp"
+   ],
+   "shortcut": ""
+  },
+  "Paste": {
+   "label": "Paste",
+   "tip": "",
+   "group": "Edit",
+   "menu": "Edit",
+   "panel": "Edit",
+   "toolbar": "Edit",
+   "commands": [
+    "paste",
+    "ps"
+   ],
+   "shortcut": "Ctrl+V"
+  },
+  "PdfExport": {
+   "label": "PDF Export",
+   "tip": "Exports the current drawing as PDF",
+   "group": "File",
+   "menu": "File",
+   "panel": "File",
+   "toolbar": "File",
+   "commands": [
+    "pdf"
+   ],
+   "shortcut": ""
+  },
+  "Point1P": {
+   "label": "Single Point",
+   "tip": "Draw single point",
+   "group": "Draw/Point",
+   "menu": "Draw > Point",
+   "panel": "Point",
+   "toolbar": "Point",
+   "commands": [
+    "point",
+    "po"
+   ],
+   "shortcut": ""
+  },
+  "PointPole": {
+   "label": "Pole of Line and Circle",
+   "tip": "",
+   "group": "Misc/MiscDraw",
+   "menu": "Misc > Draw",
+   "panel": "MiscDraw",
+   "toolbar": "MiscDraw",
+   "commands": [],
+   "shortcut": ""
+  },
+  "PointPowerCenter": {
+   "label": "Power Center of Three Circles",
+   "tip": "",
+   "group": "Misc/MiscDraw",
+   "menu": "Misc > Draw",
+   "panel": "MiscDraw",
+   "toolbar": "MiscDraw",
+   "commands": [],
+   "shortcut": ""
+  },
+  "PolylineBreakSymbol": {
+   "label": "Polyline break symbol from 2 points",
+   "tip": "Draw a polyline break symbol from 2 points",
+   "group": "Misc/MiscDraw",
+   "menu": "Misc > Draw",
+   "panel": "MiscDraw",
+   "toolbar": "MiscDraw",
+   "commands": [
+    "pbreaksymbol",
+    "pbrksym"
+   ],
+   "shortcut": ""
+  },
+  "PreviousView": {
+   "label": "Previous View",
+   "tip": "",
+   "group": "View/Zoom",
+   "menu": "View > Zoom",
+   "panel": "Zoom",
+   "toolbar": "View",
+   "commands": [
+    "zoomprevious",
+    "zv"
+   ],
+   "shortcut": ""
+  },
+  "Print": {
+   "label": "Print",
+   "tip": "Print current drawing",
+   "group": "File",
+   "menu": "File",
+   "panel": "File",
+   "toolbar": "File",
+   "commands": [
+    "print"
+   ],
+   "shortcut": "Ctrl+P"
+  },
+  "PrintCurrentView": {
+   "label": "Print Current View",
+   "tip": "Print current view",
+   "group": "File",
+   "menu": "File",
+   "panel": "File",
+   "toolbar": "File",
+   "commands": [
+    "printview"
+   ],
+   "shortcut": "Ctrl+Alt+P"
+  },
+  "PrintPreview": {
+   "label": "Print Preview",
+   "tip": "Preview how current drawing would be printed",
+   "group": "File",
+   "menu": "File",
+   "panel": "File",
+   "toolbar": "File",
+   "commands": [
+    "printpreview"
+   ],
+   "shortcut": "Ctrl+Shift+P"
+  },
+  "Redo": {
+   "label": "Redo",
+   "tip": "",
+   "group": "Edit",
+   "menu": "Edit",
+   "panel": "Edit",
+   "toolbar": "Edit",
+   "commands": [
+    "redo",
+    "uu"
+   ],
+   "shortcut": "Ctrl+Y"
+  },
+  "ReloadLinetypes": {
+   "label": "Reload Linetype Definitions",
+   "tip": "",
+   "group": "Misc/MiscModify",
+   "menu": "Misc > Modify",
+   "panel": "MiscModify",
+   "toolbar": "MiscModify",
+   "commands": [],
+   "shortcut": ""
+  },
+  "RemoveBlock": {
+   "label": "Remove Block",
+   "tip": "",
+   "group": "Block",
+   "menu": "Block",
+   "panel": "Block",
+   "toolbar": "Block",
+   "commands": [
+    "blockremove",
+    "br"
+   ],
+   "shortcut": ""
+  },
+  "RemoveLayer": {
+   "label": "Delete Layer",
+   "tip": "",
+   "group": "Layer",
+   "menu": "Layer",
+   "panel": "Layer",
+   "toolbar": "Layer",
+   "commands": [
+    "layerdelete",
+    "yr"
+   ],
+   "shortcut": ""
+  },
+  "RenameBlock": {
+   "label": "Rename Block",
+   "tip": "",
+   "group": "Block",
+   "menu": "Block",
+   "panel": "Block",
+   "toolbar": "Block",
+   "commands": [
+    "blockrename",
+    "bn"
+   ],
+   "shortcut": ""
+  },
+  "RestrictAngleLength": {
+   "label": "Restrict Angle or Length",
+   "tip": "",
+   "group": "Snap",
+   "menu": "Snap",
+   "panel": "Snap",
+   "toolbar": "Snap",
+   "commands": [
+    "restrictanglelength",
+    "el"
+   ],
+   "shortcut": ""
+  },
+  "RestrictHorizontal": {
+   "label": "Restrict Horizontally",
+   "tip": "",
+   "group": "Snap",
+   "menu": "Snap",
+   "panel": "Snap",
+   "toolbar": "Snap",
+   "commands": [
+    "restricthorizontal",
+    "eh"
+   ],
+   "shortcut": ""
+  },
+  "RestrictOff": {
+   "label": "Restrictions Off",
+   "tip": "",
+   "group": "Snap",
+   "menu": "Snap",
+   "panel": "Snap",
+   "toolbar": "Snap",
+   "commands": [
+    "restrictoff",
+    "en"
+   ],
+   "shortcut": ""
+  },
+  "RestrictOrthogonal": {
+   "label": "Restrict Orthogonally",
+   "tip": "",
+   "group": "Snap",
+   "menu": "Snap",
+   "panel": "Snap",
+   "toolbar": "Snap",
+   "commands": [
+    "restrictorthogonal",
+    "eo"
+   ],
+   "shortcut": ""
+  },
+  "RestrictVertical": {
+   "label": "Restrict Vertically",
+   "tip": "",
+   "group": "Snap",
+   "menu": "Snap",
+   "panel": "Snap",
+   "toolbar": "Snap",
+   "commands": [
+    "restrictvertical",
+    "ev"
+   ],
+   "shortcut": ""
+  },
+  "Reverse": {
+   "label": "Reverse",
+   "tip": "",
+   "group": "Modify",
+   "menu": "Modify",
+   "panel": "Modify",
+   "toolbar": "Modify",
+   "commands": [
+    "reverse",
+    "rv"
+   ],
+   "shortcut": ""
+  },
+  "Rotate": {
+   "label": "Rotate",
+   "tip": "",
+   "group": "Modify",
+   "menu": "Modify",
+   "panel": "Modify",
+   "toolbar": "Modify",
+   "commands": [
+    "rotate",
+    "ro"
+   ],
+   "shortcut": ""
+  },
+  "Rotate2": {
+   "label": "Rotate Two",
+   "tip": "",
+   "group": "Modify",
+   "menu": "Modify",
+   "panel": "Modify",
+   "toolbar": "Modify",
+   "commands": [
+    "rotate2",
+    "r2"
+   ],
+   "shortcut": ""
+  },
+  "Round": {
+   "label": "Round",
+   "tip": "",
+   "group": "Modify",
+   "menu": "Modify",
+   "panel": "Modify",
+   "toolbar": "Modify",
+   "commands": [
+    "round",
+    "rn"
+   ],
+   "shortcut": ""
+  },
+  "Save": {
+   "label": "Save",
+   "tip": "",
+   "group": "File",
+   "menu": "File",
+   "panel": "File",
+   "toolbar": "File",
+   "commands": [
+    "save"
+   ],
+   "shortcut": "Ctrl+S"
+  },
+  "SaveAs": {
+   "label": "Save As",
+   "tip": "",
+   "group": "File",
+   "menu": "File",
+   "panel": "File",
+   "toolbar": "File",
+   "commands": [
+    "saveas"
+   ],
+   "shortcut": "Ctrl+Shift+S"
+  },
+  "Scale": {
+   "label": "Scale",
+   "tip": "",
+   "group": "Modify",
+   "menu": "Modify",
+   "panel": "Modify",
+   "toolbar": "Modify",
+   "commands": [
+    "scale",
+    "sz"
+   ],
+   "shortcut": ""
+  },
+  "SelectAll": {
+   "label": "Select All",
+   "tip": "Select all visible entities",
+   "group": "Select",
+   "menu": "Select",
+   "panel": "Select",
+   "toolbar": "Select",
+   "commands": [
+    "selectall",
+    "ta"
+   ],
+   "shortcut": "Ctrl+A"
+  },
+  "SelectBlockReferences": {
+   "label": "Select Block References",
+   "tip": "",
+   "group": "Block",
+   "menu": "Block",
+   "panel": "Block",
+   "toolbar": "Block",
+   "commands": [
+    "blockselect",
+    "selectblock",
+    "bk"
+   ],
+   "shortcut": ""
+  },
+  "SelectByColor": {
+   "label": "By Color",
+   "tip": "Select all objects of a color",
+   "group": "Misc/MiscSelect",
+   "menu": "Misc > Select",
+   "panel": "MiscSelect",
+   "toolbar": "MiscSelect",
+   "commands": [],
+   "shortcut": ""
+  },
+  "SelectByHandle": {
+   "label": "By Handle",
+   "tip": "",
+   "group": "Misc/MiscSelect",
+   "menu": "Misc > Select",
+   "panel": "MiscSelect",
+   "toolbar": "MiscSelect",
+   "commands": [],
+   "shortcut": ""
+  },
+  "SelectContour": {
+   "label": "(De-)Select Contour",
+   "tip": "(De-)Select connected entities",
+   "group": "Select",
+   "menu": "Select",
+   "panel": "Select",
+   "toolbar": "Select",
+   "commands": [
+    "selectcontour",
+    "tc"
+   ],
+   "shortcut": ""
+  },
+  "SelectIntersectedEntities": {
+   "label": "(De-)Select Intersected Entities",
+   "tip": "(De-)Select all entities intersected by a line",
+   "group": "Select",
+   "menu": "Select",
+   "panel": "Select",
+   "toolbar": "Select",
+   "commands": [
+    "selectintersected",
+    "tx",
+    "ux"
+   ],
+   "shortcut": ""
+  },
+  "SelectLayer": {
+   "label": "Select Layer Entities",
+   "tip": "",
+   "group": "Layer",
+   "menu": "Layer",
+   "panel": "Layer",
+   "toolbar": "Layer",
+   "commands": [
+    "layerselect",
+    "selectlayer",
+    "yc"
+   ],
+   "shortcut": ""
+  },
+  "SelectLayerByEntity": {
+   "label": "(De-)Select Layer",
+   "tip": "(De-)Select all entities on the same layer",
+   "group": "Select",
+   "menu": "Select",
+   "panel": "Select",
+   "toolbar": "Select",
+   "commands": [
+    "selectlayerbyentity",
+    "tl"
+   ],
+   "shortcut": ""
+  },
+  "SelectRectangle": {
+   "label": "(De-)Select Rectangular Area",
+   "tip": "(De-)Select all entities inside a rectangle",
+   "group": "Select",
+   "menu": "Select",
+   "panel": "Select",
+   "toolbar": "Select",
+   "commands": [
+    "selectrectangle",
+    "selectwindow",
+    "tr",
+    "tw"
+   ],
+   "shortcut": ""
+  },
+  "SetRelativeZero": {
+   "label": "Set Relative Zero",
+   "tip": "",
+   "group": "Snap",
+   "menu": "Snap",
+   "panel": "Snap",
+   "toolbar": "Snap",
+   "commands": [
+    "setrelativezero",
+    "rz"
+   ],
+   "shortcut": ""
+  },
+  "ShapePolygonAFCP": {
+   "label": "Polygon (Center, Side)",
+   "tip": "Draw regular polygon from center and middle point of side",
+   "group": "Draw/Shape",
+   "menu": "Draw > Shape",
+   "panel": "Shape",
+   "toolbar": "Shape",
+   "commands": [
+    "polygoncs",
+    "pg3"
+   ],
+   "shortcut": ""
+  },
+  "ShapePolygonAFPP": {
+   "label": "Polygon (Side, Side)",
+   "tip": "Draw regular polygon from middle points of two opposite sides or two opposite corners",
+   "group": "Draw/Shape",
+   "menu": "Draw > Shape",
+   "panel": "Shape",
+   "toolbar": "Shape",
+   "commands": [
+    "polygonss",
+    "pg4"
+   ],
+   "shortcut": ""
+  },
+  "ShapePolygonCP": {
+   "label": "Polygon (Center, Corner)",
+   "tip": "Draw regular polygon from center and corner point",
+   "group": "Draw/Shape",
+   "menu": "Draw > Shape",
+   "panel": "Shape",
+   "toolbar": "Shape",
+   "commands": [
+    "linepolygon",
+    "polygon",
+    "pg1"
+   ],
+   "shortcut": ""
+  },
+  "ShapePolygonPP": {
+   "label": "Polygon (2 Points of Side)",
+   "tip": "Draw regular polygon from end points of one side",
+   "group": "Draw/Shape",
+   "menu": "Draw > Shape",
+   "panel": "Shape",
+   "toolbar": "Shape",
+   "commands": [
+    "linepolygon2",
+    "polygon2",
+    "pg2"
+   ],
+   "shortcut": ""
+  },
+  "ShapeRectanglePP": {
+   "label": "Rectangle",
+   "tip": "Draw rectangle from two corners",
+   "group": "Draw/Shape",
+   "menu": "Draw > Shape",
+   "panel": "Shape",
+   "toolbar": "Shape",
+   "commands": [
+    "rectangle",
+    "linerectangle",
+    "rect",
+    "re"
+   ],
+   "shortcut": ""
+  },
+  "ShapeRectangleSize": {
+   "label": "Rectangle with Size",
+   "tip": "Draw rectangle with position and size",
+   "group": "Draw/Shape",
+   "menu": "Draw > Shape",
+   "panel": "Shape",
+   "toolbar": "Shape",
+   "commands": [
+    "rectanglesize",
+    "linerectanglesize",
+    "rs"
+   ],
+   "shortcut": ""
+  },
+  "ShowActiveLayer": {
+   "label": "Show Only Active",
+   "tip": "",
+   "group": "Layer",
+   "menu": "Layer",
+   "panel": "Layer",
+   "toolbar": "Layer",
+   "commands": [
+    "layershowactive",
+    "yo"
+   ],
+   "shortcut": ""
+  },
+  "ShowAllBlocks": {
+   "label": "Show All Blocks",
+   "tip": "",
+   "group": "Block",
+   "menu": "Block",
+   "panel": "Block",
+   "toolbar": "Block",
+   "commands": [
+    "blockshowAll",
+    "bs"
+   ],
+   "shortcut": ""
+  },
+  "ShowAllLayers": {
+   "label": "Show All Layers",
+   "tip": "",
+   "group": "Layer",
+   "menu": "Layer",
+   "panel": "Layer",
+   "toolbar": "Layer",
+   "commands": [
+    "layershowall",
+    "ys"
+   ],
+   "shortcut": ""
+  },
+  "SnapAuto": {
+   "label": "Auto",
+   "tip": "",
+   "group": "Snap",
+   "menu": "Snap",
+   "panel": "Snap",
+   "toolbar": "Snap",
+   "commands": [
+    "snapauto",
+    "sa"
+   ],
+   "shortcut": ""
+  },
+  "SnapCenter": {
+   "label": "Center",
+   "tip": "",
+   "group": "Snap",
+   "menu": "Snap",
+   "panel": "Snap",
+   "toolbar": "Snap",
+   "commands": [
+    "snapcenter",
+    "sc"
+   ],
+   "shortcut": ""
+  },
+  "SnapCoordinate": {
+   "label": "Coordinate",
+   "tip": "",
+   "group": "Snap",
+   "menu": "Snap",
+   "panel": "Snap",
+   "toolbar": "Snap",
+   "commands": [
+    "snapcoordinate",
+    "sx"
+   ],
+   "shortcut": ""
+  },
+  "SnapCoordinatePolar": {
+   "label": "Polar Coordinate",
+   "tip": "",
+   "group": "Snap",
+   "menu": "Snap",
+   "panel": "Snap",
+   "toolbar": "Snap",
+   "commands": [
+    "snappolar",
+    "so"
+   ],
+   "shortcut": ""
+  },
+  "SnapDistance": {
+   "label": "Distance",
+   "tip": "",
+   "group": "Snap",
+   "menu": "Snap",
+   "panel": "Snap",
+   "toolbar": "Snap",
+   "commands": [
+    "snapdistance",
+    "sd"
+   ],
+   "shortcut": ""
+  },
+  "SnapDistanceManual": {
+   "label": "Distance Manual",
+   "tip": "Snap distance between 2 points",
+   "group": "Snap",
+   "menu": "Snap",
+   "panel": "Snap",
+   "toolbar": "Snap",
+   "commands": [
+    "snapdistancemanual",
+    "sh"
+   ],
+   "shortcut": ""
+  },
+  "SnapEnd": {
+   "label": "End",
+   "tip": "",
+   "group": "Snap",
+   "menu": "Snap",
+   "panel": "Snap",
+   "toolbar": "Snap",
+   "commands": [
+    "snapend",
+    "se"
+   ],
+   "shortcut": ""
+  },
+  "SnapFree": {
+   "label": "Free",
+   "tip": "",
+   "group": "Snap",
+   "menu": "Snap",
+   "panel": "Snap",
+   "toolbar": "Snap",
+   "commands": [
+    "snapfree",
+    "sf"
+   ],
+   "shortcut": ""
+  },
+  "SnapGrid": {
+   "label": "Grid",
+   "tip": "",
+   "group": "Snap",
+   "menu": "Snap",
+   "panel": "Snap",
+   "toolbar": "Snap",
+   "commands": [
+    "snapgrid",
+    "sg"
+   ],
+   "shortcut": ""
+  },
+  "SnapIntersection": {
+   "label": "Intersection",
+   "tip": "",
+   "group": "Snap",
+   "menu": "Snap",
+   "panel": "Snap",
+   "toolbar": "Snap",
+   "commands": [
+    "snapintersection",
+    "si"
+   ],
+   "shortcut": ""
+  },
+  "SnapIntersectionManual": {
+   "label": "Intersection Manual",
+   "tip": "",
+   "group": "Snap",
+   "menu": "Snap",
+   "panel": "Snap",
+   "toolbar": "Snap",
+   "commands": [
+    "snapintersectionmanual",
+    "sy"
+   ],
+   "shortcut": ""
+  },
+  "SnapMiddle": {
+   "label": "Middle",
+   "tip": "",
+   "group": "Snap",
+   "menu": "Snap",
+   "panel": "Snap",
+   "toolbar": "Snap",
+   "commands": [
+    "snapmiddle",
+    "sm"
+   ],
+   "shortcut": ""
+  },
+  "SnapMiddleManual": {
+   "label": "Middle Manual",
+   "tip": "",
+   "group": "Snap",
+   "menu": "Snap",
+   "panel": "Snap",
+   "toolbar": "Snap",
+   "commands": [
+    "snapmiddlemanual",
+    "sn"
+   ],
+   "shortcut": ""
+  },
+  "SnapOnEntity": {
+   "label": "On Entity",
+   "tip": "",
+   "group": "Snap",
+   "menu": "Snap",
+   "panel": "Snap",
+   "toolbar": "Snap",
+   "commands": [
+    "snaponentity",
+    "st"
+   ],
+   "shortcut": ""
+  },
+  "SnapPerpendicular": {
+   "label": "Perpendicular",
+   "tip": "",
+   "group": "Snap",
+   "menu": "Snap",
+   "panel": "Snap",
+   "toolbar": "Snap",
+   "commands": [
+    "snapperpendicular",
+    "su"
+   ],
+   "shortcut": ""
+  },
+  "SnapReference": {
+   "label": "Reference",
+   "tip": "",
+   "group": "Snap",
+   "menu": "Snap",
+   "panel": "Snap",
+   "toolbar": "Snap",
+   "commands": [
+    "snapreference",
+    "sr"
+   ],
+   "shortcut": ""
+  },
+  "SnapSelectionCenter": {
+   "label": "Center of Selection",
+   "tip": "",
+   "group": "Snap",
+   "menu": "Snap",
+   "panel": "Snap",
+   "toolbar": "Snap",
+   "commands": [
+    "snapselectioncenter",
+    "sk"
+   ],
+   "shortcut": ""
+  },
+  "SnapTangential": {
+   "label": "Tangential",
+   "tip": "",
+   "group": "Snap",
+   "menu": "Snap",
+   "panel": "Snap",
+   "toolbar": "Snap",
+   "commands": [
+    "snaptangential",
+    "sb"
+   ],
+   "shortcut": ""
+  },
+  "SnapXManual": {
+   "label": "X/Y from Points",
+   "tip": "",
+   "group": "Snap",
+   "menu": "Snap",
+   "panel": "Snap",
+   "toolbar": "Snap",
+   "commands": [
+    "px"
+   ],
+   "shortcut": ""
+  },
+  "SnapYManual": {
+   "label": "Y/X from Points",
+   "tip": "",
+   "group": "Snap",
+   "menu": "Snap",
+   "panel": "Snap",
+   "toolbar": "Snap",
+   "commands": [
+    "py"
+   ],
+   "shortcut": ""
+  },
+  "SplineControlPoints": {
+   "label": "Spline (Control Points)",
+   "tip": "Draw spline from control points",
+   "group": "Draw/Spline",
+   "menu": "Draw > Spline",
+   "panel": "Spline",
+   "toolbar": "Spline",
+   "commands": [
+    "spline",
+    "sp"
+   ],
+   "shortcut": ""
+  },
+  "SplineToLine": {
+   "label": "Convert Straight Splines to Lines",
+   "tip": "",
+   "group": "Misc/MiscModify",
+   "menu": "Misc > Modify",
+   "panel": "MiscModify",
+   "toolbar": "MiscModify",
+   "commands": [],
+   "shortcut": ""
+  },
+  "Stretch": {
+   "label": "Stretch",
+   "tip": "",
+   "group": "Modify",
+   "menu": "Modify",
+   "panel": "Modify",
+   "toolbar": "Modify",
+   "commands": [
+    "stretch",
+    "ss"
+   ],
+   "shortcut": ""
+  },
+  "SvgImport": {
+   "label": "SVG Import",
+   "tip": "",
+   "group": "File",
+   "menu": "File",
+   "panel": "File",
+   "toolbar": "File",
+   "commands": [
+    "svgimport"
+   ],
+   "shortcut": ""
+  },
+  "Text": {
+   "label": "Text",
+   "tip": "Draw text",
+   "group": "Draw",
+   "menu": "Draw",
+   "panel": "Main",
+   "toolbar": "Draw",
+   "commands": [
+    "text",
+    "te"
+   ],
+   "shortcut": ""
+  },
+  "TextAlignedLeader": {
+   "label": "Text Aligned Leader",
+   "tip": "",
+   "group": "Misc/MiscDraw",
+   "menu": "Misc > Draw",
+   "panel": "MiscDraw",
+   "toolbar": "MiscDraw",
+   "commands": [
+    "textalignedleader",
+    "tal"
+   ],
+   "shortcut": ""
+  },
+  "TextAlong": {
+   "label": "Text Along Entity",
+   "tip": "Draw text along an entity",
+   "group": "Misc/MiscDraw",
+   "menu": "Misc > Draw",
+   "panel": "MiscDraw",
+   "toolbar": "MiscDraw",
+   "commands": [
+    "textalong",
+    "tg"
+   ],
+   "shortcut": ""
+  },
+  "ToBack": {
+   "label": "Send to Back",
+   "tip": "",
+   "group": "Modify/DrawOrder",
+   "menu": "Modify > Draw Order",
+   "panel": "Modify",
+   "toolbar": "Modify",
+   "commands": [
+    "toback",
+    "mb"
+   ],
+   "shortcut": ""
+  },
+  "ToFront": {
+   "label": "Bring to Front",
+   "tip": "",
+   "group": "Modify/DrawOrder",
+   "menu": "Modify > Draw Order",
+   "panel": "Modify",
+   "toolbar": "Modify",
+   "commands": [
+    "tofront",
+    "mf"
+   ],
+   "shortcut": ""
+  },
+  "ToggleBlockVisibility": {
+   "label": "Toggle Visibility",
+   "tip": "",
+   "group": "Block",
+   "menu": "Block",
+   "panel": "Block",
+   "toolbar": "Block",
+   "commands": [
+    "blocktogglevisibility",
+    "bv"
+   ],
+   "shortcut": ""
+  },
+  "ToggleGrid": {
+   "label": "Grid",
+   "tip": "",
+   "group": "View",
+   "menu": "View",
+   "panel": "View",
+   "toolbar": "View",
+   "commands": [],
+   "shortcut": ""
+  },
+  "ToggleLayerLock": {
+   "label": "Toggle Lock Status",
+   "tip": "",
+   "group": "Layer",
+   "menu": "Layer",
+   "panel": "Layer",
+   "toolbar": "Layer",
+   "commands": [
+    "layertogglelock",
+    "yl"
+   ],
+   "shortcut": ""
+  },
+  "ToggleLayerVisibility": {
+   "label": "Toggle Visibility",
+   "tip": "",
+   "group": "Layer",
+   "menu": "Layer",
+   "panel": "Layer",
+   "toolbar": "Layer",
+   "commands": [
+    "layertogglevisibility",
+    "yv"
+   ],
+   "shortcut": ""
+  },
+  "ToolMatrixFocus": {
+   "label": "Focus on Tool Matrix",
+   "tip": "",
+   "group": "View",
+   "menu": "View",
+   "panel": "View",
+   "toolbar": "View",
+   "commands": [],
+   "shortcut": "Ctrl+Shift+Space"
+  },
+  "Translate": {
+   "label": "Move / Copy",
+   "tip": "Move or copy entities once or multiple times",
+   "group": "Modify",
+   "menu": "Modify",
+   "panel": "Modify",
+   "toolbar": "Modify",
+   "commands": [
+    "move",
+    "mv"
+   ],
+   "shortcut": ""
+  },
+  "TranslateRotate": {
+   "label": "Move and Rotate",
+   "tip": "",
+   "group": "Modify",
+   "menu": "Modify",
+   "panel": "Modify",
+   "toolbar": "Modify",
+   "commands": [
+    "moverotate",
+    "mr"
+   ],
+   "shortcut": ""
+  },
+  "Trim": {
+   "label": "Trim",
+   "tip": "",
+   "group": "Modify",
+   "menu": "Modify",
+   "panel": "Modify",
+   "toolbar": "Modify",
+   "commands": [
+    "trim",
+    "extend",
+    "rm",
+    "xt"
+   ],
+   "shortcut": ""
+  },
+  "TrimBoth": {
+   "label": "Trim Both",
+   "tip": "",
+   "group": "Modify",
+   "menu": "Modify",
+   "panel": "Modify",
+   "toolbar": "Modify",
+   "commands": [
+    "trim2",
+    "extend2",
+    "tm"
+   ],
+   "shortcut": ""
+  },
+  "Undo": {
+   "label": "Undo",
+   "tip": "",
+   "group": "Edit",
+   "menu": "Edit",
+   "panel": "Edit",
+   "toolbar": "Edit",
+   "commands": [
+    "undo",
+    "oops"
+   ],
+   "shortcut": "Ctrl+Z"
+  },
+  "UnlockAllLayers": {
+   "label": "Unlock All Layers",
+   "tip": "",
+   "group": "Layer",
+   "menu": "Layer",
+   "panel": "Layer",
+   "toolbar": "Layer",
+   "commands": [
+    "layerunlockall",
+    "yn"
+   ],
+   "shortcut": ""
+  },
+  "WindowZoom": {
+   "label": "Window Zoom",
+   "tip": "",
+   "group": "View/Zoom",
+   "menu": "View > Zoom",
+   "panel": "Zoom",
+   "toolbar": "View",
+   "commands": [
+    "zoomwindow",
+    "zw"
+   ],
+   "shortcut": ""
+  },
+  "XLineHorizontal": {
+   "label": "Horizontal Construction Line",
+   "tip": "Draw horizontal construction line",
+   "group": "Misc/MiscDraw",
+   "menu": "Misc > Draw",
+   "panel": "MiscDraw",
+   "toolbar": "MiscDraw",
+   "commands": [
+    "xlinehorizontal",
+    "xh"
+   ],
+   "shortcut": ""
+  },
+  "XLineVertical": {
+   "label": "Vertical Construction Line",
+   "tip": "Draw vertical construction line",
+   "group": "Misc/MiscDraw",
+   "menu": "Misc > Draw",
+   "panel": "MiscDraw",
+   "toolbar": "MiscDraw",
+   "commands": [
+    "xlinevertical",
+    "xv"
+   ],
+   "shortcut": ""
+  },
+  "ZoomIn": {
+   "label": "Zoom In",
+   "tip": "",
+   "group": "View/Zoom",
+   "menu": "View > Zoom",
+   "panel": "Zoom",
+   "toolbar": "View",
+   "commands": [
+    "zoomin"
+   ],
+   "shortcut": "+"
+  },
+  "ZoomOut": {
+   "label": "Zoom Out",
+   "tip": "",
+   "group": "View/Zoom",
+   "menu": "View > Zoom",
+   "panel": "Zoom",
+   "toolbar": "View",
+   "commands": [
+    "zoomout"
+   ],
+   "shortcut": "-"
+  },
+  "ZoomToSelection": {
+   "label": "Zoom to Selection",
+   "tip": "",
+   "group": "View/Zoom",
+   "menu": "View > Zoom",
+   "panel": "Zoom",
+   "toolbar": "View",
+   "commands": [
+    "zoomselection",
+    "zs"
+   ],
+   "shortcut": ""
+  }
+ }
+}

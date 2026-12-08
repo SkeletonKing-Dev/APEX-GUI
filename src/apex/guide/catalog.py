@@ -60,14 +60,75 @@ def _load_freecad():
 
 FREECAD, FREECAD_TOOLBARS, FREECAD_GROUPED, FREECAD_TOOLS, FREECAD_WORKBENCHES, FREECAD_CORE = _load_freecad()
 
+# ----- QCAD ------------------------------------------------------------------------------------------
+# Generated from a real QCAD (tools/update_qcad_commands.py). The id is the action's script class
+# (Line2P); "panel" is the CAD toolbar panel on the left that holds the tool (Line, Circle, Modify...).
+
+QCAD_DATA = Path(__file__).with_name("data") / "qcad_commands.json"
+
+# Always in the prompt: the everyday 2D drafting tools. The rest are retrieved per question.
+QCAD_CORE_IDS = (
+    "NewFile", "Save", "Undo", "Redo", "Delete", "SelectAll", "DeselectAll", "AutoZoom",
+    "Line2P", "LineHorizontal", "LineVertical", "LineAngle", "LineParallel", "DrawPolyline",
+    "ShapeRectanglePP", "ShapeRectangleSize", "CircleCR", "Circle2P", "Circle3P", "ArcCPA", "Arc3P",
+    "Translate", "Rotate", "Scale", "Mirror", "Trim", "Offset", "Round", "Bevel",
+    "DimRotated", "DimHorizontal", "DimVertical", "DimAligned", "DimRadial", "DimDiametric", "DimAngular",
+    "SnapAuto", "SnapFree", "SnapGrid", "SnapEnd", "SnapMiddle", "SnapCenter", "SnapIntersection",
+    "RestrictOrthogonal", "RestrictOff", "AddLayer",
+)
+
+
+# Panels whose button labels only make sense with the panel name ("Center, Radius", "End", "Aligned").
+QCAD_QUALIFIED = ("Circle", "Arc", "Ellipse", "Dimension", "Snap", "Spline", "Point")
+
+
+def qcad_label(info: Dict) -> str:
+    """The label with its panel when the label alone is ambiguous: "Center, Radius" -> "Circle: Center,
+    Radius", while "Line from 2 Points" and "Trim" stay as they are."""
+    label, panel = info["label"], info.get("panel") or ""
+    if panel in QCAD_QUALIFIED and panel.lower() not in label.lower():
+        return "%s: %s" % (panel, label)
+    return label
+
+
+def _load_qcad():
+    """({id: label}, {id: panel}, {id: tool info}, core ids)."""
+    commands = json.loads(QCAD_DATA.read_text(encoding="utf-8"))["commands"]
+    labels = {k: qcad_label(v) for k, v in commands.items()}
+    panels = {k: v.get("panel") or v.get("group", "").split("/")[0] for k, v in commands.items()}
+    tools = {}
+    for k, v in commands.items():
+        words = " ".join([v.get("tip", ""), v.get("menu", ""), " ".join(v.get("commands") or [])])
+        tools[k] = dict(v, label=labels[k], tip=words.strip(), toolbar=panels[k], workbenches=[])
+    return labels, panels, tools, {k for k in QCAD_CORE_IDS if k in commands}
+
+
+QCAD, QCAD_PANELS, QCAD_TOOLS, QCAD_CORE = _load_qcad()
+
+
+def qcad_tools_text(catalog: Dict[str, str], tools: Optional[Dict[str, Dict]] = None) -> str:
+    """QCAD tool list for the prompt: one line per CAD toolbar panel, "id=Label (type: alias)"."""
+    if not catalog:
+        return "  (none)"
+    tools = QCAD_TOOLS if tools is None else tools
+    groups: Dict[str, List[str]] = {}
+    for k in catalog:
+        info = tools.get(k) or {}
+        aliases = info.get("commands") or []
+        short = min(aliases, key=len) if aliases else ""
+        groups.setdefault(info.get("toolbar") or "Other", []).append(
+            "%s=%s%s" % (k, catalog[k], " (type %s)" % short if short else ""))
+    return "\n".join("  %s: %s" % (panel, "; ".join(items)) for panel, items in sorted(groups.items()))
+
+
 APP_NAMES = {"freecad": "FreeCAD 1.x", "autocad": "AutoCAD", "qcad": "QCAD"}
-CATALOGS: Dict[str, Dict[str, str]] = {"freecad": FREECAD}
-TOOLBARS: Dict[str, Dict[str, str]] = {"freecad": FREECAD_TOOLBARS}
-TOOLS: Dict[str, Dict[str, Dict]] = {"freecad": FREECAD_TOOLS}            # full info, for retrieval
-WORKBENCHES: Dict[str, Dict[str, str]] = {"freecad": FREECAD_WORKBENCHES}
-CORE: Dict[str, Set[str]] = {"freecad": FREECAD_CORE}
+CATALOGS: Dict[str, Dict[str, str]] = {"freecad": FREECAD, "qcad": QCAD}
+TOOLBARS: Dict[str, Dict[str, str]] = {"freecad": FREECAD_TOOLBARS, "qcad": QCAD_PANELS}
+TOOLS: Dict[str, Dict[str, Dict]] = {"freecad": FREECAD_TOOLS, "qcad": QCAD_TOOLS}   # full info, for retrieval
+WORKBENCHES: Dict[str, Dict[str, str]] = {"freecad": FREECAD_WORKBENCHES, "qcad": {}}
+CORE: Dict[str, Set[str]] = {"freecad": FREECAD_CORE, "qcad": QCAD_CORE}
 # Base entries a live registry may not list although they exist (drop-down entries, pseudo ids).
-KEEP: Dict[str, Set[str]] = {"freecad": FREECAD_GROUPED | {WORKBENCH_SELECTOR}}
+KEEP: Dict[str, Set[str]] = {"freecad": FREECAD_GROUPED | {WORKBENCH_SELECTOR}, "qcad": set()}
 
 MAX_ADDED = 2000        # buttons from the user's toolbars added (only retrieved ones reach the prompt)
 MAX_LABEL = 60

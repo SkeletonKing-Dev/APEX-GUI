@@ -4,6 +4,7 @@ The report's target for contextual RAG is MRR >= 0.85 within the top 3. Queries 
 eval/queries.json (team-written, learner wording). A hit is any relevant document in the top 3.
 An imported wiki page also counts when it documents a command of a relevant curated document
 (for example the Sketcher_ConstrainSymmetric page for a question answered by freecad/symmetric).
+Each query is ranked for its platform ("platform", default freecad), as the guide does in the app.
 """
 import json
 import time
@@ -13,6 +14,7 @@ from typing import Dict, List
 QUERIES = Path(__file__).with_name("eval") / "queries.json"
 TARGET_MRR = 0.85
 K = 3
+DEFAULT_PLATFORM = "freecad"
 
 
 def load_queries(path=QUERIES) -> List[Dict]:
@@ -44,7 +46,7 @@ def evaluate(kb, queries: List[Dict], modes=("bm25", "vector", "hybrid"), k: int
         rr, hits, misses, t = [], 0, [], time.perf_counter()
         for item in queries:
             docs = []
-            for p in kb.ranked(item["q"], mode=mode):
+            for p in kb.ranked(item["q"], platform=item.get("platform", DEFAULT_PLATFORM), mode=mode):
                 if p.doc not in docs:
                     docs.append(p.doc)
                 if len(docs) == k:

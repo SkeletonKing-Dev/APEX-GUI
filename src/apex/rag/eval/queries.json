@@ -40,5 +40,15 @@
   {"q": "Sketcher_ConstrainDistanceX", "relevant": ["freecad/dimension"]},
   {"q": "bevel an edge at 45 degrees", "relevant": ["freecad/fillet-chamfer"]},
   {"q": "undo my last change", "relevant": ["freecad/new-document"]},
-  {"q": "why did my hole stay at 40 when I made the plate 100 wide", "relevant": ["apex/design-intent", "apex/centred-hole"]}
+  {"q": "why did my hole stay at 40 when I made the plate 100 wide", "relevant": ["apex/design-intent", "apex/centred-hole"]},
+  {"q": "where do I type the size of things", "relevant": ["qcad/command-line", "qcad/interface"], "platform": "qcad"},
+  {"q": "draw the next point 80 to the right of the last one", "relevant": ["qcad/command-line", "qcad/line"], "platform": "qcad"},
+  {"q": "make a hole 10 wide in the middle of the plate", "relevant": ["qcad/circle-arc"], "platform": "qcad"},
+  {"q": "draw an 80 by 50 box", "relevant": ["qcad/rectangle-polygon", "qcad/line"], "platform": "qcad"},
+  {"q": "click exactly on the corner of a line", "relevant": ["qcad/snaps"], "platform": "qcad"},
+  {"q": "cut off the bit of line sticking out past the edge", "relevant": ["qcad/modify"], "platform": "qcad"},
+  {"q": "make a copy of the outline 5 mm inside", "relevant": ["qcad/modify"], "platform": "qcad"},
+  {"q": "show how wide the part is with a measurement", "relevant": ["qcad/dimensions"], "platform": "qcad"},
+  {"q": "put the holes on their own colour", "relevant": ["qcad/layers"], "platform": "qcad"},
+  {"q": "see the whole drawing on screen", "relevant": ["qcad/interface"], "platform": "qcad"}
  ]}

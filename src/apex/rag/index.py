@@ -93,8 +93,9 @@ class KnowledgeBase:
     # ----- search ----------------------------------------------------------------------------
 
     def _eligible(self, platform: Optional[str]) -> List[int]:
-        return [i for i, p in enumerate(self.passages)
-                if platform is None or p.platform in (platform, "any", "apex")]
+        # "apex" passages describe the APEX dock and diagnostic hints, which exist only in FreeCAD.
+        ok = {platform, "any"} | ({"apex"} if platform == "freecad" else set())
+        return [i for i, p in enumerate(self.passages) if platform is None or p.platform in ok]
 
     def ranked(self, query: str, platform: Optional[str] = None, mode: Optional[str] = None,
                depth: int = 30) -> List[Passage]:
