@@ -19,8 +19,8 @@ def test_reads_the_chosen_file_without_touching_the_environment(tmp_path, no_def
     config, path = cloudmodel.cloud_config(str(env), environ)
     assert (config.api_key, config.base_url, config.model) == ("secret", URL, "@cf/openai/gpt-oss-20b")
     assert path == env and environ == {}
-    assert "secret" not in cloudmodel.describe(config, path)
-    assert "api.cloudflare.com" in cloudmodel.describe(config, path)
+    # model, host and file only: never the token
+    assert cloudmodel.describe(config, path) == "@cf/openai/gpt-oss-20b at api.cloudflare.com, from %s" % env
 
 
 def test_environment_wins_over_the_file(tmp_path, no_defaults):
