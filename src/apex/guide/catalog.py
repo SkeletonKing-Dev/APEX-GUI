@@ -92,10 +92,15 @@ def qcad_label(info: Dict) -> str:
 
 
 def qualify_live(platform: str, live: Dict) -> Dict:
-    """A cad_commands message with QCAD labels qualified as in the base list ("Center, Radius" from QCAD
-    becomes "Circle: Center, Radius"), so the live labels do not undo the qualification."""
-    if platform != "qcad" or not live.get("labels"):
+    """A cad_commands message with QCAD or AutoCAD labels qualified as in the base list ("Center, Radius"
+    from QCAD becomes "Circle: Center, Radius", "Linear" from AutoCAD "Dimension: Linear"), so the live
+    labels do not undo the qualification."""
+    if platform not in ("qcad", "autocad") or not live.get("labels"):
         return live
+    if platform == "autocad":
+        labels = {k: autocad_label(k, {"label": str(v), "panel": AUTOCAD_PANELS.get(k, "").split(" > ")[-1]})
+                  for k, v in live["labels"].items()}
+        return dict(live, labels=labels)
     labels = {k: qcad_label({"label": str(v), "panel": QCAD_PANELS.get(k, "")}) for k, v in live["labels"].items()}
     return dict(live, labels=labels)
 
@@ -130,14 +135,78 @@ def qcad_tools_text(catalog: Dict[str, str], tools: Optional[Dict[str, Dict]] = 
     return "\n".join("  %s: %s" % (panel, "; ".join(items)) for panel, items in sorted(groups.items()))
 
 
+# ----- AutoCAD ---------------------------------------------------------------------------------------
+# A curated list for AutoCAD 2025's Drafting & Annotation workspace (data/autocad_commands.json; refresh
+# it from a real AutoCAD with tools/update_autocad_commands.py). The id is AutoCAD's global command name
+# (LINE, CIRCLE): what the user types, what the plugin's CommandWillStart events carry and what its ribbon
+# buttons run. "ribbon" is where the button is, as "tab > panel" (Home > Draw).
+
+AUTOCAD_DATA = Path(__file__).with_name("data") / "autocad_commands.json"
+
+# Always in the prompt: the everyday 2D drafting commands. The rest are retrieved per question.
+AUTOCAD_CORE_IDS = (
+    "QNEW", "QSAVE", "U", "MREDO", "ERASE", "ZOOM", "PAN", "PROPERTIES",
+    "LINE", "PLINE", "CIRCLE", "ARC", "RECTANG", "POLYGON", "HATCH",
+    "MOVE", "COPY", "ROTATE", "MIRROR", "SCALE", "TRIM", "EXTEND", "OFFSET", "FILLET", "CHAMFER",
+    "EXPLODE", "JOIN", "ARRAYRECT", "ARRAYPOLAR",
+    "DIM", "DIMLINEAR", "DIMALIGNED", "DIMANGULAR", "DIMRADIUS", "DIMDIAMETER", "MTEXT",
+    "LAYER", "OSNAP", "ORTHO",
+)
+
+# Ribbon labels that only make sense with their panel ("Create" on the Block panel, "Off" on Layers).
+AUTOCAD_QUALIFIERS = {"Layers": "Layer", "Block": "Block", "Utilities": "Utilities"}
+
+
+def autocad_label(tool: str, info: Dict) -> str:
+    """The ribbon label, qualified when it is ambiguous alone: DIMLINEAR "Linear" -> "Dimension: Linear",
+    BLOCK "Create" -> "Block: Create"; "Line" and "Trim" stay as they are."""
+    label = info["label"]
+    qualifier = "Dimension" if tool.startswith("DIM") else AUTOCAD_QUALIFIERS.get(info.get("panel") or "", "")
+    if qualifier and qualifier.lower() not in label.lower():
+        return "%s: %s" % (qualifier, label)
+    return label
+
+
+def _load_autocad():
+    """({id: label}, {id: ribbon "tab > panel"}, {id: tool info}, core ids)."""
+    commands = json.loads(AUTOCAD_DATA.read_text(encoding="utf-8"))["commands"]
+    labels = {k: autocad_label(k, v) for k, v in commands.items()}
+    ribbon = {k: v.get("ribbon") or v.get("panel") or "" for k, v in commands.items()}
+    tools = {}
+    for k, v in commands.items():
+        words = " ".join([v.get("tip", ""), " ".join(v.get("commands") or [])])
+        tools[k] = dict(v, label=labels[k], tip=words.strip(), toolbar=ribbon[k], workbenches=[])
+    return labels, ribbon, tools, {k for k in AUTOCAD_CORE_IDS if k in commands}
+
+
+AUTOCAD, AUTOCAD_PANELS, AUTOCAD_TOOLS, AUTOCAD_CORE = _load_autocad()
+
+
+def autocad_tools_text(catalog: Dict[str, str], tools: Optional[Dict[str, Dict]] = None) -> str:
+    """AutoCAD tool list for the prompt: one line per ribbon panel, "id=Label (alias)" where an alias is
+    shorter than the command name."""
+    if not catalog:
+        return "  (none)"
+    tools = AUTOCAD_TOOLS if tools is None else tools
+    groups: Dict[str, List[str]] = {}
+    for k in catalog:
+        info = tools.get(k) or {}
+        aliases = [a for a in info.get("commands") or [] if len(a) < len(k)]
+        short = min(aliases, key=len).upper() if aliases else ""
+        groups.setdefault(info.get("toolbar") or "Other", []).append(
+            "%s=%s%s" % (k, catalog[k], " (alias %s)" % short if short else ""))
+    return "\n".join("  %s: %s" % (panel, "; ".join(items)) for panel, items in sorted(groups.items()))
+
+
 APP_NAMES = {"freecad": "FreeCAD 1.x", "autocad": "AutoCAD", "qcad": "QCAD"}
-CATALOGS: Dict[str, Dict[str, str]] = {"freecad": FREECAD, "qcad": QCAD}
-TOOLBARS: Dict[str, Dict[str, str]] = {"freecad": FREECAD_TOOLBARS, "qcad": QCAD_PANELS}
-TOOLS: Dict[str, Dict[str, Dict]] = {"freecad": FREECAD_TOOLS, "qcad": QCAD_TOOLS}   # full info, for retrieval
-WORKBENCHES: Dict[str, Dict[str, str]] = {"freecad": FREECAD_WORKBENCHES, "qcad": {}}
-CORE: Dict[str, Set[str]] = {"freecad": FREECAD_CORE, "qcad": QCAD_CORE}
+CATALOGS: Dict[str, Dict[str, str]] = {"freecad": FREECAD, "qcad": QCAD, "autocad": AUTOCAD}
+TOOLBARS: Dict[str, Dict[str, str]] = {"freecad": FREECAD_TOOLBARS, "qcad": QCAD_PANELS, "autocad": AUTOCAD_PANELS}
+TOOLS: Dict[str, Dict[str, Dict]] = {"freecad": FREECAD_TOOLS, "qcad": QCAD_TOOLS,   # full info, for retrieval
+                                     "autocad": AUTOCAD_TOOLS}
+WORKBENCHES: Dict[str, Dict[str, str]] = {"freecad": FREECAD_WORKBENCHES, "qcad": {}, "autocad": {}}
+CORE: Dict[str, Set[str]] = {"freecad": FREECAD_CORE, "qcad": QCAD_CORE, "autocad": AUTOCAD_CORE}
 # Base entries a live registry may not list although they exist (drop-down entries, pseudo ids).
-KEEP: Dict[str, Set[str]] = {"freecad": FREECAD_GROUPED | {WORKBENCH_SELECTOR}, "qcad": set()}
+KEEP: Dict[str, Set[str]] = {"freecad": FREECAD_GROUPED | {WORKBENCH_SELECTOR}, "qcad": set(), "autocad": set()}
 
 MAX_ADDED = 2000        # buttons from the user's toolbars added (only retrieved ones reach the prompt)
 MAX_LABEL = 60
