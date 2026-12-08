@@ -1,5 +1,5 @@
 """The poster's compass mark and dimensioned sketch, drawn at native scale."""
-from .qt import QtCore, QtGui, QtWidgets
+from PySide6 import QtCore, QtGui, QtWidgets
 
 
 def brand_pixmap(size, *, tile=False):

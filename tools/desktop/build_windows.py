@@ -29,7 +29,6 @@ def build(args):
         embedded[0].write_text(f"{embedded[0].stem}.zip\n.\n../app\n../app/vendor\nimport site\n", encoding="ascii")
         workspace_files("src/apex", app / "apex")
         workspace_files("src/cangi", app / "cangi")
-        workspace_files("plugins/freecad/Cangi/cangi_freecad", app / "cangi_freecad")
         shutil.copy2(HERE / "launch.py", app / "launch.py")
         for package in ("PySide6_Essentials", "shiboken6"):
             wheels = [wheel for wheel in args.wheels.glob("*.whl")

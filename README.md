@@ -116,14 +116,6 @@ The Windows bundle is built using the Python 3.12 x64 embeddable ZIP, MinGW-w64,
 python tools/desktop/build_windows.py python-embed.zip windows-wheels dist/APEX-GUI-Windows-x64.zip
 ```
 
-### FreeCAD workspace
-
-Use **Workspace** in the APEX dock to open a larger window for Chat, Guide, Diagnostic brain,
-Voice, Session report, Settings, How to use and Tutorial. **Back to CAD** returns to the model
-and its native highlights. Press **Ctrl+K** while the workspace is focused to jump to a page.
-The workspace uses the same conversation, active guide step and diagnostic state as the dock.
-The tutorial explains the interface and lets you fill in a sample question before sending it.
-
 Other commands:
 
 | Command | What it does |
@@ -176,7 +168,8 @@ Sketches are sent with their geometry (lines, circles, arcs, the closed outline 
 (the one being edited, else the selected or last one) unless the user asks for a new sketch or none
 exists.
 
-Learner level: **Explain for** in the dock and on the dashboard (mirrored), or `--guide-level`.
+Learner level: in the desktop app (Settings or Profile), **Explain for** on the dashboard, or
+`--guide-level`. It applies to every CAD application; the CAD docks have no level picker.
 *Beginner* (default) spells out every action, including switching workbench and opening the sketch;
 *Intermediate* names them briefly; *Advanced* gives only tool, selection and values. When a step's
 tool is not on screen, FreeCAD's workbench drop-down is highlighted and the dock says which workbench

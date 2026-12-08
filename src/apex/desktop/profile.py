@@ -1,9 +1,13 @@
 """Local desktop profile with the user's guide level and learning progress."""
-from cangi_freecad.panel import GUIDE_LEVELS
-from cangi_freecad.qt import QtWidgets
-from cangi_freecad.workspace import button, card, label
+from PySide6 import QtWidgets
 
-from .learning import SKILLS
+from ..learning import SKILLS
+from .widgets import button, card, label
+
+# The guide's learner levels (apex.guide.prompts.LEVELS); basic is the default. Set here and in Settings,
+# for every CAD application: the CAD docks have no level picker of their own.
+GUIDE_LEVELS = (("Beginner (explain everything)", "basic"), ("Intermediate", "intermediate"),
+                ("Advanced (brief)", "advanced"))
 
 
 class ProfilePage(QtWidgets.QWidget):
