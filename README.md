@@ -290,7 +290,7 @@ Evidence from this milestone is in [docs/evidence](docs/evidence):
 | `codeql.yml` | main, PRs, weekly | security scanning of Python, the dashboard JavaScript and the workflows. |
 
 Dependabot keeps the actions and dev tools current. `main` is protected: changes land through pull
-requests once `CI result` passes. Make a release with `git tag v0.3.0 && git push origin v0.3.0`.
+requests once `CI result` passes. Make a release with `git tag v0.1.0 && git push origin v0.1.0`.
 
 ## Known limits
 

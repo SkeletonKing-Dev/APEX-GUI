@@ -5,4 +5,4 @@
     apex.dashboard   local presentation UI; talks to the brain only through apex.brain.api
     apex.guide       temporary LLM walkthrough, off by default
 """
-__version__ = "0.3.0"
+__version__ = "0.1.0"

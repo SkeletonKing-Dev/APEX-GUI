@@ -1,4 +1,4 @@
-# CD: pushing a tag such as v0.3.0 runs the full CI (FreeCAD included), then publishes a GitHub
+# CD: pushing a tag such as v0.1.0 runs the full CI (FreeCAD included), then publishes a GitHub
 # Release with Python packages, desktop executables, the FreeCAD adapter and verification evidence.
 name: Release
 
