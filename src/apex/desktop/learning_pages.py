@@ -1,10 +1,10 @@
 """Desktop pages for saved conversations and the CAD learning path."""
 import sqlite3
 
-from cangi_freecad.qt import QtCore, QtGui, QtWidgets
-from cangi_freecad.workspace import button, label
+from PySide6 import QtCore, QtGui, QtWidgets
 
-from .learning import BY_ID, SKILLS, STAGES, SkillProgress
+from ..learning import BY_ID, SKILLS, STAGES, SkillProgress
+from .widgets import button, label
 
 
 class ChatHistoryPanel(QtWidgets.QWidget):

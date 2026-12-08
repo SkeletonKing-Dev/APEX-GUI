@@ -1,16 +1,19 @@
-"""Native navigation for the live APEX session in the dock or desktop app."""
+"""The desktop app's main window: sidebar navigation and the pages for the live APEX session."""
 import json
 import platform
 from pathlib import Path
 
+from PySide6 import QtCore, QtGui, QtWidgets
+
 from . import chatview
+from .diagnostics import DiagnosticPanel, HintCard
+from .frames import status_text
 from .mic import Microphone
-from .panel import GUIDE_LEVELS, DiagnosticPanel, HintCard
-from .plan import status_text
-from .qt import QtCore, QtGui, QtWidgets
+from .profile import GUIDE_LEVELS
 from .recorder import MISSING
-from .voice_shortcut import read_shortcut
-from .workspace_visuals import PlateIllustration, brand_pixmap
+from .shortcut import read_shortcut
+from .visuals import PlateIllustration, brand_pixmap
+from .widgets import button, card, label
 
 
 # Drafting colors sampled from the project poster's grid, section panels and CAD inset.
@@ -66,10 +69,6 @@ QFrame#WorkspaceSidebar QPushButton#WorkspaceNav:focus { border-bottom: 1px soli
 QFrame#WorkspaceSidebar QPushButton#WorkspaceNav:checked {
     background: #1d525b; border-left-color: #56a4ff; color: #ffffff; font-weight: 700;
 }
-QFrame#WorkspaceSidebar QPushButton#WorkspaceBack {
-    color: #d5ece8; text-align: left; border-top-color: #37616b;
-}
-QFrame#WorkspaceSidebar QPushButton#WorkspaceBack:hover { background: #194b56; color: #ffffff; }
 QWidget#ApexWorkspace QTabWidget::pane { border: none; border-top: 1px solid #d6e2e6; }
 QWidget#ApexWorkspace QTabBar::tab {
     background: transparent; color: #4d646c; padding: 9px 13px; border-bottom: 2px solid transparent;
@@ -126,7 +125,7 @@ ICONS = dict(zip((key for key, _ in PAGES), ("⌂", "◇", "↳", "◎", "●", 
 REPO = "https://github.com/SkeletonKing-Dev/APEX-GUI"
 FIRST_QUESTION = "How do I create a sketch on the XY plane?"
 TOUR = (
-    ("Open a model", "Return to CAD and open a document. APEX can also give general help without a selection."),
+    ("Open a model", "Open a document in your CAD application, or ask a general question without a CAD connection."),
     ("Ask a question", "In Chat, describe what you want to do. Select a CAD object first if it matters to the answer."),
     ("Follow a guide step", "Choose a step in Guide and return to CAD to see any tool or geometry cue."),
     ("Check a sketch", "Open a supported sketch in edit mode. In Diagnostic brain, state the design relationship and "
@@ -134,47 +133,15 @@ TOUR = (
 )
 
 
-def label(text="", role=None):
-    widget = QtWidgets.QLabel(text)
-    widget.setTextFormat(QtCore.Qt.PlainText)
-    widget.setWordWrap(True)
-    if role:
-        widget.setObjectName(role)
-    return widget
-
-
-def button(text, action, primary=False):
-    widget = QtWidgets.QPushButton(text)
-    if primary:
-        widget.setObjectName("WorkspacePrimary")
-    widget.clicked.connect(lambda *_: action())
-    return widget
-
-
-def card(layout, title, *, role="WorkspaceCard"):
-    frame = QtWidgets.QFrame()
-    frame.setObjectName(role)
-    content = QtWidgets.QVBoxLayout(frame)
-    content.setContentsMargins(0, 14, 14, 13)
-    if role in ("WorkspaceMetricCell", "WorkspaceMetricFirst"):
-        content.setContentsMargins(18 if role == "WorkspaceMetricCell" else 0, 5, 8, 5)
-    content.setSpacing(8)
-    content.addWidget(label(title, "WorkspaceSection"))
-    layout.addWidget(frame)
-    return content
-
-
 class WorkspaceWindow(QtWidgets.QMainWindow):
-    """Larger view of the same guide conversation and scoped diagnostic state as the CAD dock."""
+    """The guide conversation, guide steps and diagnostic state of the APEX session, shared with the CAD docks."""
 
-    def __init__(self, host, on_guide, on_diagnostic, on_voice=None, desktop_settings=None,
+    def __init__(self, on_guide, on_diagnostic, on_voice, desktop_settings,
                  desktop_pages=(), on_new_conversation=None, chat_history=None):
-        super().__init__(host)
-        self.setWindowFlag(QtCore.Qt.Window, True)
-        self.setWindowTitle("APEX-GUI Workspace")
+        super().__init__()
+        self.setWindowTitle("APEX-GUI")
         self.resize(1160, 760)
         self.setMinimumSize(740, 520)
-        self._host = host
         self._on_guide = on_guide
         self._on_diagnostic = on_diagnostic
         self._on_new_conversation = on_new_conversation
@@ -246,10 +213,6 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
             nav.addWidget(item)
             self._nav[key] = item
         nav.addStretch(1)
-        if host is not None:
-            back = button("Back to CAD", self.return_to_cad)
-            back.setObjectName("WorkspaceBack")
-            nav.addWidget(back)
         shell.addWidget(sidebar)
 
         main = QtWidgets.QWidget()
@@ -297,10 +260,7 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
             page.addWidget(widget)
             page.addStretch(1)
         self.show_page("home")
-        if host is None:
-            self.set_desktop_status(False, 0, "Starting the local APEX service…")
-        else:
-            self.set_connected(False)
+        self.set_desktop_status(False, 0, "Starting the local APEX service…")
 
     def _page(self, key, title, blurb=""):
         scroll = QtWidgets.QScrollArea()
@@ -329,8 +289,6 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         self._nav[key].setChecked(True)
         self._stack.setCurrentWidget(self._pages[key])
         self._header.setText(self._routes[key])
-        if key == "voice" and self._host is not None:
-            self.set_voice_shortcut(read_shortcut())
 
     def _page_picker(self):
         keys = list(self._nav)
@@ -339,11 +297,6 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         selection, accepted = QtWidgets.QInputDialog.getItem(self, "Go to page", "Page", names, current, False)
         if accepted:
             self.show_page(keys[names.index(selection)])
-
-    def return_to_cad(self):
-        self.hide()
-        self._host.show()
-        self._host.activateWindow()
 
     def hideEvent(self, event):
         if self._voice is not None:
@@ -542,8 +495,6 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         for control in (self._back, self._next, self._jump, self._stop):
             row.addWidget(control)
         row.addStretch(1)
-        if self._host is not None:
-            row.addWidget(button("View in CAD", self.return_to_cad))
         layout.addLayout(row)
 
     def _can_jump(self, index):
@@ -643,11 +594,7 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         connection = card(layout, "Connection and host")
         self._backend = label()
         connection.addWidget(self._backend)
-        if desktop_settings is None:
-            connection.addWidget(label(f"FreeCAD adapter · {platform.system()}"))
-            connection.addWidget(label("The guide model and voice options are configured when starting APEX."))
-        else:
-            connection.addWidget(desktop_settings)
+        connection.addWidget(desktop_settings)
         layout.addStretch(1)
 
     def _watch_tutorial(self, title, path):
@@ -657,14 +604,10 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
 
     def _help(self):
         layout = self._page("help", "How to use APEX-GUI")
-        connect = ("Open your CAD application with its APEX adapter enabled. Configure the local model in Settings."
-                   if self._host is None else "Start the APEX core with apex run. Add --guide local for a configured "
-                   "local guide or --guide for a configured hosted model.")
         from .tutorial_video import TUTORIALS, VIDEO_DIR
-        layout.addWidget(label(connect))
+        layout.addWidget(label("Open your CAD application with its APEX adapter enabled. "
+                               "Configure the local model in Settings."))
         for key, title, description in TUTORIALS:
-            if self._host is not None and key in {"history", "skills", "profile"}:
-                continue
             clip = VIDEO_DIR / f"{key}.gif"
             section = card(layout, title)
             section.addWidget(label(description))
@@ -728,8 +671,6 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
     def _set_tour(self, index):
         self._tour_index = index
         title, description = TOUR[index]
-        if self._host is None and index == 0:
-            description = "Open a document in your CAD application, or ask a general question without a CAD connection."
         self._tour_title.setText(f"{index + 1} of {len(TOUR)} · {title}")
         self._tour_text.setText(description)
         self._tour_back.setEnabled(index > 0)
@@ -754,17 +695,6 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
 
     def _change_level(self, _index):
         self._send_guide({"action": "level", "level": self._level.currentData()})
-
-    def set_connected(self, online):
-        self._online = online
-        self._set_connection("CAD · Connected" if online else "CAD · Disconnected", online)
-        self._home_state.setText("APEX is connected to FreeCAD." if online else
-                                 "Start APEX to connect this CAD session.")
-        self._ask.setEnabled(online)
-        self._diagnostic.setEnabled(online)
-        if not online and self._voice is not None:
-            self._voice.cancel()
-        self._refresh()
 
     def set_desktop_status(self, running, cad_count, detail):
         self._online = running
@@ -806,7 +736,7 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         scope_text = " / ".join(p for p in (scope.get("document"), scope.get("sketch")) if p)
         self._scope.setText(scope_text or "Open a sketch in edit mode to check it.")
         _, accent_text, accent_tint = ACCENTS.get(self._accent, ACCENTS["Blue"])
-        rendered = chatview.render(state, link_color=accent_text, workspace=True, question_background=accent_tint)
+        rendered = chatview.render(state, link_color=accent_text, question_background=accent_tint)
         if rendered != self._last_chat_html:
             self._last_chat_html = rendered
             self._transcript.setHtml(rendered)

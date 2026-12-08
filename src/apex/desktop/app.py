@@ -12,31 +12,31 @@ from tempfile import TemporaryDirectory
 from pathlib import Path
 from dataclasses import replace
 
-from PySide6 import QtGui
+from PySide6 import QtCore, QtGui, QtWidgets
 
-from cangi_freecad.plan import plan
-from cangi_freecad.qt import QtCore, QtWidgets
-from cangi_freecad.voice_shortcut import MODIFIERS, SHORTCUT_LABEL, SHORTCUT_SETTING, PushToTalkShortcut, chord, read_shortcut
-from cangi_freecad.workspace import WorkspaceWindow, button, label
-from cangi_freecad.workspace_visuals import brand_pixmap
 from cangi import logs
 from cangi.protocol import log_config_frame
 
-from .app import ApexApp
-from .brain.api import BrainAPI
-from .desktop_learning import ChatHistoryPanel, SkillsPage
-from .desktop_options import OptionsEditor
-from .desktop_profile import ProfilePage
-from .history import ChatHistory
-from .lessons import lesson_plan
-from .guide.api import GuideAPI
-from .guide.chat import MAX_TURNS
-from .guideapps import GUIDE_APP_SETTING, GUIDE_APPS, auto_label, guide_app
-from .guide import voice
-from . import voicepack
-from .guide.llm import LLMConfig, LLMError, OpenAICompatClient
-from .cloudmodel import cloud_config, describe as describe_cloud
-from .rag.index import KnowledgeBase
+from ..app import ApexApp
+from ..brain.api import BrainAPI
+from ..history import ChatHistory
+from ..lessons import lesson_plan
+from ..guide.api import GuideAPI
+from ..guide.chat import MAX_TURNS
+from ..guideapps import GUIDE_APP_SETTING, GUIDE_APPS, auto_label, guide_app
+from ..guide import voice
+from .. import voicepack
+from ..guide.llm import LLMConfig, LLMError, OpenAICompatClient
+from ..cloudmodel import cloud_config, describe as describe_cloud
+from ..rag.index import KnowledgeBase
+from .frames import session_view
+from .learning_pages import ChatHistoryPanel, SkillsPage
+from .options import OptionsEditor
+from .profile import ProfilePage
+from .shortcut import MODIFIERS, SHORTCUT_LABEL, SHORTCUT_SETTING, PushToTalkShortcut, chord, read_shortcut
+from .visuals import brand_pixmap
+from .widgets import button, label
+from .window import WorkspaceWindow
 
 
 class VoicePackDownload(QtCore.QObject):
@@ -87,7 +87,7 @@ class DesktopSession:
                   self.skills_page),
                  ("profile", "Profile", "Personalise your local workspace and see your practice progress.",
                   self.profile))
-        self.window = WorkspaceWindow(None, self.send_guide, self.send_diagnostic, self.send_audio, preferences,
+        self.window = WorkspaceWindow(self.send_guide, self.send_diagnostic, self.send_audio, preferences,
                                       desktop_pages=pages, on_new_conversation=self.new_conversation,
                                       chat_history=self.history_panel)
         self.shortcut = None
@@ -659,7 +659,7 @@ class DesktopSession:
         if display == self.last_display:
             return
         self.last_display = display
-        view = plan(frame.get("steps", []), scope)
+        view = session_view(frame.get("steps", []), scope)
         view["chat"] = chat
         if self.core is None:
             status = self.error

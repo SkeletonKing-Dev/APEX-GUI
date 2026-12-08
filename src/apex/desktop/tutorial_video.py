@@ -1,7 +1,7 @@
-"""Offline screen walkthroughs shared by the desktop app and the FreeCAD workspace."""
+"""Offline screen walkthroughs for the desktop app's How to use page."""
 from pathlib import Path
 
-from .qt import QtCore, QtGui, QtWidgets
+from PySide6 import QtCore, QtGui, QtWidgets
 
 VIDEO_DIR = Path(__file__).with_name("tutorial_clips")
 TUTORIALS = (

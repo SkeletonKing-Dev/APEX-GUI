@@ -33,11 +33,7 @@ class Hud:
         self.main_window = main_window
         self.scope = scope or (lambda: None)
         self.on_rendered = on_rendered
-        self._on_guide = on_guide
-        self._on_voice = on_voice
-        self._on_diagnostic = on_diagnostic or (lambda message: None)
-        self._workspace = None
-        send = self._on_diagnostic
+        send = on_diagnostic or (lambda message: None)
         self.hint = HintCard(lambda finding: send({"action": "dismiss", "finding_id": finding}))
         self.diagnostics = DiagnosticPanel(send)
         self.panel = ChatPanel(on_guide, on_voice)
@@ -59,10 +55,6 @@ class Hud:
         header.addWidget(title)
         header.addStretch(1)
         header.addWidget(self._conn)
-        workspace = QtWidgets.QPushButton("Workspace")
-        workspace.setToolTip("Open the APEX-GUI workspace")
-        workspace.clicked.connect(self.open_workspace)
-        header.addWidget(workspace)
 
         root = QtWidgets.QWidget()
         root.setObjectName("ApexRoot")
@@ -102,22 +94,7 @@ class Hud:
         except Exception:
             log.debug("workbenchActivated signal not available; highlight follows the next frame")
 
-    def open_workspace(self):
-        if self._workspace is None:
-            from .workspace import WorkspaceWindow
-
-            self._workspace = WorkspaceWindow(self.main_window, self._on_guide, self._on_diagnostic, self._on_voice)
-        self._workspace.set_connected(self._online)
-        active = self.scope()
-        self._workspace.update_session(plan(self._steps, active), self._status, active, self._notes)
-        self._workspace.show()
-        self._workspace.raise_()
-        self._workspace.activateWindow()
-
     def set_connected(self, online):
-        self._online = online
-        if self._workspace is not None:
-            self._workspace.set_connected(online)
         self._conn.setText("● connected" if online else "○ offline (start apex run)")
         self._conn.setProperty("online", "true" if online else "false")
         repolish(self._conn)
@@ -144,8 +121,6 @@ class Hud:
             self.dock.raise_()
         self._lesson = lesson
         self.panel.show_chat(p["chat"], self._status)
-        if self._workspace is not None and self._workspace.isVisible():
-            self._workspace.update_session(p, self._status, active, self._notes)
         if p["finding"] and p["finding"] != self._drawn_finding and self.on_rendered:
             self.on_rendered(p["finding"])
         self._drawn_finding = p["finding"]
@@ -170,8 +145,6 @@ class Hud:
         if text != self._notes:
             self._notes = text
             self.panel.show_tool_hint(text)
-            if self._workspace is not None:
-                self._workspace.show_tool_hint(text)
 
     def _watch(self):
         """The step's button or field is not on screen yet (a dialog not opened yet, or a new document
@@ -188,10 +161,6 @@ class Hud:
 
     def close(self):
         self._color_timer.stop()
-        if self._workspace is not None:
-            self._workspace.close()
-            self._workspace.deleteLater()
-            self._workspace = None
         if self._shortcut is not None:
             self._shortcut.close()
         self.apply({})

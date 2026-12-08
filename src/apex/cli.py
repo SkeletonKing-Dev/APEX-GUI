@@ -147,19 +147,11 @@ def load_inferrer(args):
     return inferrer
 
 
-PLUGIN_DIR = Path(__file__).resolve().parents[2] / "plugins" / "freecad" / "Cangi"
-
-
 def _desktop(args) -> int:
-    """The standalone desktop app. It shares widgets with the FreeCAD adapter (cangi_freecad), which a
-    checkout keeps under plugins/; the packaged app bundles it."""
+    """The standalone desktop app (apex.desktop)."""
     import importlib.util
     if importlib.util.find_spec("PySide6") is None:
         sys.exit("error: the desktop app needs PySide6: uv sync --extra desktop")
-    if importlib.util.find_spec("cangi_freecad") is None:
-        if not PLUGIN_DIR.is_dir():
-            sys.exit("error: cangi_freecad not found; run from a checkout or use the packaged app")
-        sys.path.insert(0, str(PLUGIN_DIR))
     from .desktop import main as desktop_main
     argv = (["--port", str(args.port)] if args.port is not None else []) + (["--smoke-test"] if args.smoke_test else [])
     return desktop_main(argv)

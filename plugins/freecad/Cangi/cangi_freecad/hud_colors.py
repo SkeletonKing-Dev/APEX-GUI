@@ -1,4 +1,4 @@
-"""Shared preference keys and validation for the desktop and FreeCAD HUD."""
+"""HUD colour preferences (hud/toolColor, hud/geometryColor), set in the desktop app's Settings."""
 import re
 
 DEFAULT_TOOL = "#ffc800"

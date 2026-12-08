@@ -93,9 +93,15 @@ def test_stop_while_transcribing_drops_the_transcript():
     assert llm.calls == [] and rec.last["status"]["state"] == "idle"
 
 
-def test_recorder_prefers_parec_and_falls_back_to_arecord(monkeypatch):
+# The FreeCAD dock and the desktop app each have their own copy of the recorder choice.
+RECORDER_MODULES = pytest.mark.parametrize("module", ["cangi_freecad.recorder", "apex.desktop.recorder"])
+
+
+@RECORDER_MODULES
+def test_recorder_prefers_parec_and_falls_back_to_arecord(monkeypatch, module):
+    import importlib
     from types import SimpleNamespace
-    from cangi_freecad import recorder
+    recorder = importlib.import_module(module)
     monkeypatch.setattr(recorder, "sys", SimpleNamespace(platform="linux"))
     find_recorder = recorder.find_recorder
     both = {"parec": "/usr/bin/parec", "arecord": "/usr/bin/arecord"}
@@ -105,9 +111,11 @@ def test_recorder_prefers_parec_and_falls_back_to_arecord(monkeypatch):
     assert find_recorder({}.get) is None
 
 
-def test_windows_recorder_prefers_bundled_helper(monkeypatch, tmp_path):
+@RECORDER_MODULES
+def test_windows_recorder_prefers_bundled_helper(monkeypatch, tmp_path, module):
+    import importlib
     from types import SimpleNamespace
-    from cangi_freecad import recorder
+    recorder = importlib.import_module(module)
     monkeypatch.setattr(recorder, "sys", SimpleNamespace(platform="win32", executable=str(tmp_path / "pythonw.exe")))
     other = {"apex-record.exe": "other/apex-record.exe"}.get
     assert recorder.find_recorder({}.get) is None

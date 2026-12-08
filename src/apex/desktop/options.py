@@ -2,16 +2,27 @@
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
-from cangi import logs
-from cangi_freecad.hud_colors import DEFAULT_GEOMETRY, DEFAULT_TOOL, valid_color
-from cangi_freecad.qt import QtGui, QtWidgets
-from cangi_freecad.workspace import label
+import re
 
-from .brain import explain
-from .brain.policy import PolicyConfig
-from .brain.service import ServiceConfig
-from .guide.llm import LOCAL_BASE_URL
-from .guide.toolsearch import DEFAULT_TOOLS
+from PySide6 import QtGui, QtWidgets
+
+from cangi import logs
+
+from ..brain import explain
+from ..brain.policy import PolicyConfig
+from ..brain.service import ServiceConfig
+from ..guide.llm import LOCAL_BASE_URL
+from ..guide.toolsearch import DEFAULT_TOOLS
+from .widgets import label
+
+# Highlight colours, saved as hud/toolColor and hud/geometryColor. The FreeCAD dock reads the same keys
+# (cangi_freecad/hud_colors.py) with the same defaults.
+DEFAULT_TOOL = "#ffc800"
+DEFAULT_GEOMETRY = "#2f7fe0"
+
+
+def valid_color(value):
+    return bool(re.fullmatch(r"#[0-9a-fA-F]{6}", value))
 
 
 @dataclass(frozen=True)
