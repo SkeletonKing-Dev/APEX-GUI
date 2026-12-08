@@ -30,7 +30,8 @@ def main() -> int:
     ], check=True)
     pack = ROOT / "dist" / name
     digest = hashlib.sha256(pack.read_bytes()).hexdigest()
-    pack.with_name(name + ".sha256").write_text("%s  %s\n" % (digest, name))
+    # bytes, so Windows writes LF too: sha256sum -c reads a CR as part of the file name
+    pack.with_name(name + ".sha256").write_bytes(("%s  %s\n" % (digest, name)).encode("ascii"))
     print("%s %.0f MB, sha256 %s" % (pack, pack.stat().st_size / 1e6, digest))
     return 0
 
