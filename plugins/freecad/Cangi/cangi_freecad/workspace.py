@@ -23,7 +23,9 @@ ACCENTS = {
 THEME = """
 QWidget#ApexWorkspace, QWidget#WorkspacePage { background: #f9fbfe; color: #10302e; }
 QWidget#ApexWorkspace QWidget { color: #10302e; font-size: 10pt; }
-QFrame#WorkspaceSidebar { background: #0b3b46; }
+QFrame#WorkspaceSidebar, QWidget#WorkspaceNavBody, QScrollArea#WorkspaceNavScroll { background: #0b3b46; }
+QScrollArea#WorkspaceNavScroll { border: none; }
+QScrollArea#WorkspaceNavScroll QScrollBar:vertical { background: #0b3b46; width: 6px; }
 QFrame#WorkspaceHeader { background: #ffffff; border-bottom: 1px solid #dce5e9; }
 QFrame#WorkspaceCard { border-top: 1px solid #d6e2e6; }
 QFrame#WorkspaceActivity { border-top: 1px solid #d6e2e6; }
@@ -94,6 +96,15 @@ QWidget#ApexWorkspace QListWidget::item:selected { background: @ACCENT_TINT@; co
 QWidget#ApexWorkspace QListWidget:focus { border-top-color: @ACCENT@; }
 QWidget#ApexWorkspace QProgressBar { background: #dce8ec; border: none; min-height: 4px; max-height: 4px; }
 QWidget#ApexWorkspace QProgressBar::chunk { background: @ACCENT@; }
+QWidget#ApexWorkspace QPushButton#SkillNode {
+    background: #ffffff; border: 1px solid #b9cbd0; color: #0b3b46; padding: 7px 5px;
+}
+QWidget#ApexWorkspace QPushButton#SkillNode[skillState="Locked"] { background: #edf2f5; color: #526975; }
+QWidget#ApexWorkspace QPushButton#SkillNode[skillState="Complete"] { background: #e5f3ef; color: #0b665e; }
+QWidget#ApexWorkspace QPushButton#SkillNode[skillState="In progress"] { background: #fff2df; }
+QWidget#ApexWorkspace QPushButton#SkillNode:hover { border-color: @ACCENT_TEXT@; }
+QWidget#ApexWorkspace QPushButton#SkillNode[skillSelected="true"] { border: 2px solid @ACCENT_TEXT@; }
+QWidget#ApexWorkspace QPushButton#SkillNode:focus { border-bottom: 3px solid @ACCENT_TEXT@; }
 QWidget#ApexWorkspace QScrollBar:vertical { background: #f9fbfe; width: 10px; }
 QWidget#ApexWorkspace QScrollBar::handle:vertical { background: #abbfc5; min-height: 24px; }
 QWidget#ApexWorkspace QScrollBar::add-line:vertical, QWidget#ApexWorkspace QScrollBar::sub-line:vertical { height: 0; }
@@ -156,7 +167,8 @@ def card(layout, title, *, role="WorkspaceCard"):
 class WorkspaceWindow(QtWidgets.QMainWindow):
     """Larger view of the same guide conversation and scoped diagnostic state as the CAD dock."""
 
-    def __init__(self, host, on_guide, on_diagnostic, on_voice=None, desktop_settings=None):
+    def __init__(self, host, on_guide, on_diagnostic, on_voice=None, desktop_settings=None,
+                 desktop_pages=(), on_new_conversation=None):
         super().__init__(host)
         self.setWindowFlag(QtCore.Qt.Window, True)
         self.setWindowTitle("APEX-GUI Workspace")
@@ -165,6 +177,9 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         self._host = host
         self._on_guide = on_guide
         self._on_diagnostic = on_diagnostic
+        self._on_new_conversation = on_new_conversation
+        self._routes = dict(PAGES)
+        self._routes.update((key, title) for key, title, _, _ in desktop_pages)
         self._online = False
         self._tour_index = 0
         self._step_keys = []
@@ -184,7 +199,17 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         sidebar = QtWidgets.QFrame()
         sidebar.setObjectName("WorkspaceSidebar")
         sidebar.setFixedWidth(198)
-        nav = QtWidgets.QVBoxLayout(sidebar)
+        nav_scroll = QtWidgets.QScrollArea()
+        nav_scroll.setObjectName("WorkspaceNavScroll")
+        nav_scroll.setWidgetResizable(True)
+        nav_scroll.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarAlwaysOff)
+        nav_body = QtWidgets.QWidget()
+        nav_body.setObjectName("WorkspaceNavBody")
+        nav_scroll.setWidget(nav_body)
+        sidebar_layout = QtWidgets.QVBoxLayout(sidebar)
+        sidebar_layout.setContentsMargins(0, 0, 0, 0)
+        sidebar_layout.addWidget(nav_scroll)
+        nav = QtWidgets.QVBoxLayout(nav_body)
         nav.setContentsMargins(12, 15, 12, 14)
         nav.setSpacing(5)
         brand = QtWidgets.QHBoxLayout()
@@ -198,14 +223,20 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         nav.addSpacing(15)
         self._nav = {}
         group = QtWidgets.QButtonGroup(self)
-        for key, name in PAGES:
+        route_order = [key for key, _ in PAGES]
+        for key, anchor in (("history", "chat"), ("skills", "diagnostics")):
+            if key in self._routes:
+                route_order.insert(route_order.index(anchor) + 1, key)
+        for key in route_order:
+            name = self._routes[key]
             if key in {"home", "settings", "help"}:
                 if key != "home":
                     nav.addSpacing(8)
                 group_title = {"home": "WORKSPACE", "settings": "PREFERENCES", "help": "SUPPORT"}[key]
                 nav.addWidget(label(group_title, "WorkspaceNavGroup"))
             visible_name = name.replace("&", "&&")
-            item = button(f"{ICONS[key]}   {visible_name}", lambda route=key: self.show_page(route))
+            icon = ICONS.get(key, {"history": "↺", "skills": "⌘"}.get(key, "›"))
+            item = button(f"{icon}   {visible_name}", lambda route=key: self.show_page(route))
             item.setObjectName("WorkspaceNav")
             item.setAccessibleName(name)
             item.setCheckable(True)
@@ -259,6 +290,10 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         self._help()
         self._tutorial()
         self._support()
+        for key, title, description, widget in desktop_pages:
+            page = self._page(key, title, description)
+            page.addWidget(widget)
+            page.addStretch(1)
         self.show_page("home")
         if host is None:
             self.set_desktop_status(False, 0, "Starting the local APEX service…")
@@ -288,16 +323,17 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
             self._voice.cancel()
         self._nav[key].setChecked(True)
         self._stack.setCurrentWidget(self._pages[key])
-        self._header.setText(dict(PAGES)[key])
+        self._header.setText(self._routes[key])
         if key == "voice" and self._host is not None:
             self.set_voice_shortcut(read_shortcut())
 
     def _page_picker(self):
-        names = [name for _, name in PAGES]
-        selection, accepted = QtWidgets.QInputDialog.getItem(
-            self, "Go to page", "Page", names, self._stack.currentIndex(), False)
+        keys = list(self._nav)
+        names = [self._routes[key] for key in keys]
+        current = next(index for index, key in enumerate(keys) if self._pages[key] is self._stack.currentWidget())
+        selection, accepted = QtWidgets.QInputDialog.getItem(self, "Go to page", "Page", names, current, False)
         if accepted:
-            self.show_page(PAGES[names.index(selection)][0])
+            self.show_page(keys[names.index(selection)])
 
     def return_to_cad(self):
         self.hide()
@@ -331,7 +367,10 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         intro.addWidget(self._home_state)
         actions = QtWidgets.QHBoxLayout()
         actions.addWidget(button("Ask APEX", lambda: self.show_page("chat"), True))
-        actions.addWidget(button("Start tutorial", lambda: self.show_page("tutorial")))
+        if "skills" in self._routes:
+            actions.addWidget(button("Skill tree", lambda: self.show_page("skills")))
+        else:
+            actions.addWidget(button("Start tutorial", lambda: self.show_page("tutorial")))
         actions.addStretch(1)
         intro.addLayout(actions)
         hero_row.addLayout(intro, 5)
@@ -386,6 +425,12 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
             prompts.addWidget(button(title, lambda text=question: self._example(text)))
         prompts.addStretch(1)
         layout.addLayout(prompts)
+        if self._on_new_conversation:
+            conversation = QtWidgets.QHBoxLayout()
+            conversation.addWidget(button("New chat", self._on_new_conversation))
+            conversation.addWidget(button("Chat history", lambda: self.show_page("history")))
+            conversation.addStretch(1)
+            layout.addLayout(conversation)
         self._transcript = QtWidgets.QTextBrowser()
         self._transcript.setOpenLinks(False)
         self._transcript.setMinimumHeight(150)
@@ -407,8 +452,9 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         layout.addLayout(row)
 
     def _clear_chat(self):
-        choice = QtWidgets.QMessageBox.question(self, "Clear the current chat?",
-                                               "This also clears the active guide in the CAD dock.")
+        detail = ("This deletes the current conversation from local history and clears its guide."
+                  if self._on_new_conversation else "This also clears the active guide in the CAD dock.")
+        choice = QtWidgets.QMessageBox.question(self, "Clear the current chat?", detail)
         if choice == QtWidgets.QMessageBox.Yes:
             self._send_guide({"action": "clear"})
 
@@ -586,13 +632,15 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         issue.addWidget(self._support_feedback)
         contact.addStretch(1)
         terms = self._page("terms", "Terms & conditions", "Usage information for this preview of APEX-GUI.")
+        local_data = ("The desktop app uses a local connection for CAD data and model requests and saves chat history, "
+                      "practice progress and preferences on this computer." if self._on_new_conversation else
+                      "This workspace displays the conversation from the connected APEX service.")
         for title, text in (
             ("Review guidance before applying it",
              "APEX suggestions can be incomplete or incorrect. Check the suggested tools, dimensions, and results in CAD before applying changes."),
             ("Only share models you are allowed to use",
              "Obtain permission before opening someone else’s work with a connected adapter or sharing a model, transcript, or session export."),
-            ("Local desktop data",
-             "This desktop app uses a local connection for CAD data and Ollama requests. The current conversation is kept in memory unless you export it. Preferences are saved on this computer."),
+            ("Local workspace data", local_data),
         ):
             card(terms, title).addWidget(label(text))
         terms.addStretch(1)
@@ -617,10 +665,13 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         self._tour_back.setEnabled(index > 0)
         self._tour_next.setEnabled(index < len(TOUR) - 1)
 
-    def _example(self, question=FIRST_QUESTION):
+    def show_question(self, question):
         self.show_page("chat")
         self._question.setText(question)
         self._question.setFocus()
+
+    def _example(self, question=FIRST_QUESTION):
+        self.show_question(question)
 
     def _send_guide(self, message):
         if not self._online:

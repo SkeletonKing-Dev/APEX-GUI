@@ -61,8 +61,13 @@ the local Ollama model and CAD connection port. Chat requires Ollama and the sel
 The desktop app starts its own APEX service, which the CAD adapter connects to on port 8765 by
 default. Keep the app open for live sketch diagnostics and CAD overlays. If a separate `apex run`
 is already using that port, stop it or configure the desktop app and adapter to use another port.
-Chat history is kept for the current session and can be saved from **Session report**. In
-**Settings**, users can change the workspace accent, startup page, CAD reference retrieval, and
+Desktop conversations are saved locally and can be searched, reopened or deleted from **Chat history**.
+Use **New chat** to keep the previous conversation and start a separate one. Reopening a conversation
+restores the messages while leaving live CAD guide cues inactive until a new question is asked.
+The **Skill tree** has eight skills and 24 practice tasks with prerequisites and self-checked
+completion, from workspace navigation to a parametric mounting plate. Progress is saved on this device.
+
+In **Settings**, users can change the workspace accent, startup page, CAD reference retrieval, and
 push-to-talk shortcut. **Voice & shortcuts** lets desktop users select a Python executable with
 `faster-whisper` installed and a Whisper model folder or model name for local transcription.
 The updated CAD dock reads the same shortcut preference.

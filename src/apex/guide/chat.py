@@ -46,6 +46,10 @@ class ChatLog:
     def clear(self) -> None:
         self.turns = []
 
+    def restore(self, turns) -> None:
+        self.turns = [dict(turn) for turn in turns[-MAX_TURNS:]]
+        self._next_id = max((turn["id"] for turn in self.turns), default=0)
+
     def recent_requests(self, n: int = 3) -> List[str]:
         """The learner's last few prompts, oldest first (context for a follow-up request)."""
         return [t["text"] for t in self.turns if t["role"] == "user"][-n:]

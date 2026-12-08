@@ -394,3 +394,17 @@ def test_a_step_can_name_a_task_panel_field():
     field = [s for s in rec.last["steps"] if s["kind"] == "field"]
     assert field and field[0]["payload"] == {"label": "Length"}
 
+
+
+def test_opening_saved_chat_cancels_pending_guide_and_leaves_overlay_inactive():
+    jobs = []
+    service, recorder = build(FakeChat(PLAN, PLAN), executor=jobs.append)
+    ask(service, "old pending question")
+    saved = [{"id": 31, "role": "user", "text": "saved sketch", "platform": "freecad", "origin": "desktop"}]
+    assert service.restore_conversation(saved)[0]["text"] == "old pending question"
+    jobs.pop()()
+    assert service.state()["turns"] == saved
+    assert not overlay(recorder.last)
+    assert service.state()["active"] is None
+    ask(service, "add a circle")
+    assert service.state()["turns"][-1]["id"] == 32

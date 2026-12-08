@@ -90,6 +90,17 @@ class GuideService:
         with self._lock:
             self._transcribe = transcribe
 
+    def restore_conversation(self, turns):
+        """Restore messages while invalidating in-flight answers and live CAD cues."""
+        with self._lock:
+            previous = list(self.chat.turns)
+            self._token += 1
+            self._end_locked()
+            self.chat.restore(turns)
+            self._status = IDLE
+            self._publish_locked()
+            return previous
+
     def subscribe(self, listener: Listener) -> None:
         self._listeners.append(listener)
 
