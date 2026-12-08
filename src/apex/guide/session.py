@@ -20,10 +20,12 @@ SETTLE_MAX_NS = 2_000_000_000
 class GuideSession:
     """Position in a plan. Pure state; no threads or I/O."""
 
-    def __init__(self, plan: GuidePlan, platform: str):
+    def __init__(self, plan: GuidePlan, platform: str, lesson_id: Optional[str] = None):
         self.plan = plan
         self.platform = platform
         self.index = 0
+        self.furthest = 0
+        self.lesson_id = lesson_id
         self._settle_until: Optional[int] = None
         self._settle_cap = 0
 
@@ -36,6 +38,7 @@ class GuideSession:
         if self.index + 1 >= len(self.plan.steps):
             return False
         self.index += 1
+        self.furthest = max(self.index, self.furthest)
         return True
 
     def back(self) -> bool:
@@ -46,6 +49,8 @@ class GuideSession:
 
     def goto(self, index: int) -> bool:
         if not 0 <= index < len(self.plan.steps) or index == self.index:
+            return False
+        if self.lesson_id is not None and index > self.furthest:
             return False
         self.index = index
         return True

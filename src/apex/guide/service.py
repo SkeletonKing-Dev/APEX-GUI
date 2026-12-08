@@ -80,6 +80,7 @@ class GuideService:
         self._lock = threading.RLock()
         self._session: Optional[GuideSession] = None
         self._session_turn: Optional[int] = None
+        self._finished_lessons: set[str] = set()
         self._status = IDLE
         self._token = 0
         self._listeners: List[Listener] = []
@@ -100,6 +101,23 @@ class GuideService:
             self._status = IDLE
             self._publish_locked()
             return previous
+
+    def start_lesson(self, plan: GuidePlan, platform: str, lesson_id: str) -> None:
+        """Publish an authored practice plan to the CAD dock without asking an LLM."""
+        with self._lock:
+            self._token += 1
+            self.chat.note(f"Started: {plan.title}")
+            turn = self.chat.plan(plan)
+            self._session = GuideSession(plan, platform, lesson_id=lesson_id)
+            self._session_turn = turn["id"]
+            self._status = IDLE
+            self._publish_locked()
+
+    def take_finished_lessons(self):
+        with self._lock:
+            finished = self._finished_lessons
+            self._finished_lessons = set()
+            return finished
 
     def subscribe(self, listener: Listener) -> None:
         self._listeners.append(listener)
@@ -372,6 +390,8 @@ class GuideService:
         if session.advance():
             return
         title = session.plan.title
+        if session.lesson_id is not None:
+            self._finished_lessons.add(session.lesson_id)
         self._end_locked()
         self.chat.note("Finished: " + title)
         self._status = _status("done", "Finished: " + title)

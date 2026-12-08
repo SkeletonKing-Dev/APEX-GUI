@@ -1,48 +1,40 @@
 """Desktop pages for saved conversations and the CAD learning path."""
 import sqlite3
 
-from cangi_freecad import chatview
 from cangi_freecad.qt import QtCore, QtGui, QtWidgets
 from cangi_freecad.workspace import button, label
 
 from .learning import BY_ID, SKILLS, STAGES, SkillProgress
 
 
-class HistoryPage(QtWidgets.QWidget):
+class ChatHistoryPanel(QtWidgets.QWidget):
     def __init__(self, history, reopen, delete):
         super().__init__()
         self.history, self.reopen, self.delete = history, reopen, delete
+        self.active = None
+        self.setMinimumWidth(156)
+        self.setMaximumWidth(300)
         layout = QtWidgets.QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setContentsMargins(0, 0, 3, 0)
+        layout.addWidget(label("Chat history", "WorkspaceSection"))
         self.search = QtWidgets.QLineEdit()
-        self.search.setPlaceholderText("Search saved questions and guides")
+        self.search.setPlaceholderText("Search chats")
         self.search.setAccessibleName("Search chat history")
+        self.search.setMinimumWidth(110)
         layout.addWidget(self.search)
-        split = QtWidgets.QSplitter(QtCore.Qt.Horizontal)
         self.list = QtWidgets.QListWidget()
+        self.list.setWordWrap(True)
         self.list.setAccessibleName("Saved conversations")
-        self.list.setMinimumWidth(145)
-        self.preview = QtWidgets.QTextBrowser()
-        self.preview.setAccessibleName("Saved conversation preview")
-        self.preview.setOpenLinks(False)
-        self.preview.setMinimumWidth(190)
-        split.addWidget(self.list)
-        split.addWidget(self.preview)
-        split.setSizes([225, 540])
-        split.setMinimumHeight(300)
-        layout.addWidget(split)
-        actions = QtWidgets.QHBoxLayout()
-        self.open_button = button("Open in Chat", self.open_current, True)
-        self.delete_button = button("Delete conversation", self.delete_current)
-        actions.addWidget(self.open_button)
-        actions.addWidget(self.delete_button)
-        actions.addStretch()
-        layout.addLayout(actions)
+        self.list.setMinimumHeight(100)
+        layout.addWidget(self.list, 1)
+        self.delete_button = button("Delete selected chat", self.delete_current)
+        layout.addWidget(self.delete_button)
         self.message = label(role="WorkspaceMuted")
         layout.addWidget(self.message)
         self.search.textChanged.connect(self.reload)
-        self.list.currentItemChanged.connect(self.show_selected)
-        self.list.itemActivated.connect(lambda _: self.open_current())
+        self.list.currentItemChanged.connect(lambda *_: self.delete_button.setEnabled(self.selected() is not None))
+        self.list.itemClicked.connect(self.open_item)
+        self.list.itemActivated.connect(self.open_item)
         self.reload()
 
     def selected(self):
@@ -50,49 +42,29 @@ class HistoryPage(QtWidgets.QWidget):
         return current.data(QtCore.Qt.UserRole) if current else None
 
     def reload(self):
-        selected = self.selected()
         self.list.clear()
+        self.delete_button.setEnabled(False)
         if not self.history:
             self.message.setText("Local chat storage is unavailable.")
-            self.show_selected()
             return
         try:
             rows = self.history.conversations(self.search.text())
         except sqlite3.Error:
             self.message.setText("Could not read local chat history.")
-            self.show_selected()
             return
-        self.message.setText("")
+        empty = "No conversations match." if self.search.text() else "Saved chats will appear here."
+        self.message.setText("" if rows else empty)
+        self.message.setVisible(True)
         for key, title, updated in rows:
             item = QtWidgets.QListWidgetItem(f"{title}\n{updated[:16]}")
             item.setData(QtCore.Qt.UserRole, key)
             item.setToolTip(title)
             self.list.addItem(item)
-            if key == selected:
+            if key == self.active:
                 self.list.setCurrentItem(item)
-        if self.list.currentItem() is None and rows:
-            self.list.setCurrentRow(0)
-        elif not rows:
-            self.show_selected()
 
-    def show_selected(self, *_):
-        selected = self.selected()
-        self.open_button.setEnabled(selected is not None)
-        self.delete_button.setEnabled(selected is not None)
-        if selected is None:
-            self.preview.setPlainText("No conversations match." if self.search.text() else "Saved chats will appear here.")
-            return
-        try:
-            turns = self.history.turns(selected)
-        except sqlite3.Error:
-            self.preview.setPlainText("Could not open this conversation.")
-            return
-        self.preview.setHtml(chatview.render({"turns": turns}, link_color="#145dbd", workspace=True))
-
-    def open_current(self):
-        key = self.selected()
-        if key is not None:
-            self.reopen(key)
+    def open_item(self, item):
+        self.reopen(item.data(QtCore.Qt.UserRole))
 
     def delete_current(self):
         key = self.selected()
@@ -157,12 +129,14 @@ class SkillMap(QtWidgets.QWidget):
 
 
 class SkillsPage(QtWidgets.QWidget):
-    def __init__(self, preferences, ask):
+    def __init__(self, preferences, ask, start_lesson):
         super().__init__()
         self.preferences = preferences
         self.ask = ask
+        self.start_lesson = start_lesson
         self.progress = SkillProgress(preferences.value("learning/completed", [], type=list))
         self.selected = "workspace"
+        self.active_lesson = None
         layout = QtWidgets.QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(13)
@@ -175,26 +149,33 @@ class SkillsPage(QtWidgets.QWidget):
         self.prerequisites = label(role="WorkspaceMuted")
         for widget in (self.title, self.outcome, self.prerequisites):
             layout.addWidget(widget)
-        self.checkboxes = []
+        row = QtWidgets.QHBoxLayout()
+        self.start_button = button("Start learning", lambda: self.start_lesson(self.selected), True)
+        row.addWidget(self.start_button)
+        row.addWidget(label("Follow each step in the APEX dock in FreeCAD.", "WorkspaceMuted"), 1)
+        layout.addLayout(row)
+        self.lesson_message = label(role="WorkspaceMuted")
+        layout.addWidget(self.lesson_message)
+        self.task_labels = []
         self.instructions = []
         self.hints = []
         for index in range(max(len(skill.tasks) for skill in SKILLS)):
-            task = QtWidgets.QCheckBox()
-            task.toggled.connect(lambda checked, i=index: self.toggle(i, checked))
+            task = label(role="WorkspaceSection")
             instructions = label(role="WorkspaceMuted")
             hint = button("Ask APEX for a hint", lambda i=index: self.ask_for_task(i))
             layout.addWidget(task)
             layout.addWidget(instructions)
             layout.addWidget(hint, 0, QtCore.Qt.AlignLeft)
-            self.checkboxes.append(task)
+            self.task_labels.append(task)
             self.instructions.append(instructions)
             self.hints.append(hint)
-        layout.addWidget(label("Mark a task complete after you can reproduce its result in CAD.", "WorkspaceMuted"))
+        layout.addWidget(label("Finish the lesson in the CAD guide to record these tasks as complete.", "WorkspaceMuted"))
         self.select(next((skill.id for skill in SKILLS if self.progress.status(skill.id) in ("In progress", "Available")),
                          "capstone"))
 
     def select(self, skill_id):
         self.selected = skill_id
+        self.lesson_message.clear()
         skill = BY_ID[skill_id]
         state = self.progress.status(skill_id)
         self.title.setText(skill.title)
@@ -206,17 +187,30 @@ class SkillsPage(QtWidgets.QWidget):
         complete = sum(self.progress.status(node.id) == "Complete" for node in SKILLS)
         self.summary.setText(f"{complete} of {len(SKILLS)} skills complete")
         self.map.update_status(self.progress, skill_id)
+        self.start_button.setEnabled(state != "Locked")
+        self.update_start_button()
         for index, task in enumerate(skill.tasks):
-            box = self.checkboxes[index]
-            box.setText(task.title)
-            box.setEnabled(state != "Locked")
-            with QtCore.QSignalBlocker(box):
-                box.setChecked(f"{skill_id}/{index}" in self.progress.completed)
+            marker = "✓" if f"{skill_id}/{index}" in self.progress.completed else f"{index + 1}."
+            self.task_labels[index].setText(f"{marker}  {task.title}")
             self.instructions[index].setText(f"{task.action}\nCheck your work: {task.check}")
             self.hints[index].setEnabled(state != "Locked")
 
-    def toggle(self, index, checked):
-        if self.progress.set_task(self.selected, index, checked):
+    def set_active_lesson(self, skill_id):
+        if self.active_lesson != skill_id:
+            self.active_lesson = skill_id
+            self.update_start_button()
+
+    def update_start_button(self):
+        if self.active_lesson == self.selected:
+            title = "Resume lesson"
+        elif self.progress.status(self.selected) == "Complete":
+            title = "Repeat lesson"
+        else:
+            title = "Start learning"
+        self.start_button.setText(title)
+
+    def lesson_finished(self, skill_id):
+        if self.progress.finish_lesson(skill_id):
             self.preferences.setValue("learning/completed", sorted(self.progress.completed))
             self.preferences.sync()
         self.select(self.selected)

@@ -19,8 +19,9 @@ from cangi_freecad.workspace_visuals import brand_pixmap
 
 from .app import ApexApp
 from .brain.api import BrainAPI
-from .desktop_learning import HistoryPage, SkillsPage
+from .desktop_learning import ChatHistoryPanel, SkillsPage
 from .history import ChatHistory
+from .lessons import lesson_plan
 from .guide.api import GuideAPI
 from .guide.chat import MAX_TURNS
 from .guide import voice
@@ -41,17 +42,17 @@ class DesktopSession:
         self.history = self.init_history()
         self.conversation_id = settings.value("history/current", 0, type=int) or None
         self.history_turns = []
-        self.history_page = HistoryPage(self.history, self.open_conversation, self.delete_conversation)
-        self.skills_page = SkillsPage(settings, self.ask_about_skill)
+        self.history_panel = ChatHistoryPanel(self.history, self.open_conversation, self.delete_conversation)
+        self.skills_page = SkillsPage(settings, self.ask_about_skill, self.start_learning)
 
         self.has_local_voice = importlib.util.find_spec("faster_whisper") is not None
         preferences = self.settings_panel(port)
         self.transcriber = self.voice_transcriber()
-        pages = (("history", "Chat history", "Saved locally on this device.", self.history_page),
-                 ("skills", "Skill tree", "Build from your first sketch to an intermediate mounting plate.",
-                  self.skills_page))
+        pages = (("skills", "Skill tree", "Build from your first sketch to an intermediate mounting plate.",
+                  self.skills_page),)
         self.window = WorkspaceWindow(None, self.send_guide, self.send_diagnostic, self.send_audio, preferences,
-                                      desktop_pages=pages, on_new_conversation=self.new_conversation)
+                                      desktop_pages=pages, on_new_conversation=self.new_conversation,
+                                      chat_history=self.history_panel)
         self.shortcut = None
         if self.window._voice is not None:
             self.shortcut = PushToTalkShortcut(
@@ -61,6 +62,8 @@ class DesktopSession:
             )
         self.update_appearance()
         self.window.show_page(self.start_page.currentData())
+        if settings.value("appearance/startPage", "home", type=str) == "history":
+            self.window.set_history_visible(True)
         self.timer = QtCore.QTimer(self.window)
         self.timer.timeout.connect(self.refresh)
         self.timer.start(200)
@@ -83,6 +86,7 @@ class DesktopSession:
         self.conversation_id, self.history_turns = key, turns
         self.settings.setValue("history/current", key or 0)
         self.settings.sync()
+        self.history_panel.active = key
 
     def save_conversation(self, turns):
         if not self.history or turns == self.history_turns:
@@ -96,15 +100,16 @@ class DesktopSession:
             else:
                 return
         except sqlite3.Error:
-            self.history_page.message.setText("Could not save the current chat.")
+            self.history_panel.message.setText("Could not save the current chat.")
             return
         self.set_conversation(key, turns)
-        self.history_page.reload()
+        self.history_panel.reload()
 
     def switch_conversation(self, key, turns):
         previous = self.core.guide.restore_conversation(turns)
         self.save_conversation(previous)
         self.set_conversation(key, turns[-MAX_TURNS:])
+        self.history_panel.reload()
         self.refresh()
 
     def new_conversation(self):
@@ -114,16 +119,16 @@ class DesktopSession:
 
     def open_conversation(self, key):
         if not self.guide:
-            self.history_page.message.setText("Start the local APEX service to continue this chat.")
+            self.history_panel.message.setText("Start the local APEX service to continue this chat.")
             return
         if key != self.conversation_id:
             try:
                 turns = self.history.turns(key)
             except sqlite3.Error:
-                self.history_page.message.setText("Could not open this chat.")
+                self.history_panel.message.setText("Could not open this chat.")
                 return
             if not turns:
-                self.history_page.reload()
+                self.history_panel.reload()
                 return
             self.switch_conversation(key, turns)
         self.window.show_question("")
@@ -134,14 +139,32 @@ class DesktopSession:
         try:
             self.history.delete(key)
         except sqlite3.Error:
-            self.history_page.message.setText("Could not delete this chat.")
+            self.history_panel.message.setText("Could not delete this chat.")
             return
         if key == self.conversation_id:
             self.set_conversation(None, [])
             if self.guide:
                 self.core.guide.restore_conversation([])
                 self.refresh()
-        self.history_page.reload()
+        self.history_panel.reload()
+
+    def start_learning(self, skill_id):
+        if self.skills_page.progress.status(skill_id) == "Locked":
+            return
+        if (self.core is None or not self.core.pipeline.hub.client_count()
+                or self.core.guide.context.state("freecad") is None):
+            self.skills_page.lesson_message.setText("Open FreeCAD with the APEX adapter connected, then try again.")
+            return
+        active = self.guide.state().get("active") or {}
+        if active.get("lesson") != skill_id:
+            self.switch_conversation(None, [])
+            self.core.guide.start_lesson(lesson_plan(skill_id), "freecad", skill_id)
+        self.refresh()
+        self.window.show_page("guide")
+
+    def finish_lessons(self):
+        for skill_id in self.core.guide.take_finished_lessons():
+            self.skills_page.lesson_finished(skill_id)
 
     def ask_about_skill(self, question):
         self.window.show_question(question)
@@ -213,8 +236,8 @@ class DesktopSession:
         for name, route in (("Home", "home"), ("Chat", "chat"), ("Guide", "guide"), ("Diagnostic brain", "diagnostics")):
             self.start_page.addItem(name, route)
         self.start_page.addItem("Skill tree", "skills")
-        self.start_page.addItem("Chat history", "history")
-        index = self.start_page.findData(self.settings.value("appearance/startPage", "home", type=str))
+        route = self.settings.value("appearance/startPage", "home", type=str)
+        index = self.start_page.findData("chat" if route == "history" else route)
         self.start_page.setCurrentIndex(max(0, index))
         self.show_activity = QtWidgets.QCheckBox("Show recent activity on Home")
         self.show_activity.setChecked(self.settings.value("appearance/showActivity", True, type=bool))
@@ -307,7 +330,7 @@ class DesktopSession:
                     core.guide.restore_conversation(turns)
                     self.set_conversation(self.conversation_id if turns else None, turns[-MAX_TURNS:])
                 except sqlite3.Error:
-                    self.history_page.message.setText("Could not restore the last open chat.")
+                    self.history_panel.message.setText("Could not restore the last open chat.")
             core.start()
             self.error = ""
         self.refresh()
@@ -390,6 +413,8 @@ class DesktopSession:
         frame = self.frame
         chat = self.guide.state() if self.guide else {}
         if self.guide:
+            self.finish_lessons()
+            self.skills_page.set_active_lesson((chat.get("active") or {}).get("lesson"))
             self.save_conversation(chat["turns"])
         display = (count, scope, frame, chat, self.error)
         if display == self.last_display:
@@ -414,6 +439,7 @@ class DesktopSession:
         if self.shortcut is not None:
             self.shortcut.close()
         if self.core is not None:
+            self.finish_lessons()
             self.save_conversation(self.guide.state()["turns"])
             self.core.stop()
 

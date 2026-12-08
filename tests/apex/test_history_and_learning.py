@@ -44,3 +44,23 @@ def test_skill_prerequisites_require_both_branches_and_survive_reload():
     assert reloaded.status("capstone") == "Locked"
     assert reloaded.set_task("workspace", 1, True)
     assert reloaded.status("capstone") == "Complete"
+
+
+def test_every_skill_has_a_guide_with_valid_freecad_tools():
+    from apex.guide.catalog import CATALOGS
+    from apex.lessons import STEPS, lesson_plan
+
+    assert set(STEPS) == set(BY_ID)
+    for skill in SKILLS:
+        plan = lesson_plan(skill.id)
+        assert len(plan.steps) >= len(skill.tasks)
+        assert all(step.instruction.strip() and step.expect is None for step in plan.steps)
+        assert all(step.tool is None or step.tool in CATALOGS["freecad"] for step in plan.steps)
+
+
+def test_lesson_completion_unlocks_dependents():
+    progress = SkillProgress()
+    assert not progress.finish_lesson("sketch")
+    assert progress.finish_lesson("workspace")
+    assert progress.status("workspace") == "Complete"
+    assert progress.status("sketch") == "Available"

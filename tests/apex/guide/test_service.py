@@ -408,3 +408,24 @@ def test_opening_saved_chat_cancels_pending_guide_and_leaves_overlay_inactive():
     assert service.state()["active"] is None
     ask(service, "add a circle")
     assert service.state()["turns"][-1]["id"] == 32
+
+
+def test_authored_lesson_publishes_cad_steps_and_finishes_in_order_without_llm():
+    from apex.lessons import lesson_plan
+
+    llm = FakeChat()
+    service, recorder = build(llm)
+    plan = lesson_plan("workspace")
+    service.start_lesson(plan, "freecad", "workspace")
+    assert recorder.last["steps"][0]["payload"]["tool"] == "Std_New"
+    service.handle_message({"op": "guide", "action": "goto", "index": len(plan.steps) - 1})
+    assert service.state()["active"]["index"] == 0
+    for _ in plan.steps:
+        nav(service, "next")
+    assert service.state()["active"] is None
+    assert service.take_finished_lessons() == {"workspace"}
+    assert service.take_finished_lessons() == set()
+    assert llm.calls == []
+    service.start_lesson(plan, "freecad", "workspace")
+    nav(service, "stop")
+    assert not service.take_finished_lessons()

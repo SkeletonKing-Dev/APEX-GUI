@@ -342,6 +342,9 @@ class ChatPanel(Card):
         active = bool(state and state.get("active"))
         self._back.setEnabled(active and state["active"]["index"] > 0)
         self._next.setEnabled(active)
+        current = (state or {}).get("active") or {}
+        is_finish = current.get("lesson") and current["index"] == current["total"] - 1
+        self._next.setText("Finish" if is_finish else "Next")
         self._stop.setEnabled(active)
         self._clear.setEnabled(bool(state and state.get("turns")))
         text = status_text(status or {})

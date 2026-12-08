@@ -61,11 +61,15 @@ the local Ollama model and CAD connection port. Chat requires Ollama and the sel
 The desktop app starts its own APEX service, which the CAD adapter connects to on port 8765 by
 default. Keep the app open for live sketch diagnostics and CAD overlays. If a separate `apex run`
 is already using that port, stop it or configure the desktop app and adapter to use another port.
-Desktop conversations are saved locally and can be searched, reopened or deleted from **Chat history**.
-Use **New chat** to keep the previous conversation and start a separate one. Reopening a conversation
-restores the messages while leaving live CAD guide cues inactive until a new question is asked.
-The **Skill tree** has eight skills and 24 practice tasks with prerequisites and self-checked
-completion, from workspace navigation to a parametric mounting plate. Progress is saved on this device.
+In **Chat**, use **Show history** to open the side panel and search, reopen or delete local conversations.
+**New chat** starts a separate conversation. Reopening a saved conversation restores its messages
+without reactivating tool highlights from an earlier CAD session.
+
+The **Skill tree** has eight FreeCAD lessons and 24 practice tasks, from workspace navigation to a
+parametric mounting plate. With FreeCAD and the APEX adapter connected, select a skill and click
+**Start learning**. Perform each action in FreeCAD and use **Next** in the APEX dock. Select **Finish**
+after the last check to save your progress and unlock dependent skills. These authored lessons run
+without a model service.
 
 In **Settings**, users can change the workspace accent, startup page, CAD reference retrieval, and
 push-to-talk shortcut. **Voice & shortcuts** lets desktop users select a Python executable with

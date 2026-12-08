@@ -114,6 +114,12 @@ class SkillProgress:
     def count(self, skill_id):
         return sum(f"{skill_id}/{index}" in self.completed for index in range(len(BY_ID[skill_id].tasks)))
 
+    def finish_lesson(self, skill_id):
+        if self.status(skill_id) == "Locked":
+            return False
+        self.completed.update(f"{skill_id}/{index}" for index in range(len(BY_ID[skill_id].tasks)))
+        return True
+
     def set_task(self, skill_id, index, checked):
         key = f"{skill_id}/{index}"
         if key not in TASK_IDS or self.status(skill_id) == "Locked":

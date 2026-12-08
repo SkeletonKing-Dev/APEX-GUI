@@ -60,5 +60,7 @@ class ChatLog:
         if session is not None:
             active = {"turn": session_turn, "index": session.index, "total": len(session.plan.steps),
                       "title": session.plan.title, "platform": session.platform}
+            if session.lesson_id is not None:
+                active.update(lesson=session.lesson_id, furthest=session.furthest)
         return {"enabled": enabled, "backend": backend, "level": level, "status": dict(status),
                 "turns": [dict(t) for t in self.turns], "active": active}

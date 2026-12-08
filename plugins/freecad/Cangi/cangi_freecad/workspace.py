@@ -168,7 +168,7 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
     """Larger view of the same guide conversation and scoped diagnostic state as the CAD dock."""
 
     def __init__(self, host, on_guide, on_diagnostic, on_voice=None, desktop_settings=None,
-                 desktop_pages=(), on_new_conversation=None):
+                 desktop_pages=(), on_new_conversation=None, chat_history=None):
         super().__init__(host)
         self.setWindowFlag(QtCore.Qt.Window, True)
         self.setWindowTitle("APEX-GUI Workspace")
@@ -178,6 +178,7 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         self._on_guide = on_guide
         self._on_diagnostic = on_diagnostic
         self._on_new_conversation = on_new_conversation
+        self._chat_history = chat_history
         self._routes = dict(PAGES)
         self._routes.update((key, title) for key, title, _, _ in desktop_pages)
         self._online = False
@@ -224,9 +225,8 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         self._nav = {}
         group = QtWidgets.QButtonGroup(self)
         route_order = [key for key, _ in PAGES]
-        for key, anchor in (("history", "chat"), ("skills", "diagnostics")):
-            if key in self._routes:
-                route_order.insert(route_order.index(anchor) + 1, key)
+        if "skills" in self._routes:
+            route_order.insert(route_order.index("diagnostics") + 1, "skills")
         for key in route_order:
             name = self._routes[key]
             if key in {"home", "settings", "help"}:
@@ -235,7 +235,7 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
                 group_title = {"home": "WORKSPACE", "settings": "PREFERENCES", "help": "SUPPORT"}[key]
                 nav.addWidget(label(group_title, "WorkspaceNavGroup"))
             visible_name = name.replace("&", "&&")
-            icon = ICONS.get(key, {"history": "↺", "skills": "⌘"}.get(key, "›"))
+            icon = ICONS.get(key, "⌘")
             item = button(f"{icon}   {visible_name}", lambda route=key: self.show_page(route))
             item.setObjectName("WorkspaceNav")
             item.setAccessibleName(name)
@@ -428,17 +428,35 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         if self._on_new_conversation:
             conversation = QtWidgets.QHBoxLayout()
             conversation.addWidget(button("New chat", self._on_new_conversation))
-            conversation.addWidget(button("Chat history", lambda: self.show_page("history")))
             conversation.addStretch(1)
+            self._history_toggle = QtWidgets.QPushButton("Show history")
+            self._history_toggle.setCheckable(True)
+            self._history_toggle.toggled.connect(self.set_history_visible)
+            conversation.addWidget(self._history_toggle)
             layout.addLayout(conversation)
+        chat_body = QtWidgets.QWidget()
+        chat_layout = QtWidgets.QVBoxLayout(chat_body)
+        chat_layout.setContentsMargins(0, 0, 0, 0)
+        if self._chat_history is not None:
+            split = QtWidgets.QSplitter(QtCore.Qt.Horizontal)
+            split.setChildrenCollapsible(False)
+            split.addWidget(self._chat_history)
+            split.addWidget(chat_body)
+            split.setSizes([225, 560])
+            split.setStretchFactor(1, 1)
+            layout.addWidget(split, 1)
+            self._chat_history.hide()
+        else:
+            layout.addWidget(chat_body, 1)
+
         self._transcript = QtWidgets.QTextBrowser()
         self._transcript.setOpenLinks(False)
         self._transcript.setMinimumHeight(150)
         self._transcript.setAccessibleName("Guide conversation")
         self._transcript.anchorClicked.connect(self._chat_link)
-        layout.addWidget(self._transcript, 1)
+        chat_layout.addWidget(self._transcript, 1)
         self._chat_status = label(role="WorkspaceMuted")
-        layout.addWidget(self._chat_status)
+        chat_layout.addWidget(self._chat_status)
         row = QtWidgets.QHBoxLayout()
         self._question = QtWidgets.QLineEdit()
         self._question.setPlaceholderText("Ask about a CAD operation")
@@ -449,7 +467,13 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         row.addWidget(self._question, 1)
         row.addWidget(self._ask)
         row.addWidget(self._clear)
-        layout.addLayout(row)
+        chat_layout.addLayout(row)
+
+    def set_history_visible(self, visible):
+        if self._chat_history is not None:
+            self._chat_history.setVisible(visible)
+            self._history_toggle.setChecked(visible)
+            self._history_toggle.setText("Hide history" if visible else "Show history")
 
     def _clear_chat(self):
         detail = ("This deletes the current conversation from local history and clears its guide."
@@ -493,6 +517,7 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         self._next = button("Next", lambda: self._send_guide({"action": "next"}), True)
         self._stop = button("Stop guide", lambda: self._send_guide({"action": "stop"}))
         self._jump = button("Go to step", lambda: self._select_step(self._steps.currentRow()))
+        self._steps.currentRowChanged.connect(self._refresh_step_jump)
         for control in (self._back, self._next, self._jump, self._stop):
             row.addWidget(control)
         row.addStretch(1)
@@ -500,8 +525,15 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
             row.addWidget(button("View in CAD", self.return_to_cad))
         layout.addLayout(row)
 
+    def _can_jump(self, index):
+        active = (self._model.get("chat") or {}).get("active")
+        return bool(self._online and active and 0 <= index <= active.get("furthest", active["total"] - 1))
+
+    def _refresh_step_jump(self, index):
+        self._jump.setEnabled(self._can_jump(index))
+
     def _select_step(self, index):
-        if index >= 0:
+        if self._can_jump(index):
             self._send_guide({"action": "goto", "index": index})
 
     def _diagnostics(self):
@@ -810,5 +842,9 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         self._progress.setVisible(step is not None)
         self._back.setEnabled(can_step and active["index"] > 0)
         self._next.setEnabled(can_step)
-        self._jump.setEnabled(can_step)
+        lesson = bool(active and active.get("lesson"))
+        self._next.setText("Finish" if lesson and active["index"] == active["total"] - 1 else "Next")
+        self._refresh_step_jump(self._steps.currentRow())
+        if lesson:
+            self.show_tool_hint("Complete this step in FreeCAD, then choose Next or Finish in the APEX dock.")
         self._stop.setEnabled(self._online and (bool(active) or status.get("state") in ("thinking", "transcribing")))

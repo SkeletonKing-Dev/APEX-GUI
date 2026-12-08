@@ -19,7 +19,7 @@ def _steps(turn, active, link_color):
             text = "<span style='color:gray'>&#10003; %s</span>" % text
         elif live and i == active["index"]:
             text = "<b>&#9654; %s</b>" % text
-        if live:
+        if live and ("furthest" not in active or i <= active["furthest"]):
             text = "<a href='goto:%d' style='text-decoration:none;color:%s'>%s</a>" % (i, link_color, text)
         rows.append("<li>%s</li>" % text)
     return "<ol style='margin-top:2px;margin-bottom:2px'>%s</ol>" % "".join(rows)

@@ -46,6 +46,7 @@ class Hud:
         self._field = None
         self._tool = None
         self._notes = ""
+        self._lesson = None
         self._tool_note = self._field_note = ""
         self._check_queued = False
 
@@ -129,6 +130,12 @@ class Hud:
         self.hint.show_hint(p["hint"], p["message"])
         self.diagnostics.set_context(active)
         self.diagnostics.set_intent(p["intent"])
+        current = (p["chat"] or {}).get("active") or {}
+        lesson = (current["lesson"], current["turn"]) if current.get("lesson") else None
+        if lesson is not None and lesson != self._lesson:
+            self.dock.show()
+            self.dock.raise_()
+        self._lesson = lesson
         self.panel.show_chat(p["chat"], self._status)
         if self._workspace is not None and self._workspace.isVisible():
             self._workspace.update_session(p, self._status, active, self._notes)

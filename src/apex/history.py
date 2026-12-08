@@ -36,7 +36,8 @@ class ChatHistory:
                     db.execute("UPDATE conversations SET turns = ?, updated = CURRENT_TIMESTAMP WHERE id = ?",
                                (payload, conversation))
                 return conversation
-            title = next((turn["text"] for turn in turns if turn["role"] == "user"), "Conversation")
+            plan_title = next((turn["title"] for turn in turns if turn.get("kind") == "plan"), "Conversation")
+            title = next((turn["text"] for turn in turns if turn["role"] == "user"), plan_title)
             title = " ".join(title.split())[:100] or "Conversation"
             result = db.execute("INSERT INTO conversations(title, turns) VALUES (?, ?)",
                                 (title, json.dumps(turns, ensure_ascii=False)))
