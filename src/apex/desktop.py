@@ -13,6 +13,7 @@ from cangi_freecad.plan import plan
 from cangi_freecad.qt import QtCore, QtWidgets
 from cangi_freecad.voice_shortcut import MODIFIERS, SHORTCUT_LABEL, SHORTCUT_SETTING, PushToTalkShortcut, chord, read_shortcut
 from cangi_freecad.workspace import WorkspaceWindow, button, label
+from cangi_freecad.workspace_visuals import brand_pixmap
 
 from .app import ApexApp
 from .brain.api import BrainAPI
@@ -110,8 +111,10 @@ class DesktopSession:
 
         appearance = tab("Appearance")
         self.accent = QtWidgets.QComboBox()
-        self.accent.addItems(["Mint", "Blue", "Amber"])
-        self.accent.setCurrentText(self.settings.value("appearance/accent", "Mint", type=str))
+        for name, key in (("Poster blue", "Blue"), ("Drafting teal", "Mint"), ("Amber", "Amber")):
+            self.accent.addItem(name, key)
+        accent = self.accent.findData(self.settings.value("appearance/accent", "Blue", type=str))
+        self.accent.setCurrentIndex(max(0, accent))
         self.start_page = QtWidgets.QComboBox()
         for name, route in (("Home", "home"), ("Chat", "chat"), ("Guide", "guide"), ("Diagnostic brain", "diagnostics")):
             self.start_page.addItem(name, route)
@@ -164,7 +167,7 @@ class DesktopSession:
 
     def update_appearance(self):
         shortcut = read_shortcut(self.settings)
-        self.window.set_appearance(self.accent.currentText(), self.show_activity.isChecked())
+        self.window.set_appearance(self.accent.currentData(), self.show_activity.isChecked())
         self.window.set_voice_shortcut(shortcut)
         self.window.set_voice_runtime_ready(self.transcriber is not None)
         if self.shortcut is not None:
@@ -223,7 +226,7 @@ class DesktopSession:
         self.settings.setValue("voice/python", runtime)
         self.settings.setValue("voice/model", self.voice_model.text().strip() or "base")
         self.settings.setValue("useReferences", self.rag.isChecked())
-        self.settings.setValue("appearance/accent", self.accent.currentText())
+        self.settings.setValue("appearance/accent", self.accent.currentData())
         self.settings.setValue("appearance/startPage", self.start_page.currentData())
         self.settings.setValue("appearance/showActivity", self.show_activity.isChecked())
         self.settings.sync()
@@ -319,21 +322,7 @@ def main(argv=None):
     app = QtWidgets.QApplication([])
     app.setApplicationName("APEX-GUI")
     app.setOrganizationName("APEX")
-    mark = QtGui.QPixmap(64, 64)
-    mark.fill(QtCore.Qt.transparent)
-    painter = QtGui.QPainter(mark)
-    painter.setRenderHint(QtGui.QPainter.Antialiasing)
-    painter.setPen(QtCore.Qt.NoPen)
-    painter.setBrush(QtGui.QColor("#80b8ff"))
-    painter.drawRoundedRect(0, 0, 64, 64, 14, 14)
-    painter.setPen(QtGui.QColor("#132237"))
-    font = painter.font()
-    font.setPixelSize(40)
-    font.setBold(True)
-    painter.setFont(font)
-    painter.drawText(mark.rect(), QtCore.Qt.AlignCenter, "A")
-    painter.end()
-    app.setWindowIcon(QtGui.QIcon(mark))
+    app.setWindowIcon(QtGui.QIcon(brand_pixmap(64, tile=True)))
     session = DesktopSession(QtCore.QSettings(), args.port)
     app.aboutToQuit.connect(session.close)
     session.window.setWindowTitle("APEX-GUI")

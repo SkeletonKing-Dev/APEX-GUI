@@ -1,55 +1,87 @@
-"""Reusable illustration and status tiles for the APEX workspace."""
-import math
-
+"""The poster's compass mark and dimensioned sketch, drawn at native scale."""
 from .qt import QtCore, QtGui, QtWidgets
 
 
+def brand_pixmap(size, *, tile=False):
+    mark = QtGui.QPixmap(size, size)
+    mark.fill(QtCore.Qt.transparent)
+    painter = QtGui.QPainter(mark)
+    painter.setRenderHint(QtGui.QPainter.Antialiasing)
+    painter.scale(size / 64, size / 64)
+    if tile:
+        painter.fillRect(QtCore.QRectF(0, 0, 64, 64), QtGui.QColor("#0b3b46"))
+    paper, blue = QtGui.QColor("#ffffff"), QtGui.QColor("#2e8df2")
+    painter.setPen(QtGui.QPen(paper, 4))
+    painter.drawLine(32, 16, 13, 52)
+    painter.drawLine(32, 16, 51, 52)
+    painter.setPen(QtGui.QPen(blue, 1.6, QtCore.Qt.DashLine))
+    painter.drawLine(21, 39, 43, 39)
+    painter.setPen(QtGui.QPen(blue, 1.6))
+    painter.setBrush(paper)
+    for x in (9, 47):
+        painter.drawRect(QtCore.QRectF(x, 48, 8, 8))
+    painter.setBrush(QtGui.QColor("#0e5753"))
+    painter.setPen(QtGui.QPen(blue, 3))
+    painter.drawEllipse(QtCore.QPointF(32, 16), 7.5, 7.5)
+    painter.setPen(QtCore.Qt.NoPen)
+    painter.setBrush(blue)
+    painter.drawEllipse(QtCore.QPointF(32, 16), 1.8, 1.8)
+    painter.end()
+    return mark
+
+
 class PlateIllustration(QtWidgets.QWidget):
-    """Isometric drawing of the plate used in the guide examples."""
+    """Dimensioned sketch from the poster's CAD inset."""
 
     def __init__(self):
         super().__init__()
-        self.setMinimumSize(210, 160)
+        self.setMinimumSize(200, 158)
         self.setSizePolicy(QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Expanding)
-        self.setAccessibleName("Example CAD model, a plate with a circular hole")
+        self.setAccessibleName("Sketch of an 80 by 50 millimetre plate with a circular hole")
 
     def paintEvent(self, _event):
         painter = QtGui.QPainter(self)
         painter.setRenderHint(QtGui.QPainter.Antialiasing)
-        scale = min(self.width() / 315, self.height() / 215)
-        painter.translate(self.width() / 2, self.height() / 2)
+        scale = min(self.width() / 330, self.height() / 214)
+        painter.translate((self.width() - 330 * scale) / 2, (self.height() - 214 * scale) / 2)
         painter.scale(scale, scale)
 
-        def point(x, y, z=0):
-            return QtCore.QPointF((x - y) * .88, (x + y) * .44 - z)
+        painter.setPen(QtGui.QPen(QtGui.QColor("#dce7ef"), .8))
+        for x in range(9, 330, 16):
+            painter.drawLine(x, 10, x, 202)
+        for y in range(10, 203, 16):
+            painter.drawLine(9, y, 329, y)
 
-        def outline(points, color, fill=None):
-            painter.setPen(QtGui.QPen(QtGui.QColor(color), 1.2))
-            painter.setBrush(QtGui.QColor(fill) if fill else QtCore.Qt.NoBrush)
-            painter.drawPolygon(QtGui.QPolygonF([point(*value) for value in points]))
+        painter.setPen(QtGui.QPen(QtGui.QColor("#10302e"), 1.9))
+        painter.setBrush(QtCore.Qt.NoBrush)
+        painter.drawRect(QtCore.QRectF(61, 32, 211.2, 132))
+        painter.drawEllipse(QtCore.QPointF(166.6, 98), 30, 30)
 
-        painter.setPen(QtGui.QPen(QtGui.QColor("#244351"), .65))
-        for col in range(-120, 141, 20):
-            painter.drawLine(point(col, -96, -19), point(col, 96, -19))
-        for row in range(-80, 81, 20):
-            painter.drawLine(point(-135, row, -19), point(135, row, -19))
+        blue = QtGui.QColor("#1b6ee5")
+        painter.setPen(QtGui.QPen(blue, 1.2, QtCore.Qt.DotLine))
+        painter.drawLine(QtCore.QPointF(272.2, 32), QtCore.QPointF(324, 32))
+        painter.drawLine(QtCore.QPointF(272.2, 12), QtCore.QPointF(272.2, 32))
+        painter.setPen(QtGui.QPen(blue, 1.5))
+        painter.drawEllipse(QtCore.QPointF(272.2, 32), 8.2, 8.2)
+        painter.setPen(QtGui.QPen(QtGui.QColor("#8db9f1"), 1))
+        painter.drawEllipse(QtCore.QPointF(272.2, 32), 14, 14)
+        painter.setPen(QtCore.Qt.NoPen)
+        painter.setBrush(blue)
+        painter.drawEllipse(QtCore.QPointF(272.2, 32), 2.6, 2.6)
 
-        a, b, c, d = (-90, -53), (90, -53), (90, 53), (-90, 53)
-        outline([(*b, 0), (*c, 0), (*c, -18), (*b, -18)], "#569a9a", "#132f38")
-        outline([(*c, 0), (*d, 0), (*d, -18), (*c, -18)], "#75c3b9", "#1e4750")
-        outline([a, b, c, d], "#a0ead4", "#285760")
-
-        def ring(z):
-            return [(29 * math.cos(i * math.tau / 56), 29 * math.sin(i * math.tau / 56), z) for i in range(56)]
-
-        outline(ring(0), "#96e7d0", "#112630")
-        outline(ring(-6), "#4f8b96", "#0e202b")
-        painter.setPen(QtGui.QPen(QtGui.QColor("#e5be7f"), 1, QtCore.Qt.DotLine))
-        painter.drawLine(point(-126, 0), point(125, 0))
-        painter.drawLine(point(0, -74), point(0, 83))
-        painter.setPen(QtGui.QColor("#c0dedb"))
+        painter.setPen(QtGui.QPen(QtGui.QColor("#0b3b46"), .8))
+        painter.drawLine(61, 175, 61, 189)
+        painter.drawLine(272, 175, 272, 189)
+        painter.drawLine(61, 182, 142, 182)
+        painter.drawLine(192, 182, 272, 182)
+        painter.drawLine(39, 32, 53, 32)
+        painter.drawLine(39, 164, 53, 164)
+        painter.drawLine(46, 32, 46, 85)
+        painter.drawLine(46, 111, 46, 164)
         font = painter.font()
         font.setPixelSize(11)
+        font.setBold(True)
         painter.setFont(font)
-        painter.drawText(point(44, 73, -12), "80 × 50 mm")
+        painter.drawText(QtCore.QRectF(140, 172, 54, 20), QtCore.Qt.AlignCenter, "80 mm")
+        painter.drawText(QtCore.QRectF(17, 88, 48, 20), QtCore.Qt.AlignCenter, "50 mm")
         painter.end()

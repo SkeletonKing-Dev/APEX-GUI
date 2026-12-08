@@ -10,86 +10,100 @@ from .plan import status_text
 from .qt import QtCore, QtGui, QtWidgets
 from .recorder import MISSING
 from .voice_shortcut import read_shortcut
-from .workspace_visuals import PlateIllustration
+from .workspace_visuals import PlateIllustration, brand_pixmap
 
+
+# Drafting colors sampled from the project poster's grid, section panels and CAD inset.
+ACCENTS = {
+    "Blue": ("#1b6ee5", "#145dbd", "#eaf2ff"),
+    "Mint": ("#0e7168", "#0b665e", "#e5f3ef"),
+    "Amber": ("#a75d10", "#854706", "#fff2df"),
+}
 
 THEME = """
-QWidget#ApexWorkspace, QWidget#WorkspacePage { background: #10151d; color: #eaf0f8; }
-QWidget#ApexWorkspace QWidget { color: #eaf0f8; font-size: 11pt; }
-QFrame#WorkspaceSidebar { background: #151d28; border-right: 1px solid #2b3748; }
-QFrame#WorkspaceHeader { background: #151d28; border-bottom: 1px solid #2b3748; }
-QFrame#ApexCard, QFrame#WorkspaceCard {
-    background: #171f2b; border: 1px solid #303e50; border-radius: 9px;
-}
-QFrame#WorkspaceHero {
-    background: qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #162838,stop:1 #144049);
-    border: 1px solid #32616b; border-radius: 13px;
-}
-QFrame#ApexHint { background: #1d2634; border-left: 4px solid #69a9fd; }
-QFrame#ApexHint[status="violated"] { border-left-color: #fd8585; }
-QFrame#ApexHint[status="possible_violation"] { border-left-color: #f4bc67; }
-QWidget#ApexWorkspace QLabel#WorkspaceBrand { font-size: 16pt; font-weight: 700; }
-QWidget#ApexWorkspace QLabel#WorkspaceMark {
-    background: #84e5d0; color: #132237; font-size: 17pt; font-weight: 800;
-    border-radius: 8px;
-}
-QWidget#ApexWorkspace QLabel#WorkspaceMetric { color: #84e5d0; font-size: 17pt; font-weight: 700; }
-QWidget#ApexWorkspace QLabel#WorkspaceHeroTitle { font-size: 27pt; font-weight: 700; }
-QWidget#ApexWorkspace QLabel#WorkspaceNavGroup { color: #8a9db3; font-size: 9pt; font-weight: 700; }
-QLabel#WorkspaceConnection { color: #ffd39d; background: #272935; border-radius: 6px; padding: 6px 10px; }
-QLabel#WorkspaceConnection[online="true"] { color: #a0f2d7; background: #193a35; }
-QWidget#ApexWorkspace QTabWidget::pane { border: 1px solid #303e50; border-radius: 6px; }
-QWidget#ApexWorkspace QTabBar::tab { background: #192332; color: #aebdd0; padding: 8px 14px; }
-QWidget#ApexWorkspace QTabBar::tab:selected { background: #263b4d; color: #eaf0f8; }
-QWidget#ApexWorkspace QLabel#WorkspaceTitle { font-size: 24pt; font-weight: 700; }
+QWidget#ApexWorkspace, QWidget#WorkspacePage { background: #f9fbfe; color: #10302e; }
+QWidget#ApexWorkspace QWidget { color: #10302e; font-size: 10pt; }
+QFrame#WorkspaceSidebar { background: #0b3b46; }
+QFrame#WorkspaceHeader { background: #ffffff; border-bottom: 1px solid #dce5e9; }
+QFrame#WorkspaceCard { border-top: 1px solid #d6e2e6; }
+QFrame#WorkspaceActivity { border-top: 1px solid #d6e2e6; }
+QFrame#WorkspaceMetricCell { border-left: 1px solid #d6e2e6; }
+QFrame#WorkspaceHero { border-bottom: 1px solid #d6e2e6; }
+QFrame#ApexCard { background: #eef4f6; }
+QFrame#ApexHint { background: #e6f2f6; border-left: 3px solid @ACCENT@; }
+QFrame#ApexHint[status="violated"] { background: #fff0ee; border-left-color: #ae3226; }
+QFrame#ApexHint[status="possible_violation"] { background: #fff3de; border-left-color: #a75d10; }
+QWidget#ApexWorkspace QLabel#WorkspaceBrand { color: #ffffff; font-size: 14pt; font-weight: 700; }
+QWidget#ApexWorkspace QLabel#WorkspaceMetric { color: #0b3b46; font-size: 19pt; font-weight: 700; }
+QWidget#ApexWorkspace QLabel#WorkspaceHeroTitle { color: #0b3b46; font-size: 30pt; font-weight: 700; }
+QWidget#ApexWorkspace QLabel#WorkspaceNavGroup { color: #a7ced0; font-size: 9pt; font-weight: 650; padding-left: 9px; }
+QWidget#ApexWorkspace QLabel#WorkspaceConnection { color: #586a73; padding: 3px 6px; }
+QWidget#ApexWorkspace QLabel#WorkspaceConnection[online="true"] { color: #0e5753; }
+QWidget#ApexWorkspace QLabel#WorkspaceTitle { color: #0b3b46; font-size: 24pt; font-weight: 700; }
 QWidget#ApexWorkspace QLabel#WorkspaceSection, QWidget#ApexWorkspace QLabel#ApexSection,
-QWidget#ApexWorkspace QLabel#ApexHintTitle {
-    font-size: 12pt; font-weight: 650;
-}
+QWidget#ApexWorkspace QLabel#ApexHintTitle { color: #0b3b46; font-size: 11pt; font-weight: 700; }
 QWidget#ApexWorkspace QLabel#WorkspaceMuted, QWidget#ApexWorkspace QLabel#ApexMuted,
-QWidget#ApexWorkspace QLabel#ApexHeadline { color: #aebdd0; }
+QWidget#ApexWorkspace QLabel#ApexHeadline { color: #4d646c; }
 QWidget#ApexWorkspace QPushButton {
-    background: #243249; border: 1px solid #3b4e68; border-radius: 6px;
-    padding: 7px 12px;
+    background: transparent; border: 1px solid transparent; border-radius: 2px;
+    color: @ACCENT_TEXT@; font-weight: 600; padding: 7px 10px;
 }
-QWidget#ApexWorkspace QPushButton:hover { background: #304564; }
-QWidget#ApexWorkspace QPushButton:focus,
-QWidget#ApexWorkspace QLineEdit:focus, QWidget#ApexWorkspace QListWidget:focus {
-    border: 1px solid #84e5d0;
+QWidget#ApexWorkspace QPushButton:hover { background: @ACCENT_TINT@; }
+QWidget#ApexWorkspace QPushButton:focus { border-color: @ACCENT@; }
+QWidget#ApexWorkspace QPushButton:disabled { color: #667b82; background: transparent; border-color: transparent; }
+QWidget#ApexWorkspace QPushButton#WorkspacePrimary { background: #0b3b46; color: #ffffff; border-color: #0b3b46; padding: 7px 14px; }
+QWidget#ApexWorkspace QPushButton#WorkspacePrimary:hover { background: #0e5753; border-color: #0e5753; }
+QWidget#ApexWorkspace QPushButton#WorkspacePrimary:focus { border-color: #76b7ff; }
+QWidget#ApexWorkspace QPushButton#WorkspacePrimary:disabled { background: #dfe8eb; color: #455c65; border-color: #dfe8eb; }
+QFrame#WorkspaceSidebar QPushButton#WorkspaceNav {
+    color: #d5ece8; font-weight: 500; text-align: left; border: none; border-left: 3px solid transparent;
+    border-radius: 0; padding: 8px 9px;
 }
-QWidget#ApexWorkspace QPushButton:disabled { color: #7e8da0; background: #1d293b; }
-QWidget#ApexWorkspace QPushButton#WorkspacePrimary {
-    background: #84e5d0; color: #132237; font-weight: 700; border-color: #84e5d0;
+QFrame#WorkspaceSidebar QPushButton#WorkspaceNav:hover { background: #194b56; color: #ffffff; }
+QFrame#WorkspaceSidebar QPushButton#WorkspaceNav:focus { border-bottom: 1px solid #93c7ff; }
+QFrame#WorkspaceSidebar QPushButton#WorkspaceNav:checked {
+    background: #1d525b; border-left-color: #56a4ff; color: #ffffff; font-weight: 700;
 }
-QWidget#ApexWorkspace QPushButton#WorkspacePrimary:disabled {
-    background: #26364a; color: #93a4bc; border-color: #3b4e68;
+QFrame#WorkspaceSidebar QPushButton#WorkspaceBack {
+    color: #d5ece8; text-align: left; border-top-color: #37616b;
 }
-QWidget#ApexWorkspace QPushButton#WorkspaceNav {
-    text-align: left; background: transparent; border-color: transparent; padding: 8px 10px;
+QFrame#WorkspaceSidebar QPushButton#WorkspaceBack:hover { background: #194b56; color: #ffffff; }
+QWidget#ApexWorkspace QTabWidget::pane { border: none; border-top: 1px solid #d6e2e6; }
+QWidget#ApexWorkspace QTabBar::tab {
+    background: transparent; color: #4d646c; padding: 9px 13px; border-bottom: 2px solid transparent;
 }
-QWidget#ApexWorkspace QPushButton#WorkspaceNav:hover { background: #243249; }
-QWidget#ApexWorkspace QPushButton#WorkspaceNav:checked {
-    background: #253c5d; border-color: #42638d; color: #b4d7ff; font-weight: 650;
+QWidget#ApexWorkspace QTabBar::tab:hover { color: #0b3b46; background: #eef4f6; }
+QWidget#ApexWorkspace QTabBar::tab:selected { border-bottom-color: @ACCENT@; color: @ACCENT_TEXT@; font-weight: 700; }
+QWidget#ApexWorkspace QLineEdit, QWidget#ApexWorkspace QComboBox, QWidget#ApexWorkspace QSpinBox,
+QWidget#ApexWorkspace QDoubleSpinBox {
+    background: #ffffff; border: 1px solid #b9cbd0; border-radius: 2px; padding: 6px 8px;
+    selection-background-color: @ACCENT_TEXT@; selection-color: #ffffff;
 }
-QWidget#ApexWorkspace QLineEdit, QWidget#ApexWorkspace QTextBrowser,
-QWidget#ApexWorkspace QComboBox, QWidget#ApexWorkspace QListWidget,
-QWidget#ApexWorkspace QDoubleSpinBox, QWidget#ApexWorkspace QSpinBox {
-    background: #111924; border: 1px solid #394b62; border-radius: 6px; padding: 6px;
-    selection-background-color: #315787; selection-color: #ffffff;
+QWidget#ApexWorkspace QLineEdit:focus, QWidget#ApexWorkspace QComboBox:focus,
+QWidget#ApexWorkspace QSpinBox:focus, QWidget#ApexWorkspace QDoubleSpinBox:focus { border-color: @ACCENT@; }
+QWidget#ApexWorkspace QComboBox QAbstractItemView {
+    background: #ffffff; color: #10302e; selection-background-color: @ACCENT_TEXT@; selection-color: #ffffff;
 }
-QWidget#ApexWorkspace QComboBox QAbstractItemView { background: #172232; color: #eaf0f8; }
-QWidget#ApexWorkspace QListWidget::item { padding: 8px; }
-QWidget#ApexWorkspace QListWidget::item:selected { background: #334e75; color: #f1f6ff; }
-QWidget#ApexWorkspace QProgressBar {
-    background: #101722; border: 1px solid #394b62; border-radius: 4px;
-    min-height: 7px; max-height: 7px;
+QWidget#ApexWorkspace QTextBrowser {
+    background: #ffffff; border: none; border-top: 1px solid #d6e2e6; border-bottom: 1px solid #d6e2e6;
+    padding: 5px 14px; selection-background-color: @ACCENT_TEXT@; selection-color: #ffffff;
 }
-QWidget#ApexWorkspace QProgressBar::chunk { background: #84e5d0; border-radius: 3px; }
-QWidget#ApexWorkspace QScrollBar:vertical { background: #10151d; width: 10px; }
-QWidget#ApexWorkspace QScrollBar::handle:vertical { background: #394b62; border-radius: 4px; min-height: 24px; }
-QWidget#ApexWorkspace QScrollBar::add-line:vertical,
-QWidget#ApexWorkspace QScrollBar::sub-line:vertical { height: 0; }
+QWidget#ApexWorkspace QListWidget { background: #ffffff; border: none; border-top: 1px solid #d6e2e6; outline: none; }
+QWidget#ApexWorkspace QListWidget::item { padding: 8px 10px; border-bottom: 1px solid #e3ebef; }
+QWidget#ApexWorkspace QListWidget::item:selected { background: @ACCENT_TINT@; color: #10302e; border-left: 3px solid @ACCENT@; }
+QWidget#ApexWorkspace QListWidget:focus { border-top-color: @ACCENT@; }
+QWidget#ApexWorkspace QProgressBar { background: #dce8ec; border: none; min-height: 4px; max-height: 4px; }
+QWidget#ApexWorkspace QProgressBar::chunk { background: @ACCENT@; }
+QWidget#ApexWorkspace QScrollBar:vertical { background: #f9fbfe; width: 10px; }
+QWidget#ApexWorkspace QScrollBar::handle:vertical { background: #abbfc5; min-height: 24px; }
+QWidget#ApexWorkspace QScrollBar::add-line:vertical, QWidget#ApexWorkspace QScrollBar::sub-line:vertical { height: 0; }
 """
+
+
+def workspace_stylesheet(accent):
+    primary, text, tint = ACCENTS.get(accent, ACCENTS["Blue"])
+    return THEME.replace("@ACCENT@", primary).replace("@ACCENT_TEXT@", text).replace("@ACCENT_TINT@", tint)
+
 
 PAGES = (
     ("home", "Home"), ("chat", "Chat"), ("guide", "Guide"), ("diagnostics", "Diagnostic brain"),
@@ -130,7 +144,9 @@ def card(layout, title, *, role="WorkspaceCard"):
     frame = QtWidgets.QFrame()
     frame.setObjectName(role)
     content = QtWidgets.QVBoxLayout(frame)
-    content.setContentsMargins(16, 12, 16, 13)
+    content.setContentsMargins(0, 14, 14, 13)
+    if role in ("WorkspaceMetricCell", "WorkspaceMetricFirst"):
+        content.setContentsMargins(18 if role == "WorkspaceMetricCell" else 0, 5, 8, 5)
     content.setSpacing(8)
     content.addWidget(label(title, "WorkspaceSection"))
     layout.addWidget(frame)
@@ -159,7 +175,8 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
 
         root = QtWidgets.QWidget()
         root.setObjectName("ApexWorkspace")
-        root.setStyleSheet(THEME)
+        self._accent = "Blue"
+        root.setStyleSheet(workspace_stylesheet(self._accent))
         self.setCentralWidget(root)
         shell = QtWidgets.QHBoxLayout(root)
         shell.setContentsMargins(0, 0, 0, 0)
@@ -171,11 +188,12 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         nav.setContentsMargins(12, 15, 12, 14)
         nav.setSpacing(5)
         brand = QtWidgets.QHBoxLayout()
-        mark = label("A", "WorkspaceMark")
-        mark.setFixedSize(32, 32)
-        mark.setAlignment(QtCore.Qt.AlignCenter)
+        brand.setSpacing(9)
+        mark = QtWidgets.QLabel()
+        mark.setPixmap(brand_pixmap(34))
+        mark.setFixedSize(34, 34)
         brand.addWidget(mark)
-        brand.addWidget(label("APEX-GUI", "WorkspaceBrand"))
+        brand.addWidget(label("APEX-GUI", "WorkspaceBrand"), 1)
         nav.addLayout(brand)
         nav.addSpacing(15)
         self._nav = {}
@@ -196,7 +214,9 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
             self._nav[key] = item
         nav.addStretch(1)
         if host is not None:
-            nav.addWidget(button("Back to CAD", self.return_to_cad))
+            back = button("Back to CAD", self.return_to_cad)
+            back.setObjectName("WorkspaceBack")
+            nav.addWidget(back)
         shell.addWidget(sidebar)
 
         main = QtWidgets.QWidget()
@@ -209,10 +229,17 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         header_content.setContentsMargins(23, 13, 20, 13)
         self._header = label(role="WorkspaceSection")
         self._header.setWordWrap(False)
+        indicator = label("○", "WorkspaceConnection")
+        indicator.setAccessibleName("CAD connection indicator")
+        self._connection_indicator = indicator
         self._host_status = label("CAD · Disconnected", "WorkspaceConnection")
         self._host_status.setWordWrap(False)
         header_content.addWidget(self._header, 1)
-        header_content.addWidget(self._host_status)
+        connection = QtWidgets.QHBoxLayout()
+        connection.setSpacing(0)
+        connection.addWidget(indicator)
+        connection.addWidget(self._host_status)
+        header_content.addLayout(connection)
         jump = button("Go to…", self._page_picker)
         jump.setShortcut("Ctrl+K")
         jump.setToolTip("Open a workspace page (Ctrl+K)")
@@ -245,8 +272,8 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         body = QtWidgets.QWidget()
         body.setObjectName("WorkspacePage")
         layout = QtWidgets.QVBoxLayout(body)
-        layout.setContentsMargins(24, 19, 24, 20)
-        layout.setSpacing(13)
+        layout.setContentsMargins(30, 24, 30, 24)
+        layout.setSpacing(15)
         if title:
             layout.addWidget(label(title, "WorkspaceTitle"))
         if blurb:
@@ -282,14 +309,23 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
             self._voice.cancel()
         super().hideEvent(event)
 
+    def resizeEvent(self, event):
+        if hasattr(self, "_illustration"):
+            self._illustration.setVisible(event.size().width() >= 920)
+        super().resizeEvent(event)
+
     def _home(self):
         layout = self._page("home", "")
         hero = QtWidgets.QFrame()
         hero.setObjectName("WorkspaceHero")
         hero_row = QtWidgets.QHBoxLayout(hero)
-        hero_row.setContentsMargins(24, 17, 18, 17)
+        hero_row.setContentsMargins(0, 8, 0, 22)
+        hero_row.setSpacing(24)
         intro = QtWidgets.QVBoxLayout()
-        intro.addWidget(label("Welcome to APEX-GUI", "WorkspaceHeroTitle"))
+        intro.setSpacing(12)
+        title = label("CAD workspace", "WorkspaceHeroTitle")
+        title.setWordWrap(False)
+        intro.addWidget(title)
         intro.addWidget(label("Ask about your model, work through a CAD operation, or check a sketch before you edit it."))
         self._home_state = label(role="WorkspaceMuted")
         intro.addWidget(self._home_state)
@@ -299,13 +335,15 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         actions.addStretch(1)
         intro.addLayout(actions)
         hero_row.addLayout(intro, 5)
-        hero_row.addWidget(PlateIllustration(), 4)
+        self._illustration = PlateIllustration()
+        self._illustration.setVisible(self.width() >= 920)
+        hero_row.addWidget(self._illustration, 4)
         layout.addWidget(hero)
 
         tiles = QtWidgets.QHBoxLayout()
         self._home_stats = {}
         for key, title in (("adapter", "CAD connection"), ("question", "Questions"), ("plan", "Guide plans")):
-            tile = card(tiles, title)
+            tile = card(tiles, title, role="WorkspaceMetricCell" if key != "adapter" else "WorkspaceMetricFirst")
             value = label("—", "WorkspaceMetric")
             tile.addWidget(value)
             self._home_stats[key] = value
@@ -325,16 +363,17 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         check.addWidget(button("Open diagnostics", lambda: self.show_page("diagnostics")), 0, QtCore.Qt.AlignLeft)
         layout.addLayout(panels)
 
-        activity = card(layout, "Recent activity")
+        activity = card(layout, "Recent activity", role="WorkspaceActivity")
         self._activity_card = activity.parentWidget()
         self._activity = label(role="WorkspaceMuted")
         activity.addWidget(self._activity)
         layout.addStretch(1)
 
     def set_appearance(self, accent, show_activity=True):
-        colors = {"Mint": "#84e5d0", "Blue": "#80b8ff", "Amber": "#f2c284"}
-        self.centralWidget().setStyleSheet(THEME.replace("#84e5d0", colors.get(accent, colors["Mint"])))
+        self._accent = accent
+        self.centralWidget().setStyleSheet(workspace_stylesheet(accent))
         self._activity_card.setVisible(show_activity)
+        self._refresh()
 
     def _chat(self):
         layout = self._page("chat", "Chat", "Ask a CAD question, then open the guide to follow the answer.")
@@ -349,7 +388,7 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         layout.addLayout(prompts)
         self._transcript = QtWidgets.QTextBrowser()
         self._transcript.setOpenLinks(False)
-        self._transcript.setMinimumHeight(225)
+        self._transcript.setMinimumHeight(150)
         self._transcript.setAccessibleName("Guide conversation")
         self._transcript.anchorClicked.connect(self._chat_link)
         layout.addWidget(self._transcript, 1)
@@ -616,10 +655,12 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
 
     def _set_connection(self, text, online):
         self._host_status.setText(text)
-        self._host_status.setProperty("online", "true" if online else "false")
-        style = self._host_status.style()
-        style.unpolish(self._host_status)
-        style.polish(self._host_status)
+        self._connection_indicator.setText("●" if online else "○")
+        for status in (self._host_status, self._connection_indicator):
+            status.setProperty("online", "true" if online else "false")
+            style = status.style()
+            style.unpolish(status)
+            style.polish(status)
         self._home_stats["adapter"].setText("Connected" if online else "Waiting for CAD")
 
     def update_session(self, view, status, scope, tool_note):
@@ -643,7 +684,8 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         scope = getattr(self, "_active_scope", None) or {}
         scope_text = " / ".join(p for p in (scope.get("document"), scope.get("sketch")) if p)
         self._scope.setText(scope_text or "Open a sketch in edit mode to check it.")
-        rendered = chatview.render(state, link_color="#a9ceff", workspace=True)
+        _, accent_text, accent_tint = ACCENTS.get(self._accent, ACCENTS["Blue"])
+        rendered = chatview.render(state, link_color=accent_text, workspace=True, question_background=accent_tint)
         if rendered != self._last_chat_html:
             self._last_chat_html = rendered
             self._transcript.setHtml(rendered)
