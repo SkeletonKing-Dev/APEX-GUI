@@ -3,9 +3,11 @@ import argparse
 import importlib.util
 import logging
 import os
+import socket
 import sqlite3
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 from pathlib import Path
 from dataclasses import replace
 
@@ -447,6 +449,7 @@ class DesktopSession:
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Open the standalone APEX-GUI desktop workspace.")
     parser.add_argument("--port", type=int, help="override the local CAD connection port")
+    parser.add_argument("--smoke-test", action="store_true", help="launch the workspace and verify its local CAD service")
     args = parser.parse_args(argv)
     if args.port is not None and not 1 <= args.port <= 65535:
         parser.error("--port must be between 1 and 65535")
@@ -456,6 +459,24 @@ def main(argv=None):
     app.setApplicationName("APEX-GUI")
     app.setOrganizationName("APEX")
     app.setWindowIcon(QtGui.QIcon(brand_pixmap(64, tile=True)))
+    if args.smoke_test:
+        with TemporaryDirectory(prefix="apex-desktop-smoke-") as directory:
+            settings = QtCore.QSettings(str(Path(directory) / "preferences.ini"), QtCore.QSettings.IniFormat)
+            session = DesktopSession(settings, args.port)
+            try:
+                session.window.show()
+                app.processEvents()
+                if not session.window.isVisible() or session.core is None:
+                    logging.error("Desktop did not start: %s", session.error)
+                    return 1
+                with socket.create_connection(session.core.hub_address, timeout=3):
+                    return 0
+            except OSError:
+                logging.exception("Desktop CAD service did not respond")
+                return 1
+            finally:
+                session.close()
+                session.window.close()
     session = DesktopSession(QtCore.QSettings(), args.port)
     app.aboutToQuit.connect(session.close)
     session.window.setWindowTitle("APEX-GUI")
