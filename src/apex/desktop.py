@@ -22,6 +22,7 @@ from cangi_freecad.workspace_visuals import brand_pixmap
 from .app import ApexApp
 from .brain.api import BrainAPI
 from .desktop_learning import ChatHistoryPanel, SkillsPage
+from .desktop_profile import ProfilePage
 from .history import ChatHistory
 from .lessons import lesson_plan
 from .guide.api import GuideAPI
@@ -46,12 +47,17 @@ class DesktopSession:
         self.history_turns = []
         self.history_panel = ChatHistoryPanel(self.history, self.open_conversation, self.delete_conversation)
         self.skills_page = SkillsPage(settings, self.ask_about_skill, self.start_learning)
+        self.profile = ProfilePage(settings.value("profile/displayName", "", type=str),
+                                   settings.value("guideLevel", "basic", type=str), self.save_profile)
+        self.profile.update_progress(self.skills_page.progress)
 
         self.has_local_voice = importlib.util.find_spec("faster_whisper") is not None
         preferences = self.settings_panel(port)
         self.transcriber = self.voice_transcriber()
         pages = (("skills", "Skill tree", "Build from your first sketch to an intermediate mounting plate.",
-                  self.skills_page),)
+                  self.skills_page),
+                 ("profile", "Profile", "Personalise your local workspace and see your practice progress.",
+                  self.profile))
         self.window = WorkspaceWindow(None, self.send_guide, self.send_diagnostic, self.send_audio, preferences,
                                       desktop_pages=pages, on_new_conversation=self.new_conversation,
                                       chat_history=self.history_panel)
@@ -62,6 +68,7 @@ class DesktopSession:
                 reveal=lambda: self.window.show_page("voice"),
                 ready=lambda: self.core is not None and self.window._voice.available and self.transcriber is not None,
             )
+        self.window.set_profile_name(self.profile.name.text())
         self.update_appearance()
         self.window.show_page(self.start_page.currentData())
         if settings.value("appearance/startPage", "home", type=str) == "history":
@@ -150,6 +157,15 @@ class DesktopSession:
                 self.refresh()
         self.history_panel.reload()
 
+    def save_profile(self, display_name, level):
+        self.settings.setValue("profile/displayName", display_name)
+        self.settings.setValue("guideLevel", level)
+        self.settings.sync()
+        self.window.set_profile_name(display_name)
+        if self.guide:
+            self.send_guide({"action": "level", "level": level})
+        self.refresh()
+
     def start_learning(self, skill_id):
         if self.skills_page.progress.status(skill_id) == "Locked":
             return
@@ -165,8 +181,11 @@ class DesktopSession:
         self.window.show_page("guide")
 
     def finish_lessons(self):
-        for skill_id in self.core.guide.take_finished_lessons():
+        finished = self.core.guide.take_finished_lessons()
+        for skill_id in finished:
             self.skills_page.lesson_finished(skill_id)
+        if finished:
+            self.profile.update_progress(self.skills_page.progress)
 
     def ask_about_skill(self, question):
         self.window.show_question(question)
@@ -415,6 +434,10 @@ class DesktopSession:
         frame = self.frame
         chat = self.guide.state() if self.guide else {}
         if self.guide:
+            level = chat["level"]
+            if level != self.settings.value("guideLevel", "basic", type=str):
+                self.settings.setValue("guideLevel", level)
+            self.profile.set_level(level)
             self.finish_lessons()
             self.skills_page.set_active_lesson((chat.get("active") or {}).get("lesson"))
             self.save_conversation(chat["turns"])

@@ -72,6 +72,8 @@ parametric mounting plate. With FreeCAD and the APEX adapter connected, select a
 after the last check to save your progress and unlock dependent skills. These authored lessons run
 without a model service.
 
+Use **Profile** to set a local display name and guide experience and review your skill and task progress.
+
 In **Settings**, users can change the workspace accent, startup page, CAD reference retrieval, and
 push-to-talk shortcut. **Voice & shortcuts** lets desktop users select a Python executable with
 `faster-whisper` installed and a Whisper model folder or model name for local transcription.
