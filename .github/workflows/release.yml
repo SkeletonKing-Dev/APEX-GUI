@@ -38,6 +38,7 @@ jobs:
         run: |
           mkdir release
           cp out/dist/* out/desktop-linux-x64/APEX-GUI-Linux out/desktop-windows-x64/APEX-GUI-Windows-x64.zip release/
+          cp out/voice-pack-linux-x64/apex-voice-* out/voice-pack-windows-x64/apex-voice-* release/
           for f in out/gates/fixtures.txt out/gates/intent.txt out/freecad/verify.txt out/freecad/smoke.txt; do
             [ -f "$f" ] && cp "$f" "release/evidence-$(basename "$f")"
           done

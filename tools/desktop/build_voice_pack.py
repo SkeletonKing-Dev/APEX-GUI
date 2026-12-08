@@ -1,0 +1,39 @@
+"""Build the voice pack executable with PyInstaller (run in an environment with the voice extra).
+
+    uv run --extra voice --group build python tools/desktop/build_voice_pack.py
+writes dist/apex-voice-linux-x64 (or dist/apex-voice-windows-x64.exe) and its .sha256 file.
+"""
+import hashlib
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "src"))
+
+from apex.voicepack import asset_name  # noqa: E402
+
+
+def main() -> int:
+    name = asset_name()
+    if name is None:
+        sys.exit("no voice pack is built for this system")
+    stem = name[:-4] if name.endswith(".exe") else name
+    subprocess.run([
+        sys.executable, "-m", "PyInstaller", "--noconfirm", "--onefile", "--console", "--name", stem,
+        "--paths", str(ROOT / "src"),
+        "--collect-all", "faster_whisper", "--collect-all", "ctranslate2", "--collect-all", "tokenizers",
+        "--copy-metadata", "faster_whisper",
+        "--exclude-module", "PySide6", "--exclude-module", "PySide2", "--exclude-module", "tkinter",
+        "--specpath", str(ROOT / "dist"), "--workpath", str(ROOT / "dist" / "voice-build"),
+        "--distpath", str(ROOT / "dist"), str(ROOT / "tools" / "desktop" / "voice_pack.py"),
+    ], check=True)
+    pack = ROOT / "dist" / name
+    digest = hashlib.sha256(pack.read_bytes()).hexdigest()
+    pack.with_name(name + ".sha256").write_text("%s  %s\n" % (digest, name))
+    print("%s %.0f MB, sha256 %s" % (pack, pack.stat().st_size / 1e6, digest))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

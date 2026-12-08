@@ -32,8 +32,27 @@ from .lessons import lesson_plan
 from .guide.api import GuideAPI
 from .guide.chat import MAX_TURNS
 from .guide import voice
+from . import voicepack
 from .guide.llm import LLMConfig, OpenAICompatClient
 from .rag.index import KnowledgeBase
+
+
+class VoicePackDownload(QtCore.QObject):
+    """Downloads the voice pack on a worker thread; the signals arrive on the GUI thread."""
+    progress = QtCore.Signal(int, int)
+    finished = QtCore.Signal(str)
+    failed = QtCore.Signal(str)
+
+    def start(self):
+        threading.Thread(target=self._run, name="apex-voice-pack", daemon=True).start()
+
+    def _run(self):
+        try:
+            path = voicepack.download(progress=lambda done, total: self.progress.emit(done, total))
+        except (voicepack.VoicePackError, OSError) as exc:
+            self.failed.emit(str(exc))
+        else:
+            self.finished.emit(str(path))
 
 
 class DesktopSession:
@@ -250,10 +269,18 @@ class DesktopSession:
         runtime_row.addWidget(self.voice_runtime, 1)
         runtime_row.addWidget(button("Browse…", self.select_voice_runtime))
         self.voice_model = QtWidgets.QLineEdit(self.settings.value("voice/model", "base", type=str))
-        voice.addRow("External Python", runtime_row)
+        self.voice_pack_status = label(role="WorkspaceMuted")
+        self.voice_pack_button = button("Download voice pack", self.download_voice_pack)
+        voice.addRow("Voice pack", self.voice_pack_status)
+        voice.addRow(self.voice_pack_button)
         voice.addRow("Whisper model", self.voice_model)
-        voice.addRow(label("Portable builds can use an external Python environment. Enter a local model folder "
-                           "or a Faster Whisper model name.", "WorkspaceMuted"))
+        voice.addRow("External Python (advanced)", runtime_row)
+        voice.addRow(label("The voice pack is a one-time download that transcribes speech on this computer; no "
+                           "Python is needed. Advanced: an external Python with faster-whisper is used instead "
+                           "when set. Enter a Faster Whisper model name or a local model folder; the model "
+                           "downloads on first use.", "WorkspaceMuted"))
+        self._pack_download = None
+        self.update_voice_pack()
 
         appearance = tab("Appearance")
         self.accent = QtWidgets.QComboBox()
@@ -283,6 +310,44 @@ class DesktopSession:
         layout.addLayout(footer)
         return panel
 
+    def update_voice_pack(self):
+        pack = voicepack.find()
+        if pack is not None:
+            self.voice_pack_status.setText("Installed: %s" % pack)
+            self.voice_pack_button.setText("Download again")
+        elif voicepack.asset_name() is None:
+            self.voice_pack_status.setText("Not available for this system. Use an external Python with faster-whisper.")
+            self.voice_pack_button.setEnabled(False)
+        else:
+            self.voice_pack_status.setText("Not installed.")
+
+    def download_voice_pack(self):
+        if self._pack_download is not None:
+            return
+        self._pack_download = download = VoicePackDownload()
+        self.voice_pack_button.setEnabled(False)
+        self.voice_pack_status.setText("Downloading…")
+        download.progress.connect(lambda done, total: self.voice_pack_status.setText(
+            "Downloading… %d of %d MB" % (done // 1_000_000, total // 1_000_000) if total
+            else "Downloading… %d MB" % (done // 1_000_000)))
+        download.finished.connect(self._voice_pack_ready)
+        download.failed.connect(self._voice_pack_failed)
+        download.start()
+
+    def _voice_pack_ready(self, path):
+        self._pack_download = None
+        self.voice_pack_button.setEnabled(True)
+        self.update_voice_pack()
+        self.transcriber = self.voice_transcriber()   # picks the pack up (unless an external Python is set)
+        if self.core is not None:
+            self.core.guide.set_transcriber(self.transcriber)
+        self.window.set_voice_runtime_ready(self.transcriber is not None)
+
+    def _voice_pack_failed(self, message):
+        self._pack_download = None
+        self.voice_pack_button.setEnabled(True)
+        self.voice_pack_status.setText("Download failed: %s" % message)
+
     def select_voice_runtime(self):
         path, _ = QtWidgets.QFileDialog.getOpenFileName(self.window, "Select the Python executable")
         if path:
@@ -293,7 +358,7 @@ class DesktopSession:
         Whisper model is loaded once, not on every question or settings save."""
         model = self.voice_model.text().strip() or "base"
         executable = self.voice_runtime.text().strip()
-        key = (executable, model, self.has_local_voice)
+        key = (executable, model, self.has_local_voice, voicepack.find())
         if key == self._voice_key:
             return self.transcriber
         self.close_transcriber()
@@ -311,10 +376,25 @@ class DesktopSession:
         self._voice_key = None
 
     def new_transcriber(self, executable, model):
+        """Whisper from, in order: the external Python set in Settings (advanced), the voice pack, or
+        faster-whisper in this app's own Python (running from a checkout with the voice extra)."""
+        creationflags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
         if not executable:
+            pack = voicepack.find()
+            if pack is not None:
+                return voice.WorkerTranscriber(voicepack.command(pack, model), env=self.child_env(),
+                                               creationflags=creationflags)
             return voice.WhisperTranscriber(model) if self.has_local_voice else None
 
         worker = Path(voice.__file__).with_suffix(".py")
+        # One worker process for the session: it loads the model once (see voice.WorkerTranscriber).
+        return voice.WorkerTranscriber([executable, str(worker), model], env=self.child_env(),
+                                       creationflags=creationflags)
+
+    @staticmethod
+    def child_env():
+        """Environment for a voice process: without this app's PyInstaller library and Python paths."""
+
         env = dict(os.environ)
         original_path = env.pop("LD_LIBRARY_PATH_ORIG", "")
         if original_path:
@@ -322,11 +402,7 @@ class DesktopSession:
         else:
             env.pop("LD_LIBRARY_PATH", None)
         env.pop("PYTHONPATH", None)
-
-        # One worker process for the session: it loads the model once (see voice.WorkerTranscriber).
-        return voice.WorkerTranscriber(
-            [executable, str(worker), model], env=env,
-            creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0)
+        return env
 
     def _set_voice_key(self, shortcut):
         self.voice_enabled.setChecked(bool(shortcut))

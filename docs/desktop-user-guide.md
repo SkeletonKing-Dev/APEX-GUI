@@ -18,7 +18,7 @@ Open **Skill tree** and select an available skill. Click **Start learning** with
 - With CAD closed, use Chat for a general question.
 - For a question about the current model, open the model in FreeCAD first. APEX uses the current document, selection and recent changes when the adapter supplies them.
 - Use **Show history** to switch or search conversations beside Chat. **New chat** saves the current conversation and starts another. Restoring chat messages leaves old tool highlights inactive.
-- To ask by voice, set a local Python environment with `faster-whisper` and a model in **Settings → Voice & shortcuts**. Hold the configured shortcut while the APEX or updated FreeCAD window has focus, then release to ask.
+- To ask by voice, open **Settings → Voice & shortcuts** and click **Download voice pack** (one download, Linux x64 and Windows x64; no Python needed). The Whisper model downloads the first time you speak. Advanced: set an external Python with `faster-whisper` instead. Hold the configured shortcut while the APEX or updated FreeCAD window has focus, then release to ask.
 
 ## Check a sketch
 
@@ -31,7 +31,7 @@ Open a supported rectangular sketch with a hole in edit mode and go to **Diagnos
 | CAD disconnected | Check that the adapter is loaded and that APEX and FreeCAD are using the same port. For the desktop, the default is `127.0.0.1:8765`. |
 | A model request says “connection refused” | Check that the local model server is listening on its configured port. Reopening the app does not launch Ollama. |
 | Guide responds but no tool is highlighted | Put FreeCAD in the workbench or task panel described by the current step. The toolbar or field must be visible for most highlights. |
-| Voice stays unavailable | Set the Whisper environment and model, check microphone permissions, and verify that a supported recorder exists. On Linux the adapter uses `parec` or `arecord`. The Windows package bundles a recorder. |
+| Voice stays unavailable | Download the voice pack (or set an external Python), check microphone permissions, and verify that a supported recorder exists. On Linux the adapter uses `parec` or `arecord`. The Windows package bundles a recorder. |
 | No sketch finding | Check that a supported sketch is being edited and that a relationship is selected. The guide and the sketch diagnostic are separate features. |
 
 **Contact us** can copy support details and open GitHub Issues. Include the APEX version, your OS, your CAD version and the steps that led to the problem. Remove private sketch details before posting.
