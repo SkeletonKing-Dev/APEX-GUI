@@ -27,7 +27,8 @@ jobs:
       - name: Install desktop build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libegl1 libegl-mesa0 libgl1 libgl1-mesa-dri libxcb-cursor0 libxkbcommon-x11-0 xvfb
+          sudo apt-get install -y libegl1 libegl-mesa0 libgl1 libgl1-mesa-dri xvfb \
+            libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxkbcommon-x11-0
           python -m pip install PyInstaller==6.22.3 PySide6-Essentials==6.8.3
       - name: Build executable
         env:
