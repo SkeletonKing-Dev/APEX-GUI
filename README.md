@@ -57,9 +57,9 @@ a simulated CAD host, so the demo works without FreeCAD.
 
 See the [desktop user guide](docs/desktop-user-guide.md) for first launch, lessons, chat, voice and troubleshooting.
 
-Tagged [GitHub releases](https://github.com/SkeletonKing-Dev/APEX-GUI/releases) include the desktop builds.
-On Windows x64, extract the desktop ZIP and open **APEX-GUI.exe**. On Linux x64, make the downloaded
-**APEX-GUI-Linux** executable (`chmod +x APEX-GUI-Linux`) and open it. Home, Settings, and Tutorial
+Tagged [GitHub releases](https://github.com/SkeletonKing-Dev/APEX-GUI/releases) include the desktop builds
+and the CAD plugins; the release page says which file to download. On Windows x64, extract the desktop ZIP
+and open **APEX-GUI.exe**. On Linux x64, extract the `.tar.gz` and run **APEX-GUI**. Home, Settings, and Tutorial
 open with CAD closed. In **Settings**, choose the model provider and CAD connection port.
 **Local** chat uses Ollama and the selected model on this computer. **Cloud** uses Cloudflare Workers AI
 with the same `.env` settings as `apex run --guide` (`CANGI_LLM_API_KEY`, `CANGI_LLM_BASE_URL`,
@@ -286,11 +286,13 @@ Evidence from this milestone is in [docs/evidence](docs/evidence):
 |---|---|---|
 | `ci.yml` | every push to any branch, pull requests, manual | lint → tests on Linux/Windows/macOS × Python 3.10/3.12 with coverage → brain gates (fixtures 8/8, intent model trains) → FreeCAD 1.1.3 job (main, PRs, tags, manual: worker tests, `apex verify`, GUI smoke test) → build wheel and sdist → on main, deploy the build report to GitHub Pages. `CI result` is the single required check. |
 | `branches.yml` | nightly, manual | tests every branch on GitHub, including ones created before CI existed, and writes a pass/fail table per branch. |
-| `release.yml` | tag `v*` | runs the full CI, then publishes a GitHub Release with Linux and Windows desktop builds, the voice pack, Python packages and the FreeCAD, QCAD and AutoCAD plugin zips. |
+| `release.yml` | tag `v*` | checks the tag matches the version in the code, runs the full CI, then creates a **draft** GitHub Release with Linux and Windows desktop builds, the voice pack, Python packages, the FreeCAD, QCAD and AutoCAD plugin zips and `SHA256SUMS`. Check it on GitHub, then publish it. |
 | `codeql.yml` | main, PRs, weekly | security scanning of Python, the dashboard JavaScript and the workflows. |
 
 Dependabot keeps the actions and dev tools current. `main` is protected: changes land through pull
-requests once `CI result` passes. Make a release with `git tag v0.1.0 && git push origin v0.1.0`.
+requests once `CI result` passes. Make a release by setting the version in `pyproject.toml` and `src/apex/__init__.py`, then
+`git tag v0.1.0 && git push origin v0.1.0`. Pull requests are labelled from their branch prefix, which groups
+the release changelog.
 
 ## Known limits
 

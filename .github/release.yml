@@ -1,0 +1,15 @@
+# Groups the generated changelog of a GitHub Release by pull request label. Labels come from the branch
+# prefix (.github/labeler.yml): feature/ -> enhancement, fix/ -> bug, docs/ -> documentation.
+changelog:
+  exclude:
+    labels: [dependencies]
+    authors: [dependabot, "dependabot[bot]"]
+  categories:
+    - title: New features
+      labels: [enhancement]
+    - title: Fixes
+      labels: [bug]
+    - title: Documentation
+      labels: [documentation]
+    - title: Other changes
+      labels: ["*"]
