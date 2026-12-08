@@ -33,7 +33,8 @@ from .guide.api import GuideAPI
 from .guide.chat import MAX_TURNS
 from .guide import voice
 from . import voicepack
-from .guide.llm import LLMConfig, OpenAICompatClient
+from .guide.llm import LLMConfig, LLMError, OpenAICompatClient
+from .cloudmodel import cloud_config, describe as describe_cloud
 from .rag.index import KnowledgeBase
 
 
@@ -239,7 +240,25 @@ class DesktopSession:
         self.port.setValue(port if port is not None else self.settings.value("port", 8765, type=int))
         self.rag = QtWidgets.QCheckBox("Include CAD reference passages in answers")
         self.rag.setChecked(self.settings.value("useReferences", True, type=bool))
+        self.provider = QtWidgets.QComboBox()
+        self.provider.addItem("Local (Ollama on this computer)", "local")
+        self.provider.addItem("Cloud (Cloudflare, settings from .env)", "cloud")
+        self.provider.setCurrentIndex(max(0, self.provider.findData(
+            self.settings.value("model/provider", "local", type=str))))
+        self.env_file = QtWidgets.QLineEdit(self.settings.value("model/envFile", "", type=str))
+        self.env_file.setPlaceholderText("Default: .env here, in the project folder or in the APEX-GUI config folder")
+        self.env_file.setAccessibleName("Cloud settings file")
+        env_row = QtWidgets.QHBoxLayout()
+        env_row.addWidget(self.env_file, 1)
+        env_row.addWidget(button("Choose…", self.select_env_file))
+        self.cloud_detail = label(role="WorkspaceMuted")
+        connection.addRow("Model provider", self.provider)
         connection.addRow("Ollama model", self.model)
+        connection.addRow("Cloud settings file", env_row)
+        connection.addRow(self.cloud_detail)
+        self.provider.currentIndexChanged.connect(lambda *_: self.update_provider())
+        self.env_file.editingFinished.connect(self.update_provider)
+        self.update_provider()
         connection.addRow("CAD connection port", self.port)
         connection.addRow(self.rag)
         connection.addRow(label("Run the selected model in Ollama on this computer. Use the same port in the CAD adapter.",
@@ -348,6 +367,29 @@ class DesktopSession:
         self.voice_pack_button.setEnabled(True)
         self.voice_pack_status.setText("Download failed: %s" % message)
 
+    def select_env_file(self):
+        path, _ = QtWidgets.QFileDialog.getOpenFileName(self.window, "Select the cloud settings file (.env)")
+        if path:
+            self.env_file.setText(path)
+            self.update_provider()
+
+    def update_provider(self):
+        """Enable the fields of the chosen provider and say which cloud model would be used (never the token)."""
+        cloud = self.provider.currentData() == "cloud"
+        self.model.setEnabled(not cloud)
+        self.env_file.setEnabled(cloud)
+        if not cloud:
+            self.cloud_detail.setText("")
+            return
+        try:
+            config, path = cloud_config(self.env_file.text().strip())
+        except LLMError as exc:
+            self.cloud_detail.setText("Cloud model not ready: %s. Needs CANGI_LLM_API_KEY, CANGI_LLM_BASE_URL and "
+                                      "CANGI_LLM_MODEL." % exc)
+            return
+        self.cloud_detail.setText("Uses %s. Questions and the CAD context go online to this service; voice is "
+                                  "still transcribed on this computer. The token stays in the file." % describe_cloud(config, path))
+
     def select_voice_runtime(self):
         path, _ = QtWidgets.QFileDialog.getOpenFileName(self.window, "Select the Python executable")
         if path:
@@ -431,15 +473,31 @@ class DesktopSession:
         return text
 
     def model_config(self):
+        """The chosen model with the tuning from Settings. Raises LLMError when the cloud .env is incomplete."""
+        tuning = dict(temperature=self.options.temperature, max_tokens=self.options.max_tokens,
+                      timeout_s=self.options.timeout)
+        if self.provider.currentData() == "cloud":
+            config, _ = cloud_config(self.env_file.text().strip())
+            return replace(config, **tuning)
         return replace(LLMConfig.local(), base_url=self.options.endpoint,
-                       model=self.model.text().strip() or self.default_model, temperature=self.options.temperature,
-                       max_tokens=self.options.max_tokens, timeout_s=self.options.timeout)
+                       model=self.model.text().strip() or self.default_model, **tuning)
+
+    @staticmethod
+    def backend_label(config):
+        return "%s · %s" % ("Local" if config.is_local else "Cloud", config.model)
 
     def start_core(self):
-        config = self.model_config()
+        notice = ""
+        try:
+            config = self.model_config()
+        except LLMError as exc:
+            # Keep the app usable: chat falls back to the local model until the cloud file is fixed.
+            notice = f"Cloud model not ready ({exc}); using the local model."
+            config = replace(LLMConfig.local(), base_url=self.options.endpoint,
+                             model=self.model.text().strip() or self.default_model)
         try:
             core = ApexApp(port=self.port.value(), chat=OpenAICompatClient(config),
-                           guide_backend=f"Local · {config.model}",
+                           guide_backend=self.backend_label(config),
                            guide_level=self.settings.value("guideLevel", "basic", type=str),
                            knowledge=KnowledgeBase.load(k=self.options.references) if self.rag.isChecked() else None,
                            brain_config=self.options.diagnostics(),
@@ -460,7 +518,7 @@ class DesktopSession:
                 except sqlite3.Error:
                     self.history_panel.message.setText("Could not restore the last open chat.")
             core.start()
-            self.error = ""
+            self.error = notice
         self.refresh()
 
     def apply_settings(self):
@@ -475,11 +533,19 @@ class DesktopSession:
             self.settings_status.setText("Choose the full path to a Python executable.")
             return
         logs_changed = options.log_level != self.options.log_level
-        self.options = options
+        previous, self.options = self.options, options
+        try:
+            config = self.model_config()
+        except LLMError as exc:
+            self.options = previous
+            self.settings_status.setText(f"Cloud model not ready: {exc}.")
+            return
         self.options_editor.save(options)
-        config = self.model_config()
-        self.model.setText(config.model)
-        self.settings.setValue("model", config.model)
+        if config.is_local:
+            self.model.setText(config.model)
+            self.settings.setValue("model", config.model)
+        self.settings.setValue("model/provider", self.provider.currentData())
+        self.settings.setValue("model/envFile", self.env_file.text().strip())
         self.settings.setValue("port", self.port.value())
         self.settings.setValue(SHORTCUT_SETTING, shortcut)
         self.settings.setValue("voice/python", runtime)
@@ -508,7 +574,8 @@ class DesktopSession:
             self.core.guide.tools_k = options.tools
             self.core.guide.set_transcriber(self.transcriber)
             self.core.guide.client = OpenAICompatClient(config)
-            self.core.guide.backend = f"Local · {config.model}"
+            self.core.guide.backend = self.backend_label(config)
+            self.error = ""
             restart = []
             if self.core.hub_address[1] != self.port.value():
                 restart.append("CAD port")
