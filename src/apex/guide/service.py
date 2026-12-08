@@ -86,6 +86,10 @@ class GuideService:
 
     # ----- observers ---------------------------------------------------------------------------
 
+    def set_transcriber(self, transcribe):
+        with self._lock:
+            self._transcribe = transcribe
+
     def subscribe(self, listener: Listener) -> None:
         self._listeners.append(listener)
 
@@ -166,7 +170,8 @@ class GuideService:
 
     def _ask_audio(self, platform: str, encoded: object, origin: str) -> None:
         """Push-to-talk: transcribe locally, then ask with the transcript like a typed question."""
-        if self._transcribe is None:
+        transcribe = self._transcribe
+        if transcribe is None:
             self._set_status(_status("error", "Voice is off. Start apex run with --guide --voice."))
             return
         try:
@@ -180,11 +185,11 @@ class GuideService:
             self._end_locked()
             self._status = _status("transcribing", "Transcribing your question...")
             self._publish_locked()
-        self._executor(lambda: self._run_audio(token, platform, pcm, origin))
+        self._executor(lambda: self._run_audio(token, platform, pcm, origin, transcribe))
 
-    def _run_audio(self, token: int, platform: str, pcm: bytes, origin: str) -> None:
+    def _run_audio(self, token: int, platform: str, pcm: bytes, origin: str, transcribe) -> None:
         try:
-            text = (self._transcribe(pcm) or "").strip()
+            text = (transcribe(pcm) or "").strip()
         except Exception:
             log.exception("local speech transcription failed")
             text, error = "", "Could not transcribe the recording. Check the voice install and model files."

@@ -82,7 +82,8 @@ class Hud:
         self.dock.setMinimumWidth(320)
         main_window.addDockWidget(QtCore.Qt.RightDockWidgetArea, self.dock)
         mic = self.panel.voice_recorder()
-        self._shortcut = PushToTalkShortcut(main_window, self.dock, mic) if mic is not None else None
+        self._shortcut = PushToTalkShortcut(
+            main_window, self.dock, mic, follow_preferences=True) if mic is not None else None
         self._steps = []
         self._status = IDLE
         self._drawn_finding = None

@@ -7,7 +7,6 @@ from .intent import FIXED, LEVELS, RELATIONS, Echo, describe, intent_message, me
 from .plan import status_text
 from .qt import QtCore, QtWidgets
 from .style import repolish
-from .voice_shortcut import SHORTCUT_LABEL
 
 
 class _blocked:
@@ -265,8 +264,8 @@ class ChatPanel(Card):
             from .recorder import MISSING
             self._mic = Microphone(self, on_voice, self._voice_status)
             speak = QtWidgets.QPushButton("Hold to Ask")
-            speak.setToolTip("Hold this button or %s while you speak, then release to ask. Transcribed on this "
-                             "computer." % SHORTCUT_LABEL if self._mic.available
+            speak.setToolTip("Hold this button or your voice shortcut while you speak, then release to ask. Transcribed on this "
+                             "computer." if self._mic.available
                              else MISSING)
             speak.setEnabled(self._mic.available)
             speak.pressed.connect(self._mic.press)

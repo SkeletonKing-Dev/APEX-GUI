@@ -2,17 +2,22 @@
 import argparse
 import importlib.util
 import logging
+import os
+import subprocess
+from pathlib import Path
 from dataclasses import replace
 
 from PySide6 import QtGui
 
 from cangi_freecad.plan import plan
 from cangi_freecad.qt import QtCore, QtWidgets
+from cangi_freecad.voice_shortcut import MODIFIERS, SHORTCUT_LABEL, SHORTCUT_SETTING, PushToTalkShortcut, chord, read_shortcut
 from cangi_freecad.workspace import WorkspaceWindow, button, label
 
 from .app import ApexApp
 from .brain.api import BrainAPI
 from .guide.api import GuideAPI
+from .guide import voice
 from .guide.llm import LLMConfig, LOCAL_BASE_URL, OpenAICompatClient
 from .rag.index import KnowledgeBase
 
@@ -28,13 +33,19 @@ class DesktopSession:
         self.last_display = None
         self.error = ""
 
-        transcriber = None
-        if importlib.util.find_spec("faster_whisper") is not None:
-            from .guide.voice import WhisperTranscriber
-            transcriber = WhisperTranscriber()
-        self.transcriber = transcriber
-        self.window = WorkspaceWindow(None, self.send_guide, self.send_diagnostic,
-                                      self.send_audio if transcriber else None, self.settings_panel(port))
+        self.has_local_voice = importlib.util.find_spec("faster_whisper") is not None
+        preferences = self.settings_panel(port)
+        self.transcriber = self.voice_transcriber()
+        self.window = WorkspaceWindow(None, self.send_guide, self.send_diagnostic, self.send_audio, preferences)
+        self.shortcut = None
+        if self.window._voice is not None:
+            self.shortcut = PushToTalkShortcut(
+                self.window, self.window, self.window._voice,
+                reveal=lambda: self.window.show_page("voice"),
+                ready=lambda: self.core is not None and self.window._voice.available and self.transcriber is not None,
+            )
+        self.update_appearance()
+        self.window.show_page(self.start_page.currentData())
         self.timer = QtCore.QTimer(self.window)
         self.timer.timeout.connect(self.refresh)
         self.timer.start(200)
@@ -44,22 +55,133 @@ class DesktopSession:
         panel = QtWidgets.QWidget()
         layout = QtWidgets.QVBoxLayout(panel)
         layout.setContentsMargins(0, 0, 0, 0)
-        form = QtWidgets.QFormLayout()
+        tabs = QtWidgets.QTabWidget()
+        layout.addWidget(tabs)
+
+        def tab(title):
+            page = QtWidgets.QWidget()
+            form = QtWidgets.QFormLayout(page)
+            form.setContentsMargins(12, 12, 12, 12)
+            form.setSpacing(9)
+            tabs.addTab(page, title)
+            return form
+
+        connection = tab("Model && connection")
         self.model = QtWidgets.QLineEdit(self.settings.value("model", self.default_model, type=str))
-        self.model.setAccessibleName("Ollama model")
         self.port = QtWidgets.QSpinBox()
-        self.port.setAccessibleName("CAD connection port")
         self.port.setRange(1, 65535)
         self.port.setValue(port if port is not None else self.settings.value("port", 8765, type=int))
-        form.addRow("Ollama model", self.model)
-        form.addRow("CAD connection port", self.port)
-        layout.addLayout(form)
-        layout.addWidget(label("For Chat, run Ollama on this computer and install the model named above. "
-                               "Set the CAD adapter to the same port.", "WorkspaceMuted"))
+        self.rag = QtWidgets.QCheckBox("Include CAD reference passages in answers")
+        self.rag.setChecked(self.settings.value("useReferences", True, type=bool))
+        connection.addRow("Ollama model", self.model)
+        connection.addRow("CAD connection port", self.port)
+        connection.addRow(self.rag)
+        connection.addRow(label("Run the selected model in Ollama on this computer. Use the same port in the CAD adapter.",
+                                "WorkspaceMuted"))
         self.connection_detail = label(role="WorkspaceMuted")
-        layout.addWidget(self.connection_detail)
-        layout.addWidget(button("Save and apply", self.apply_settings), 0, QtCore.Qt.AlignLeft)
+        connection.addRow(self.connection_detail)
+
+        voice = tab("Voice && shortcuts")
+        self.voice_enabled = QtWidgets.QCheckBox("Enable push-to-talk shortcut")
+        self.voice_key = QtWidgets.QKeySequenceEdit()
+        self.voice_key.setAccessibleName("Push-to-talk shortcut")
+        if hasattr(self.voice_key, "setMaximumSequenceLength"):
+            self.voice_key.setMaximumSequenceLength(1)
+        self._set_voice_key(read_shortcut(self.settings))
+        self.voice_enabled.toggled.connect(self.voice_key.setEnabled)
+        self.voice_key.setEnabled(self.voice_enabled.isChecked())
+        voice.addRow(self.voice_enabled)
+        voice.addRow("Hold to ask", self.voice_key)
+        voice.addRow(button("Restore Alt+Space", lambda: self._set_voice_key(SHORTCUT_LABEL)))
+        voice.addRow(label("Record one key combination. Hold it while the APEX window is focused and release to ask. "
+                           "The updated CAD dock also reads this preference.", "WorkspaceMuted"))
+        voice.addRow(label("Page search uses Ctrl+K. Voice capture requires a compatible microphone recorder.",
+                           "WorkspaceMuted"))
+        self.voice_runtime = QtWidgets.QLineEdit(self.settings.value("voice/python", "", type=str))
+        self.voice_runtime.setPlaceholderText("Python with faster-whisper installed")
+        runtime_row = QtWidgets.QHBoxLayout()
+        runtime_row.addWidget(self.voice_runtime, 1)
+        runtime_row.addWidget(button("Browse…", self.select_voice_runtime))
+        self.voice_model = QtWidgets.QLineEdit(self.settings.value("voice/model", "base", type=str))
+        voice.addRow("External Python", runtime_row)
+        voice.addRow("Whisper model", self.voice_model)
+        voice.addRow(label("Portable Linux builds can use an external Python environment. Enter a local model folder "
+                           "or a Faster Whisper model name.", "WorkspaceMuted"))
+
+        appearance = tab("Appearance")
+        self.accent = QtWidgets.QComboBox()
+        self.accent.addItems(["Mint", "Blue", "Amber"])
+        self.accent.setCurrentText(self.settings.value("appearance/accent", "Mint", type=str))
+        self.start_page = QtWidgets.QComboBox()
+        for name, route in (("Home", "home"), ("Chat", "chat"), ("Guide", "guide"), ("Diagnostic brain", "diagnostics")):
+            self.start_page.addItem(name, route)
+        index = self.start_page.findData(self.settings.value("appearance/startPage", "home", type=str))
+        self.start_page.setCurrentIndex(max(0, index))
+        self.show_activity = QtWidgets.QCheckBox("Show recent activity on Home")
+        self.show_activity.setChecked(self.settings.value("appearance/showActivity", True, type=bool))
+        appearance.addRow("Accent", self.accent)
+        appearance.addRow("Open APEX on", self.start_page)
+        appearance.addRow(self.show_activity)
+
+        footer = QtWidgets.QHBoxLayout()
+        footer.addWidget(button("Save and apply", self.apply_settings, True))
+        self.settings_status = label(role="WorkspaceMuted")
+        footer.addWidget(self.settings_status, 1)
+        layout.addLayout(footer)
         return panel
+
+    def select_voice_runtime(self):
+        path, _ = QtWidgets.QFileDialog.getOpenFileName(self.window, "Select the Python executable")
+        if path:
+            self.voice_runtime.setText(path)
+
+    def voice_transcriber(self):
+        model = self.voice_model.text().strip() or "base"
+        executable = self.voice_runtime.text().strip()
+        if not executable:
+            return voice.WhisperTranscriber(model) if self.has_local_voice else None
+
+        worker = Path(voice.__file__).with_suffix(".py")
+        env = dict(os.environ)
+        original_path = env.pop("LD_LIBRARY_PATH_ORIG", "")
+        if original_path:
+            env["LD_LIBRARY_PATH"] = original_path
+        else:
+            env.pop("LD_LIBRARY_PATH", None)
+        env.pop("PYTHONPATH", None)
+
+        def transcribe(pcm):
+            result = subprocess.run([executable, str(worker), model], input=pcm,
+                                    capture_output=True, env=env, timeout=180, check=True)
+            return result.stdout.decode("utf-8").strip()
+
+        return transcribe
+
+    def _set_voice_key(self, shortcut):
+        self.voice_enabled.setChecked(bool(shortcut))
+        self.voice_key.setKeySequence(QtGui.QKeySequence.fromString(shortcut or SHORTCUT_LABEL,
+                                                                   QtGui.QKeySequence.PortableText))
+
+    def update_appearance(self):
+        shortcut = read_shortcut(self.settings)
+        self.window.set_appearance(self.accent.currentText(), self.show_activity.isChecked())
+        self.window.set_voice_shortcut(shortcut)
+        self.window.set_voice_runtime_ready(self.transcriber is not None)
+        if self.shortcut is not None:
+            self.shortcut.set_shortcut(shortcut)
+
+    def voice_preference(self):
+        if not self.voice_enabled.isChecked():
+            return ""
+        sequence = self.voice_key.keySequence()
+        text = sequence.toString(QtGui.QKeySequence.PortableText)
+        modifier_mask = 0
+        for modifier in MODIFIERS:
+            if modifier != QtCore.Qt.ShiftModifier:
+                modifier_mask |= getattr(modifier, "value", modifier)
+        if not chord(sequence) & modifier_mask or text in {"Ctrl+K", "Alt+F4"}:
+            raise ValueError("Choose one shortcut with Ctrl, Alt, or Meta. Ctrl+K and Alt+F4 are reserved.")
+        return text
 
     def model_config(self):
         return replace(LLMConfig.local(), base_url=LOCAL_BASE_URL, model=self.model.text().strip() or self.default_model)
@@ -70,7 +192,8 @@ class DesktopSession:
             core = ApexApp(port=self.port.value(), chat=OpenAICompatClient(config),
                            guide_backend=f"Ollama · {config.model}",
                            guide_level=self.settings.value("guideLevel", "basic", type=str),
-                           knowledge=KnowledgeBase.load(), transcribe=self.transcriber)
+                           knowledge=KnowledgeBase.load() if self.rag.isChecked() else None,
+                           transcribe=self.transcriber)
         except OSError as exc:
             self.error = f"Could not start APEX on port {self.port.value()}. {exc}"
         else:
@@ -83,14 +206,38 @@ class DesktopSession:
         self.refresh()
 
     def apply_settings(self):
+        try:
+            shortcut = self.voice_preference()
+        except ValueError as exc:
+            self.settings_status.setText(str(exc))
+            return
+        runtime = self.voice_runtime.text().strip()
+        if runtime and (not Path(runtime).is_file() or not Path(runtime).is_absolute()):
+            self.settings_status.setText("Choose the full path to a Python executable.")
+            return
         config = self.model_config()
         self.model.setText(config.model)
         self.settings.setValue("model", config.model)
         self.settings.setValue("port", self.port.value())
+        self.settings.setValue(SHORTCUT_SETTING, shortcut)
+        self.settings.setValue("voice/python", runtime)
+        self.settings.setValue("voice/model", self.voice_model.text().strip() or "base")
+        self.settings.setValue("useReferences", self.rag.isChecked())
+        self.settings.setValue("appearance/accent", self.accent.currentText())
+        self.settings.setValue("appearance/startPage", self.start_page.currentData())
+        self.settings.setValue("appearance/showActivity", self.show_activity.isChecked())
         self.settings.sync()
+        self.transcriber = self.voice_transcriber()
+        self.update_appearance()
+        self.settings_status.setText("Preferences saved.")
         if self.core is None:
             self.start_core()
         else:
+            if self.rag.isChecked() and self.core.guide.knowledge is None:
+                self.core.guide.knowledge = KnowledgeBase.load()
+            elif not self.rag.isChecked():
+                self.core.guide.knowledge = None
+            self.core.guide.set_transcriber(self.transcriber)
             self.core.guide.client = OpenAICompatClient(config)
             self.core.guide.backend = f"Ollama · {config.model}"
             if self.core.hub_address[1] != self.port.value():
@@ -116,7 +263,7 @@ class DesktopSession:
         snapshot = self.active_snapshot()
         if snapshot:
             message = dict(message, platform=snapshot.platform)
-        sent = self.guide.send(message)
+        sent = self.guide.send(dict(message, origin="desktop"))
         if sent and message.get("action") == "level":
             self.settings.setValue("guideLevel", self.guide.state()["level"])
         return sent
@@ -155,6 +302,8 @@ class DesktopSession:
 
     def close(self):
         self.timer.stop()
+        if self.shortcut is not None:
+            self.shortcut.close()
         if self.core is not None:
             self.core.stop()
 
