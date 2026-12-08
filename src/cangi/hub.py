@@ -2,7 +2,7 @@ import json
 import logging
 import socketserver
 import threading
-import time
+import itertools
 from typing import Callable, Dict, Optional, Set, Tuple
 
 from .bus import EventBus
@@ -21,7 +21,7 @@ class _Client:
         self.sock = sock
         self._lock = threading.Lock()
         self.platform: Optional[str] = None     # from the client's first line that names one
-        self.last_active = 0.0                  # time.monotonic() of its last line other than a log line
+        self.last_active = 0                    # order of its last line other than a log line (0: none yet)
 
     def send(self, data: bytes) -> bool:
         with self._lock:
@@ -46,6 +46,7 @@ class Hub:
         self._lock = threading.Lock()
         self._last: Optional[bytes] = None
         self._serving = False
+        self._activity = itertools.count(1)     # orders activity exactly; a clock can tick too coarsely (Windows)
         hub = self
 
         class Handler(socketserver.StreamRequestHandler):
@@ -90,14 +91,14 @@ class Hub:
         with self._lock:
             return len(self._clients)
 
-    def platforms(self) -> Dict[str, float]:
-        """Connected CAD applications: {platform: time.monotonic() of its last activity}. Activity is any
-        event or message except log lines, so the most recent one is the application the user is using."""
-        out: Dict[str, float] = {}
+    def platforms(self) -> Dict[str, int]:
+        """Connected CAD applications: {platform: order of its last activity, higher is more recent}.
+        Activity is any event or message except log lines, so the highest is the application in use."""
+        out: Dict[str, int] = {}
         with self._lock:
             for c in self._clients:
                 if c.platform:
-                    out[c.platform] = max(out.get(c.platform, 0.0), c.last_active)
+                    out[c.platform] = max(out.get(c.platform, 0), c.last_active)
         return out
 
     def _drop(self, client: _Client) -> None:
@@ -135,7 +136,7 @@ class Hub:
             if client is not None and isinstance(raw.get("platform"), str):
                 client.platform = raw["platform"]
                 if raw.get("op") != "log":
-                    client.last_active = time.monotonic()
+                    client.last_active = next(self._activity)
             if "op" in raw:
                 self._dispatch(raw)
                 return

@@ -92,6 +92,6 @@ def test_hub_knows_which_apps_are_connected_and_which_was_used_last(hub, connect
     logger = connect(hub.address)          # a client that has only logged is connected but not active
     logger.send({"op": "log", "platform": "autocad", "level": "INFO", "message": "hello"})
     assert wait_for(lambda: "autocad" in hub.platforms())
-    assert hub.platforms()["autocad"] == 0.0
+    assert hub.platforms()["autocad"] == 0
     qcad.close()
     assert wait_for(lambda: set(hub.platforms()) == {"freecad", "autocad"})
