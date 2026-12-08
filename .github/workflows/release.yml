@@ -47,5 +47,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" release/* \
-            --title "APEX GUI $GITHUB_REF_NAME" --generate-notes \
+            --title "APEX GUI $GITHUB_REF_NAME" --notes-file .github/release-notes.md --generate-notes \
             $([[ "$GITHUB_REF_NAME" == *-* ]] && echo --prerelease)

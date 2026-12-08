@@ -1,0 +1,10 @@
+APEX GUI plugin for AutoCAD (AutoCAD 2025 or later on Windows; not available for AutoCAD for Mac)
+
+1. Extract this ZIP and keep Cangi.AutoCad.dll somewhere permanent, e.g. in your Documents folder.
+2. Start APEX GUI.
+3. In AutoCAD type NETLOAD, press Enter and select Cangi.AutoCad.dll. If AutoCAD warns that the
+   file is not from a trusted location, choose Load.
+   The plugin connects to APEX GUI at once, and Home in APEX GUI shows the CAD connection.
+
+NETLOAD lasts until AutoCAD closes, so repeat step 3 each time you start AutoCAD. To avoid the
+warning, add the DLL's folder to Options > Files > Trusted Locations.

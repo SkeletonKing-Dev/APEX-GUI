@@ -4,7 +4,7 @@
 
 1. On Linux x64, make the standalone `APEX-GUI-Linux` file executable and open it. On Windows x64, extract the entire ZIP and open `APEX-GUI.exe`.
 2. Open **Settings** to check the CAD connection port. The default is `8765`. If a separate `apex run` process is already listening there, quit it or use the same alternative port in both the desktop app and the adapter.
-3. To see live highlights or sketch diagnostics, install the FreeCAD adapter in FreeCAD's **Mod** directory, then launch FreeCAD. The **CAD connection** indicator on Home shows whether an adapter has connected.
+3. To see live highlights or sketch diagnostics, install the plugin for your CAD program: download `apex-freecad-plugin.zip` (FreeCAD 1.1), `apex-qcad-plugin.zip` (QCAD 3.32+) or `apex-autocad-plugin.zip` (AutoCAD 2025+, Windows) from the release page and follow the `INSTALL.txt` inside. The **CAD connection** indicator on Home shows whether a plugin has connected.
 4. For Chat, start Ollama or a compatible local server, install the selected model and check the model name in **Settings → Model & connection**. The default endpoint is `http://127.0.0.1:11434/v1`.
 5. To use the cloud model instead, choose **Cloud** as the model provider. Put `CANGI_LLM_API_KEY`, `CANGI_LLM_BASE_URL` (your Cloudflare Workers AI `/ai/v1` address) and `CANGI_LLM_MODEL` in a `.env` file, either `~/.config/apex-gui/.env` or one chosen in Settings. Settings shows which model and file are used, never the token.
 

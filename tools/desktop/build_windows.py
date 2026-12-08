@@ -43,9 +43,15 @@ def build(args):
                         "-o", str(runtime / "apex-record.exe"), "-lwinmm"], check=True)
         (bundle / "START HERE.txt").write_text(
             "Extract the whole ZIP and open APEX-GUI.exe.\n"
-            "Home, Settings and Tutorial work with CAD closed. For Chat, run Ollama and install the model\n"
-            "named in Settings. For CAD guidance overlays and live diagnostics, enable the CAD adapter.\n"
-            "For Voice, select a Python environment with faster-whisper in Settings → Voice & shortcuts.\n",
+            "\n"
+            "Home, Settings and Tutorial work without a CAD program open.\n"
+            "Chat: run Ollama and install the model named in Settings > Model & connection,\n"
+            "  or choose Cloud there.\n"
+            "CAD guidance (dock, highlights, live diagnostics): download the plugin for your CAD\n"
+            "  program (apex-freecad-plugin.zip, apex-qcad-plugin.zip or apex-autocad-plugin.zip)\n"
+            "  from the same release page; each ZIP has an INSTALL.txt.\n"
+            "Voice: Settings > Voice & shortcuts > Download voice pack (one download, no Python\n"
+            "  needed). Hold Alt+Space to ask.\n",
             encoding="utf-8")
         shutil.make_archive(str(args.output.with_suffix("")), "zip", temp, bundle.name)
 

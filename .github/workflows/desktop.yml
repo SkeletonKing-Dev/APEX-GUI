@@ -56,12 +56,13 @@ jobs:
       - name: FreeCAD and QCAD plugins
         run: |
           mkdir -p dist
-          (cd plugins/freecad && zip -qr "$GITHUB_WORKSPACE/dist/apex-freecad-plugin.zip" Cangi -x '*__pycache__*')
-          (cd plugins && zip -qr "$GITHUB_WORKSPACE/dist/apex-qcad-plugin.zip" qcad)
+          (cd plugins/freecad && zip -qr "$GITHUB_WORKSPACE/dist/apex-freecad-plugin.zip" Cangi INSTALL.txt -x '*__pycache__*')
+          (cd plugins/qcad && zip -q "$GITHUB_WORKSPACE/dist/apex-qcad-plugin.zip" telemetry.js INSTALL.txt)
       - name: AutoCAD plugin (built against Autodesk's AutoCAD.NET reference package)
         run: |
           dotnet build plugins/autocad/Cangi.AutoCad.csproj -c Release -o build/autocad
           (cd build/autocad && zip -q "$GITHUB_WORKSPACE/dist/apex-autocad-plugin.zip" Cangi.AutoCad.dll)
+          zip -qj dist/apex-autocad-plugin.zip plugins/autocad/INSTALL.txt
       - name: Check the archives
         run: for z in dist/apex-*-plugin.zip; do unzip -l "$z"; done
       - uses: actions/upload-artifact@v4
