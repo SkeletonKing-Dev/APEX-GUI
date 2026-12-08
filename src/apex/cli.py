@@ -32,7 +32,7 @@ def _chat_client(kind: str, env_file=None):
         try:
             config = LLMConfig.from_env()
         except LLMError as exc:
-            where = found or "a .env file in %s or %s" % (Path.cwd(), envfile.PROJECT)
+            where = found or "a .env file in " + ", ".join(str(c.parent) for c in envfile.default_candidates())
             sys.exit("error: %s; looked in the environment and %s. Use --env-file PATH for another file, "
                      "or --guide local" % (exc, where))
     where = "on this machine" if config.is_local else "ONLINE, requests go to %s" % config.base_url
