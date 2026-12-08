@@ -724,8 +724,7 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         available = self._voice is not None and self._voice.available
         self._voice_button.setEnabled(self._online and available and self._voice_runtime_ready)
         if not available:
-            detail = MISSING if platform.system() == "Linux" and self._voice is not None else (
-                "Microphone capture is unavailable in this build.")
+            detail = MISSING if self._voice is not None else "Microphone capture is unavailable in this build."
             self._voice_status.setText(detail)
         elif not self._voice_runtime_ready:
             self._voice_status.setText("Set up local speech recognition in Settings → Voice & shortcuts.")

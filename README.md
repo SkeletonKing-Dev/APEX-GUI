@@ -63,7 +63,7 @@ default. Keep the app open for live sketch diagnostics and CAD overlays. If a se
 is already using that port, stop it or configure the desktop app and adapter to use another port.
 Chat history is kept for the current session and can be saved from **Session report**. In
 **Settings**, users can change the workspace accent, startup page, CAD reference retrieval, and
-push-to-talk shortcut. **Voice & shortcuts** lets Linux users select a Python executable with
+push-to-talk shortcut. **Voice & shortcuts** lets desktop users select a Python executable with
 `faster-whisper` installed and a Whisper model folder or model name for local transcription.
 The updated CAD dock reads the same shortcut preference.
 

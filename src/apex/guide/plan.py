@@ -12,6 +12,40 @@ MAX_TEXT = 400
 MAX_PANEL = 60
 MAX_RADIUS = 1e6
 SPACES = ("sketch", "world")
+COMMAND_ID = re.compile(r"\b[A-Za-z][A-Za-z0-9]*_[A-Za-z0-9_]+\b")
+
+PLAN_SCHEMA = {
+    "type": "object",
+    "required": ["title", "steps"],
+    "additionalProperties": False,
+    "properties": {
+        "title": {"type": "string", "minLength": 1, "maxLength": MAX_TEXT},
+        "steps": {
+            "type": "array", "minItems": 1, "maxItems": MAX_STEPS,
+            "items": {
+                "type": "object", "required": ["instruction"], "additionalProperties": False,
+                "properties": {
+                    "instruction": {"type": "string", "minLength": 1, "maxLength": MAX_TEXT},
+                    "tool": {"type": ["string", "null"]},
+                    "panel": {"type": ["string", "null"], "maxLength": MAX_PANEL},
+                    "region": {"anyOf": [{"type": "null"}, {
+                        "type": "object", "required": ["space", "center", "radius"], "additionalProperties": False,
+                        "properties": {
+                            "space": {"enum": list(SPACES)},
+                            "center": {"type": "array", "minItems": 2, "maxItems": 3, "items": {"type": "number"}},
+                            "radius": {"type": "number"},
+                            "label": {"type": "string"},
+                        },
+                    }]},
+                    "expect": {"anyOf": [{"type": "null"}, {
+                        "type": "object", "required": ["event"], "additionalProperties": False,
+                        "properties": {"event": {"enum": sorted(EVENT_TYPES)}, "type": {"type": "string"}},
+                    }]},
+                },
+            },
+        },
+    },
+}
 
 
 class PlanError(ValueError):
@@ -118,13 +152,22 @@ def parse_plan(text: str, tools: Collection[str]) -> GuidePlan:
             continue
         tool = raw.get("tool")
         tool = tool if isinstance(tool, str) and tool in tools else None
+        expect = _expect(raw.get("expect"))
+        named_tools = {match for match in COMMAND_ID.findall(instruction) if match in tools}
+        if len(named_tools) == 1:
+            named_tool = named_tools.pop()
+            if named_tool != tool:
+                # A step explicitly naming one command must highlight that command. An event
+                # inferred for the other command could advance this step before it is done.
+                tool = named_tool
+                expect = None
         if tool is None and WORKBENCH_SELECTOR in tools and _switches_workbench(instruction):
             tool = WORKBENCH_SELECTOR   # the model often leaves this out; the drop-down is still the button
         steps.append(GuideStep(
             instruction=instruction,
             tool=tool,
             region=_region(raw.get("region")),
-            expect=_expect(raw.get("expect")),
+            expect=expect,
             panel=_text(raw.get("panel"))[:MAX_PANEL] or None))
     if not steps:
         raise PlanError("plan has no usable steps")

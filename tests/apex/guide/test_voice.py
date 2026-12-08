@@ -93,13 +93,28 @@ def test_stop_while_transcribing_drops_the_transcript():
     assert llm.calls == [] and rec.last["status"]["state"] == "idle"
 
 
-def test_recorder_prefers_parec_and_falls_back_to_arecord():
-    from cangi_freecad.recorder import find_recorder
+def test_recorder_prefers_parec_and_falls_back_to_arecord(monkeypatch):
+    from types import SimpleNamespace
+    from cangi_freecad import recorder
+    monkeypatch.setattr(recorder, "sys", SimpleNamespace(platform="linux"))
+    find_recorder = recorder.find_recorder
     both = {"parec": "/usr/bin/parec", "arecord": "/usr/bin/arecord"}
     assert find_recorder(both.get)[0] == "/usr/bin/parec"
     program, args = find_recorder({"arecord": "/usr/bin/arecord"}.get)
     assert program == "/usr/bin/arecord" and args[args.index("-r") + 1] == "16000"
     assert find_recorder({}.get) is None
+
+
+def test_windows_recorder_prefers_bundled_helper(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+    from cangi_freecad import recorder
+    monkeypatch.setattr(recorder, "sys", SimpleNamespace(platform="win32", executable=str(tmp_path / "pythonw.exe")))
+    other = {"apex-record.exe": "other/apex-record.exe"}.get
+    assert recorder.find_recorder({}.get) is None
+    assert recorder.find_recorder(other) == ("other/apex-record.exe", [])
+    bundled = tmp_path / "apex-record.exe"
+    bundled.touch()
+    assert recorder.find_recorder(other) == (str(bundled), [])
 
 
 def test_warm_up_failure_is_logged_not_raised(monkeypatch, caplog):

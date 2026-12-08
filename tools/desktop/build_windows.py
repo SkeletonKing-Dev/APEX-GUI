@@ -40,11 +40,13 @@ def build(args):
                 archive.extractall(app / "vendor")
         subprocess.run([args.compiler, "-municode", "-mwindows", "-Os", "-s",
                         str(HERE / "windows_launcher.c"), "-o", str(bundle / "APEX-GUI.exe")], check=True)
+        subprocess.run([args.compiler, "-mconsole", "-Os", "-s", str(HERE / "windows_recorder.c"),
+                        "-o", str(runtime / "apex-record.exe"), "-lwinmm"], check=True)
         (bundle / "START HERE.txt").write_text(
             "Extract the whole ZIP and open APEX-GUI.exe.\n"
             "Home, Settings and Tutorial work with CAD closed. For Chat, run Ollama and install the model\n"
             "named in Settings. For CAD guidance overlays and live diagnostics, enable the CAD adapter.\n"
-            "Voice requires the separate local speech runtime and is unavailable in this Windows package.\n",
+            "For Voice, select a Python environment with faster-whisper in Settings → Voice & shortcuts.\n",
             encoding="utf-8")
         shutil.make_archive(str(args.output.with_suffix("")), "zip", temp, bundle.name)
 

@@ -4,6 +4,7 @@ import importlib.util
 import logging
 import os
 import subprocess
+import sys
 from pathlib import Path
 from dataclasses import replace
 
@@ -106,7 +107,7 @@ class DesktopSession:
         self.voice_model = QtWidgets.QLineEdit(self.settings.value("voice/model", "base", type=str))
         voice.addRow("External Python", runtime_row)
         voice.addRow("Whisper model", self.voice_model)
-        voice.addRow(label("Portable Linux builds can use an external Python environment. Enter a local model folder "
+        voice.addRow(label("Portable builds can use an external Python environment. Enter a local model folder "
                            "or a Faster Whisper model name.", "WorkspaceMuted"))
 
         appearance = tab("Appearance")
@@ -155,7 +156,8 @@ class DesktopSession:
 
         def transcribe(pcm):
             result = subprocess.run([executable, str(worker), model], input=pcm,
-                                    capture_output=True, env=env, timeout=180, check=True)
+                                    capture_output=True, env=env, timeout=180, check=True,
+                                    creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0)
             return result.stdout.decode("utf-8").strip()
 
         return transcribe

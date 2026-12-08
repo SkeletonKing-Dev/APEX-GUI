@@ -5,6 +5,8 @@ import urllib.request
 from dataclasses import dataclass
 from typing import List, Optional, Protocol
 
+from .plan import PLAN_SCHEMA
+
 DEFAULT_BASE_URL = "https://api.groq.com/openai/v1"
 DEFAULT_MODEL = "openai/gpt-oss-20b"
 LOCAL_BASE_URL = "http://127.0.0.1:11434/v1"
@@ -27,6 +29,7 @@ class LLMConfig:
     max_tokens: int = 4096
     temperature: float = 0.2
     reasoning_effort: Optional[str] = "low"
+    structured_plan: bool = False
 
     @classmethod
     def from_env(cls) -> "LLMConfig":
@@ -45,7 +48,7 @@ class LLMConfig:
         return cls(api_key="ollama",
                    base_url=os.environ.get("APEX_LOCAL_LLM_URL", LOCAL_BASE_URL),
                    model=os.environ.get("APEX_LOCAL_LLM_MODEL", LOCAL_MODEL),
-                   timeout_s=300.0, reasoning_effort="none")
+                   timeout_s=300.0, reasoning_effort="none", structured_plan=True)
 
     @property
     def is_local(self) -> bool:
@@ -65,13 +68,13 @@ class OpenAICompatClient:
     def complete(self, messages: List[dict]) -> str:
         body = {"model": self.config.model, "messages": messages,
                 "temperature": self.config.temperature, "max_tokens": self.config.max_tokens}
-        extra = {"reasoning_effort": self.config.reasoning_effort} if self.config.reasoning_effort else {}
-        try:
-            data = self._post(dict(body, **extra))
-        except LLMError as exc:
-            if exc.status != 400 or not extra:
-                raise
-            data = self._post(body)
+        if self.config.structured_plan:
+            body["response_format"] = {
+                "type": "json_schema", "json_schema": {"name": "apex_guide", "schema": PLAN_SCHEMA},
+            }
+        if self.config.reasoning_effort:
+            body["reasoning_effort"] = self.config.reasoning_effort
+        data = self._complete_with_fallback(body)
         try:
             content = data["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError):
@@ -79,6 +82,18 @@ class OpenAICompatClient:
         if not content or not content.strip():
             raise LLMError("the model returned an empty reply")
         return content
+
+    def _complete_with_fallback(self, body: dict) -> dict:
+        # Older compatible servers may reject either optional request field.
+        for option in ("reasoning_effort", "response_format"):
+            if option in body:
+                try:
+                    return self._post(body)
+                except LLMError as exc:
+                    if exc.status != 400:
+                        raise
+                    body.pop(option)
+        return self._post(body)
 
     def _post(self, body: dict) -> dict:
         req = urllib.request.Request(

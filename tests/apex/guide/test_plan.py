@@ -52,6 +52,16 @@ def test_unknown_tool_is_dropped_but_step_kept():
     assert plan.steps[0].tool is None
 
 
+def test_explicit_command_overrides_mismatched_highlight_and_event():
+    plan = parse_plan(reply([{
+        "instruction": "Click Create line (Sketcher_CreateLine).",
+        "tool": "PartDesign_Pad",
+        "expect": {"event": "object_created", "type": "pad"},
+    }]), TOOLS)
+    assert plan.steps[0].tool == "Sketcher_CreateLine"
+    assert plan.steps[0].expect is None
+
+
 @pytest.mark.parametrize("region", [
     {"space": "moon", "center": [0, 0], "radius": 1},
     {"space": "sketch", "center": [0], "radius": 1},
