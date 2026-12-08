@@ -57,14 +57,15 @@ LEVEL_RULES = {
 
 def system_prompt(platform: str, catalog: Dict[str, str], grounded: bool = False,
                   level: str = DEFAULT_LEVEL, toolbars: Optional[Dict[str, str]] = None,
-                  tools: Optional[Dict[str, Dict]] = None, workbenches: Optional[Dict[str, str]] = None) -> str:
+                  tools: Optional[Dict[str, Dict]] = None, workbenches: Optional[Dict[str, str]] = None,
+                  mac: bool = False) -> str:
     """catalog: the tools to list (core plus those retrieved for the question); workbenches: {id: name}
     of every workbench, listed so the model knows they exist. QCAD and AutoCAD have their own profiles (2D
-    drafting)."""
+    drafting); mac: AutoCAD for Mac (no ribbon)."""
     if platform == "qcad":
         return qcad_system_prompt(catalog, grounded, level, tools)
     if platform == "autocad":
-        return autocad_system_prompt(catalog, grounded, level, tools)
+        return autocad_system_prompt(catalog, grounded, level, tools, mac)
     app = APP_NAMES.get(platform, platform or "a CAD application")
     tool_list = tools_text(catalog, toolbars, tools, workbenches)
     if workbenches:
@@ -259,8 +260,33 @@ AUTOCAD_LEVEL_RULES = {
 }
 
 
+# AutoCAD for Mac has no ribbon: its commands are on the Tool Sets palette (tool set > group, for example
+# Drafting > Draw) and in the menu bar (Draw > Line). The plugin (plugins/autocad-mac) names itself
+# "AutoCAD ... for Mac" in cad_commands, and these phrases replace the ribbon ones.
+AUTOCAD_MAC_WORDING = [
+    ("You are a CAD tutor inside AutoCAD.", "You are a CAD tutor inside AutoCAD for Mac."),
+    ("Name each command as it is labelled on the ribbon, say where it is (for example Home tab > Draw panel)",
+     "Name each command as it is labelled in the Tool Sets palette or the menu bar, say where it is (for example "
+     "Tool Sets > Drafting > Draw, or the Draw menu)"),
+    ("the ribbon, the command line,", "the Tool Sets palette, the menus, the command line,"),
+    ("start a command from the ribbon (for example Home tab > Draw panel > Line) or type",
+     "AutoCAD for Mac has no ribbon. Start a command from the Tool Sets palette on the left (for example the "
+     "Drafting tool set, Draw group, Line), from the menu bar (Draw > Line) or type"),
+    ("highlights its ribbon button and tells", "marks it in the menu bar and tells"),
+    ("Available commands by ribbon tab and panel", "Available commands by tool set group or menu"),
+]
+
+
 def autocad_system_prompt(catalog: Dict[str, str], grounded: bool = False, level: str = DEFAULT_LEVEL,
-                          tools: Optional[Dict[str, Dict]] = None) -> str:
+                          tools: Optional[Dict[str, Dict]] = None, mac: bool = False) -> str:
+    text = _autocad_prompt(catalog, grounded, level, tools)
+    if mac:
+        for ribbon, tool_sets in AUTOCAD_MAC_WORDING:
+            text = text.replace(ribbon, tool_sets)
+    return text
+
+
+def _autocad_prompt(catalog: Dict[str, str], grounded: bool, level: str, tools: Optional[Dict[str, Dict]]) -> str:
     return (
         "You are a CAD tutor inside AutoCAD. Guide the user through a 2D drafting task one action at a time.\n"
         "Reply with a single JSON object and nothing else (no markdown, no commentary):\n%s\n\n"

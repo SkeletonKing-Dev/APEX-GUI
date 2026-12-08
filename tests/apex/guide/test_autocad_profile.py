@@ -115,6 +115,13 @@ def test_service_merges_the_autocad_live_list():
     assert service.catalogs["autocad"]["LINE"] == "Linie"               # the user's language wins
     assert service.catalogs["autocad"]["MYCMD"] == "My Tool"
     assert service.toolbars["autocad"]["MYCMD"] == "Add-ins > Mine"
+    assert "autocad" not in service.mac
+    # the AutoCAD for Mac plugin names itself so: its prompt speaks of Tool Sets and menus
+    service.set_commands("autocad", {"op": "cad_commands", "version": "AutoCAD 2027 for Mac",
+                                     "labels": {"LINE": "Line"}, "toolbar": {"LINE": ["Line", "Drafting > Draw"]}})
+    assert "autocad" in service.mac and service.toolbars["autocad"]["LINE"] == "Drafting > Draw"
+    service.set_commands("autocad", {"op": "cad_commands", "version": "AutoCAD 2025", "labels": {"LINE": "Line"}})
+    assert "autocad" not in service.mac
 
 
 def test_autocad_corpus_names_real_autocad_commands_and_stays_in_autocad():
@@ -174,3 +181,17 @@ def test_update_tool_merges_the_ribbon_into_the_curated_list():
                                "ribbon": "Annotate > Centerlines"}
     assert "REVSURF" not in c                       # 3D tab: not a drafting command
     assert c["ORTHO"]["ribbon"] == "Status bar"     # curated entries the ribbon does not show stay
+
+
+def test_autocad_for_mac_prompt_names_tool_sets_and_menus():
+    shown = {k: catalog.AUTOCAD[k] for k in catalog.AUTOCAD_CORE}
+    text = prompts.system_prompt("autocad", shown, level="basic", mac=True)
+    assert "inside AutoCAD for Mac" in text and "has no ribbon" in text
+    assert "Tool Sets > Drafting > Draw" in text and "Draw > Line" in text and "marks it in the menu bar" in text
+    assert "ribbon button" not in text and "Home tab > Draw panel" not in text
+    assert "Available commands by tool set group or menu" in text
+    intermediate = prompts.system_prompt("autocad", shown, level="intermediate", mac=True)
+    assert "the Tool Sets palette, the menus, the command line" in intermediate
+    # every replaced phrase exists in the Windows prompt, so none is silently skipped
+    windows = "\n".join(prompts.system_prompt("autocad", shown, level=lv) for lv in ("basic", "intermediate"))
+    assert all(ribbon in windows for ribbon, _ in prompts.AUTOCAD_MAC_WORDING)

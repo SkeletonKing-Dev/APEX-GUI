@@ -15,7 +15,7 @@ such as the dashboard. Both sides therefore show the same prompts, steps and cur
 """
 import logging
 import threading
-from typing import Callable, Dict, List, Optional
+from typing import Callable, Dict, List, Optional, Set
 
 from cangi.presenter import OverlayPresenter
 from cangi.protocol import IDLE
@@ -65,6 +65,7 @@ class GuideService:
         self.base_catalogs = dict(self.catalogs)   # before any live list from a plugin
         self.toolbars = dict(tool_catalog.TOOLBARS)
         self._command_summary: Dict[str, str] = {}
+        self.mac: Set[str] = set()   # platforms whose plugin runs on macOS (AutoCAD for Mac: no ribbon)
         self.tools = {k: dict(v) for k, v in tool_catalog.TOOLS.items()}   # full info per platform, for retrieval
         self._tool_index: Dict[str, toolsearch.ToolIndex] = {}
         self.tools_k = toolsearch.DEFAULT_TOOLS
@@ -158,12 +159,23 @@ class GuideService:
         merged = tool_catalog.merge_live(base, tool_catalog.TOOLBARS.get(platform, {}),
                                          tool_catalog.KEEP.get(platform, set()),
                                          tool_catalog.qualify_live(platform, message))
+        mac = "for mac" in str(message.get("version") or "").lower()
+        if mac:
+            # AutoCAD for Mac has no ribbon: its places (Drafting > Draw, Draw menu) replace the base list's
+            # ribbon places, and a command it does not list has no place.
+            places = {str(k): str(v[1]) for k, v in (message.get("toolbar") or {}).items()
+                      if isinstance(v, (list, tuple)) and len(v) > 1 and v[1]}
+            merged.toolbars = {k: places.get(k, "") for k in merged.labels}
         tools = dict(tool_catalog.TOOLS.get(platform, {}))
         for k, label in merged.labels.items():
             info = dict(tools.get(k) or {"tip": "", "workbenches": []})
             info.update(label=label, toolbar=merged.toolbars.get(k, info.get("toolbar", "")))
             tools[k] = info
         with self._lock:
+            if mac:
+                self.mac.add(platform)
+            else:
+                self.mac.discard(platform)
             self.catalogs[platform] = merged.labels
             self.toolbars[platform] = merged.toolbars
             self.tools[platform] = tools
@@ -274,7 +286,8 @@ class GuideService:
         messages = [
             {"role": "system", "content": prompts.system_prompt(
                 platform, shown, grounded=bool(passages), level=self.level, toolbars=self.toolbars.get(platform),
-                tools=self.tools.get(platform), workbenches=tool_catalog.WORKBENCHES.get(platform))},
+                tools=self.tools.get(platform), workbenches=tool_catalog.WORKBENCHES.get(platform),
+                mac=platform in self.mac)},
             {"role": "user", "content": prompts.user_prompt(text, context, passages, earlier)},
         ]
         log.debug("asking the model (%s level, %d passages, context %d chars): %s", self.level, len(passages),
