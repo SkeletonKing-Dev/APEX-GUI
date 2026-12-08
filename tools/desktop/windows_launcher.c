@@ -36,6 +36,9 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, LPWSTR arguments, in
     if (!CreateProcessW(interpreter, command, NULL, NULL, FALSE, 0, NULL, folder, &startup, &process))
         return fail();
     CloseHandle(process.hThread);
+    DWORD exit_code = 1;
+    if (WaitForSingleObject(process.hProcess, INFINITE) == WAIT_OBJECT_0)
+        GetExitCodeProcess(process.hProcess, &exit_code);
     CloseHandle(process.hProcess);
-    return 0;
+    return (int)exit_code;
 }
