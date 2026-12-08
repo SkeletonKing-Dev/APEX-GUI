@@ -14,7 +14,8 @@ namespace Cangi
     // AutoCAD plugin for APEX. Talks to APEX over TCP as JSON lines:
     //   to APEX:   events (ObjectAppended / ObjectModified / ObjectErased / ObjectUnerased, commands, documents),
     //              {"op": "cad_commands"} (the ribbon's commands) and {"op": "cad_state"} (the open drawings) on
-    //              connect and after changes, {"op": "guide"} from the APEX dock, logs;
+    //              connect and after changes, {"op": "guide"} from the APEX dock (ask_audio: push-to-talk,
+    //              Voice.cs), logs;
     //   from APEX: overlay frames (steps: chat, panel, highlight, arrow) and log_config.
     // The APEX palette (Dock.cs) has the guide: ask box, the conversation, the current step and Back / Next /
     // Stop / Clear. It mirrors the APEX dashboard, the desktop app and the FreeCAD and QCAD docks.
@@ -31,6 +32,7 @@ namespace Cangi
         Link link;
         Hud hud;
         Dock dock;
+        Voice voice;
         System.Threading.SynchronizationContext ui;
         System.Windows.Forms.Timer timer;
         List<Ribbon.Button> buttons = new List<Ribbon.Button>();
@@ -44,6 +46,7 @@ namespace Cangi
         internal Dock DockPanel => EnsureDock();
         internal List<Ribbon.Button> Buttons => buttons;
         internal Hud HudLayer => hud;
+        internal Voice VoiceInput { get { EnsureDock(); return voice; } }
 
         public void Initialize()
         {
@@ -89,6 +92,7 @@ namespace Cangi
         {
             Log.Info("plugin", "APEX plugin stopping");
             timer?.Stop();
+            voice?.Dispose();
             AcApp.Idle -= CreateDockWhenIdle;
             var dm = AcApp.DocumentManager;
             dm.DocumentCreated -= OnDocumentCreated;
@@ -117,6 +121,15 @@ namespace Cangi
             catch (System.Exception ex)
             {
                 Log.Error("dock", "could not create the APEX palette", ex);
+                return dock;
+            }
+            try
+            {
+                voice = new Voice(dock, audio => Guide("ask_audio", new Dictionary<string, object> { ["audio"] = audio }), ui);
+            }
+            catch (System.Exception ex)
+            {
+                Log.Warn("voice", "push-to-talk is not available", ex);
             }
             return dock;
         }
@@ -134,6 +147,7 @@ namespace Cangi
         void Disconnected()
         {
             EnsureDock()?.SetConnected(false);
+            voice?.Cancel();             // nothing to send it to
             hud.Clear();                 // no highlight or marker left on screen while APEX is away
         }
 
@@ -144,7 +158,7 @@ namespace Cangi
             if (transient) link.SendTransient(line); else link.Send(line);
         }
 
-        // From the dock: {"op": "guide", "action": "ask" | "next" | "back" | "stop" | "clear" | "goto", ...}.
+        // From the dock: {"op": "guide", "action": "ask" | "ask_audio" | "next" | "back" | "stop" | "clear" | "goto", ...}.
         void Guide(string action, Dictionary<string, object> extra)
         {
             var message = new Dictionary<string, object> { ["op"] = "guide", ["action"] = action };
@@ -191,6 +205,7 @@ namespace Cangi
         // cad_state after changes (once they settle) and when the drawing, command, selection or modes change.
         void OnTick(object sender, EventArgs e)
         {
+            try { voice?.Tick(); } catch (System.Exception ex) { Log.Debug("voice", "tick: " + ex.Message); }
             if (!link.Connected) return;
             try
             {
@@ -368,6 +383,26 @@ namespace Cangi
             if (!dock.Press(choice)) Ribbon.Message("APEX: " + choice + " is not available now.");
         }
 
+        // APEXVOICE: Hold to Ask from the command line: Start, then Send (or Cancel). Used by tools/autocad_smoke.py.
+        [CommandMethod("APEXVOICE")]
+        public void VoiceCommand()
+        {
+            var voice = Plugin.Current?.VoiceInput;
+            var ed = AcApp.DocumentManager.MdiActiveDocument?.Editor;
+            if (voice == null || ed == null) return;
+            var options = new Autodesk.AutoCAD.EditorInput.PromptKeywordOptions("\nAPEX voice [Start/Send/Cancel]", "Start Send Cancel")
+            {
+                AllowNone = true,
+            };
+            string fallback = voice.Recording ? "Send" : "Start";
+            options.Keywords.Default = fallback;
+            var res = ed.GetKeywords(options);
+            if (res.Status != Autodesk.AutoCAD.EditorInput.PromptStatus.OK) return;
+            string choice = string.IsNullOrEmpty(res.StringResult) ? fallback : res.StringResult;
+            if (choice == "Start") { if (!voice.Start()) Ribbon.Message("APEX: voice is not available now."); }
+            else voice.Stop(choice == "Send");
+        }
+
         // APEXCOMMANDS: write the ribbon's commands for tools/update_autocad_commands.py.
         [CommandMethod("APEXCOMMANDS")]
         public void DumpCommands()
@@ -393,6 +428,8 @@ namespace Cangi
             var shown = dock.Describe();
             shown["highlighted"] = Ribbon.Highlighted;
             shown["markers"] = Plugin.Current.HudLayer?.Markers ?? 0;
+            var voice = Plugin.Current.VoiceInput;
+            if (voice != null) shown["voice"] = voice.Describe();
             Log.Info("smoke", "dock " + Format.Json(shown));
         }
     }

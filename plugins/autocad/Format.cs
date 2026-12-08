@@ -111,6 +111,46 @@ namespace Cangi
             return best;
         }
 
+        // ----- the push-to-talk shortcut ("Alt+Space", Qt's portable text as the APEX app stores it) -----
+
+        public const int ShortcutCtrl = 1, ShortcutAlt = 2, ShortcutShift = 4, ShortcutWin = 8;
+
+        static readonly Dictionary<string, int> NamedKeys = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Space"] = 0x20, ["Tab"] = 0x09, ["Backspace"] = 0x08, ["Return"] = 0x0D, ["Enter"] = 0x0D, ["Esc"] = 0x1B,
+            ["Escape"] = 0x1B, ["Ins"] = 0x2D, ["Insert"] = 0x2D, ["Del"] = 0x2E, ["Delete"] = 0x2E, ["Home"] = 0x24,
+            ["End"] = 0x23, ["PgUp"] = 0x21, ["PgDown"] = 0x22, ["Left"] = 0x25, ["Up"] = 0x26, ["Right"] = 0x27,
+            ["Down"] = 0x28, ["Pause"] = 0x13, ["Print"] = 0x2C,
+            [";"] = 0xBA, ["="] = 0xBB, [","] = 0xBC, ["-"] = 0xBD, ["."] = 0xBE, ["/"] = 0xBF, ["`"] = 0xC0,
+            ["["] = 0xDB, ["\\"] = 0xDC, ["]"] = 0xDD, ["'"] = 0xDE,
+        };
+
+        // (modifiers, Windows virtual-key code) of a single key combination, or (0, 0) when it is not one.
+        public static (int modifiers, int key) ParseShortcut(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text) || text.Contains(", ")) return (0, 0);   // a sequence of chords
+            string[] parts = text.Trim().Split('+');
+            int modifiers = 0;
+            for (int i = 0; i < parts.Length - 1; i++)
+            {
+                switch (parts[i].Trim().ToLowerInvariant())
+                {
+                    case "ctrl": modifiers |= ShortcutCtrl; break;
+                    case "alt": modifiers |= ShortcutAlt; break;
+                    case "shift": modifiers |= ShortcutShift; break;
+                    case "meta": case "win": modifiers |= ShortcutWin; break;
+                    default: return (0, 0);
+                }
+            }
+            string name = parts[parts.Length - 1].Trim();
+            int key = 0;
+            if (name.Length == 1 && char.IsLetterOrDigit(name[0]) && name[0] < 128) key = char.ToUpperInvariant(name[0]);
+            else if (NamedKeys.TryGetValue(name, out int named)) key = named;
+            else if (name.Length >= 2 && (name[0] == 'F' || name[0] == 'f') && int.TryParse(name.Substring(1), out int f)
+                     && f >= 1 && f <= 24) key = 0x70 + f - 1;
+            return key == 0 ? (0, 0) : (modifiers, key);
+        }
+
         public static string Escape(string text)
         {
             var sb = new StringBuilder();

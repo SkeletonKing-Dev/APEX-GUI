@@ -50,6 +50,31 @@ public class FormatTests
         Assert.Equal("MOVE", Format.Typed("MOVE", null));
     }
 
+    [Theory]
+    [InlineData("Alt+Space", Format.ShortcutAlt, 0x20)]
+    [InlineData("Ctrl+Shift+V", Format.ShortcutCtrl | Format.ShortcutShift, 'V')]
+    [InlineData("ctrl+alt+f9", Format.ShortcutCtrl | Format.ShortcutAlt, 0x78)]
+    [InlineData("Meta+1", Format.ShortcutWin, '1')]
+    [InlineData("F12", 0, 0x7B)]
+    [InlineData("Ctrl+PgDown", Format.ShortcutCtrl, 0x22)]
+    [InlineData("Alt+`", Format.ShortcutAlt, 0xC0)]
+    public void Voice_shortcut_as_the_apex_app_stores_it(string text, int modifiers, int key)
+    {
+        Assert.Equal((modifiers, key), Format.ParseShortcut(text));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(null)]
+    [InlineData("Ctrl+K, Ctrl+V")]       // a sequence of key combinations
+    [InlineData("Hyper+Space")]
+    [InlineData("Alt+F25")]
+    [InlineData("Alt+")]
+    public void Voice_shortcut_that_is_not_one_key_combination(string text)
+    {
+        Assert.Equal((0, 0), Format.ParseShortcut(text));
+    }
+
     [Fact]
     public void Labels_are_one_line_and_html_is_escaped()
     {

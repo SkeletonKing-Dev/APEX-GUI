@@ -10,13 +10,15 @@ ribbon's command list and the drawing state reach APEX, the new line arrives as 
 and in the next state with its length, the question arrives as a guide message, and the dock shows the
 plan, the current step and where to find its tool, with Next enabled; after Clear the step is gone. Exit
 code 0 when everything passed. Also checked: the step's ribbon button is highlighted, the area is circled
-in the drawing, and Clear takes both away again.
+in the drawing, and Clear takes both away again; Hold to Ask (APEXVOICE Start, then Send) sends a stand-in
+recorder's second of silence as ask_audio.
 
 AutoCAD opens a visible window for about a minute; do not type in it while the script runs. SECURELOAD is
 set to 0 only while the plugin is loaded (so AutoCAD does not ask whether to trust the DLL) and set back
 right after. Needs AutoCAD 2025 or later and the .NET 8 SDK to build the plugin.
 """
 import argparse
+import base64
 import glob
 import json
 import os
@@ -45,6 +47,12 @@ APEXASK
 %(question)s
 _.DELAY 3000
 APEXDOCKSTATE
+APEXVOICE
+Start
+_.DELAY 1500
+APEXVOICE
+Send
+_.DELAY 1500
 APEXGUIDE
 Clear
 _.DELAY 2500
@@ -69,6 +77,17 @@ FRAME = {"op": "overlay", "seq": 1, "status": {"state": "idle", "text": ""}, "st
      "payload": {"space": "world", "center": [40, 25, 0], "radius": 30, "text": "plate goes here"}},
     {"id": "guide:chat", "kind": "chat", "priority": 0, "lifetime_s": 1e9, "payload": CHAT}]}
 CLEARED = {"op": "overlay", "seq": 2, "status": {"state": "idle", "text": ""}, "steps": []}
+# The microphone recorder's stand-in: one second of silence, then it waits until it is stopped.
+FAKE_RECORDER = "import sys, time\nsys.stdout.buffer.write(bytes(32000))\nsys.stdout.buffer.flush()\ntime.sleep(60)\n"
+
+
+def fake_recorder(tmp):
+    """APEX_RECORDER for the plugin: a .cmd that runs the stand-in with this Python."""
+    script = tmp / "fake_record.py"
+    script.write_text(FAKE_RECORDER, encoding="ascii")
+    cmd = tmp / "fake_record.cmd"
+    cmd.write_text('@"%s" "%s"\r\n' % (sys.executable, script), encoding="ascii")
+    return {"APEX_RECORDER": str(cmd)}
 
 
 def serve(server, received, done):
@@ -130,7 +149,7 @@ def run(acad, dll):
         script = Path(tmp) / "apex-smoke.scr"
         script.write_text(SCRIPT % {"dll": Path(dll).as_posix(), "question": QUESTION,
                                     "save": (Path(tmp) / "apex-smoke.dwg").as_posix()}, encoding="ascii")
-        env = dict(os.environ, CANGI_PORT=str(server.getsockname()[1]), APEX_LOG_DIR=tmp)
+        env = dict(os.environ, CANGI_PORT=str(server.getsockname()[1]), APEX_LOG_DIR=tmp, **fake_recorder(Path(tmp)))
         proc = subprocess.Popen([acad, "/nologo", "/t", "acadiso", "/b", str(script)], env=env)
         finished = done.wait(TIMEOUT_S)
         try:
@@ -161,6 +180,9 @@ def check(received):
         failed.append("CommandWillStart event for LINE")
     if not any(m.get("op") == "guide" and m.get("action") == "ask" and m.get("text") == QUESTION for m in received):
         failed.append("guide ask from the dock")
+    audio = next((m["audio"] for m in received if m.get("op") == "guide" and m.get("action") == "ask_audio"), None)
+    if audio is None or len(base64.b64decode(audio)) < 16000:
+        failed.append("ask_audio with the recording from Hold to Ask")
     shown = docks(received)
     if len(shown) < 2:
         failed.append("dock reports (APEXDOCKSTATE)")
@@ -176,6 +198,8 @@ def check(received):
         failed.append("Next and Ask enabled during a plan")
     if not any("Home > Draw" in h for h in dock.get("highlighted", [])):
         failed.append("Rectangle button highlighted on the ribbon (Home > Draw)")
+    if not dock.get("voice", {}).get("enabled"):
+        failed.append("Hold to Ask enabled (recorder found)")
     if dock.get("markers", 0) < 2:
         failed.append("area circled in the drawing")
     if cleared["step"]:
