@@ -312,8 +312,10 @@ requests once `CI result` passes. Make a release with `git tag v0.3.0 && git pus
   objects) and keeps the last 40 changes; the plugin reads the state on the GUI thread, which is
   quick for learner-sized models but grows with the number of objects.
 - The FreeCAD dock and HUD and the QCAD dock were verified in offscreen GUI sessions. The AutoCAD
-  palette is checked in a real AutoCAD by `tools/autocad_smoke.py` (Windows, not in CI). The diagnostic
-  brain runs on FreeCAD only.
+  palette is checked in a real AutoCAD by `tools/autocad_smoke.py` (Windows, not in CI) and, for AutoCAD
+  2027 for Mac (`plugins/autocad-mac`), by `tools/autocad_mac_smoke.py` (not in CI). On the Mac the step's
+  command is marked in the menu bar but rarely on the Tool Sets palette, and voice needs AutoCAD to be
+  allowed the microphone. The diagnostic brain runs on FreeCAD only.
 - The retrieval questions and the curated corpus are written by the team, so the retrieval scores
   come from a development set. A small local model still makes mistakes with RAG on (see
   `docs/evidence/rag-guide-comparison.md`, prompt 3), and on a 4 GB GPU a plan takes 1 to 2 minutes.

@@ -249,6 +249,51 @@ the command list, the drawing state, the events, the question from the dock, wha
 ribbon highlight, the circled area and Hold to Ask (with a stand-in recorder); it
 opens an AutoCAD window for about a minute. The test suite runs it on Windows with `APEX_AUTOCAD_SMOKE=1`.
 
+## AutoCAD for Mac
+
+AutoCAD 2027 for Mac (Apple silicon). It cannot load .NET plugins, so `plugins/autocad-mac` is a native
+ObjectARX plugin (Objective-C++) that sends and receives the same messages as the Windows plugin. Build it
+with Xcode and the ObjectARX 2027 for Mac SDK:
+
+    bash plugins/autocad-mac/build.sh
+
+The script finds the SDK in `/Library/Developer/Autodesk/ObjectARX 2027`, AutoCAD in
+`/Applications/Autodesk/AutoCAD 2027`, and Xcode in `/Applications` or `~/Downloads` (`OBJECTARX_SDK`,
+`AUTOCAD_APP` and `DEVELOPER_DIR` override them). It writes `plugins/autocad-mac/build/ApexAutoCAD.bundle`.
+
+1. Start `apex run` (or `apex desktop`).
+2. In AutoCAD run `APPLOAD` and choose `ApexAutoCAD.bundle` (not `NETLOAD`). AutoCAD asks once whether to
+   load a plugin from outside its trusted folders; answer that yourself. To load it at every start, add it
+   to the Startup Suite in `APPLOAD`.
+3. The plugin connects to `CANGI_HOST`/`CANGI_PORT` (default 127.0.0.1:8765) on its own thread, queues
+   events while APEX is down and reconnects every second. It logs to `autocad-plugin.log` in
+   `~/Library/Logs/APEX-GUI` (or `APEX_LOG_DIR`) and, for warnings and errors, to the command line.
+
+AutoCAD for Mac has no ribbon. Its commands are on the **Tool Sets** palette (a tool set and a group, such
+as Drafting > Draw) and in the menu bar, so the plugin reads both from AutoCAD's own CUI files and sends
+them as `cad_commands` with the version *AutoCAD 2027 for Mac*. APEX then words the guide for the Mac: the
+model is told about the Tool Sets palette and the menus instead of the ribbon, and the palette shows where
+to find each step's command: *Tool: Rectangle. Where: Tool Sets > Drafting > Draw (Polygonal drop-down), or
+Draw menu > Rectangle, or type REC*. The step's command is marked in the menu bar (an amber "▶" on its menu
+item, put back on Clear). AutoCAD draws its Tool Sets buttons itself, without separate controls, so the
+plugin outlines a Tool Sets button only when it can find one. The circled area in the drawing, the APEX
+palette (command `APEX`), the events, `cad_state` and the commands `APEXASK`, `APEXGUIDE`, `APEXVOICE`,
+`APEXCOMMANDS` (writes `autocad-mac-commands.json` next to the log) and `APEXDOCKSTATE` work as on
+Windows.
+
+**Voice**: Hold to Ask, or the voice shortcut (Option+Space, or the one set in the APEX app's Voice
+settings: Qt's Ctrl is Command and Meta is Control on a Mac), records with `apex-record` (found through
+`APEX_RECORDER`, next to the bundle, on `PATH` or in the APEX app). macOS asks whether AutoCAD may use the
+microphone the first time; AutoCAD itself declares no microphone use, so macOS may refuse it, and voice
+then does not work in AutoCAD. Typing in the palette's ask box always works.
+
+`bash plugins/autocad-mac/build.sh test` runs the plugin's tests that need no AutoCAD, including the
+Tool Sets and menu layout of the installed AutoCAD. `uv run python tools/autocad_mac_smoke.py` runs the
+plugin in a real AutoCAD 2027 for Mac against a stand-in APEX on port 8765 (stop APEX first): it builds the
+plugin, prints one line to type at AutoCAD's command line (AutoCAD for Mac has no start-up script switch),
+and checks the same things as the Windows smoke test, with the Mac's Tool Sets and Draw menu. The test
+suite runs it on macOS with `APEX_AUTOCAD_SMOKE=1`.
+
 ## QCAD
 
 1. Start `apex run` (or `apex desktop`).
