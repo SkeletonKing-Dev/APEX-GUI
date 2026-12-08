@@ -156,7 +156,8 @@ class GuideService:
         names buttons as this user's application does and can highlight their toolbar buttons too."""
         base = self.base_catalogs.get(platform, {})
         merged = tool_catalog.merge_live(base, tool_catalog.TOOLBARS.get(platform, {}),
-                                         tool_catalog.KEEP.get(platform, set()), message)
+                                         tool_catalog.KEEP.get(platform, set()),
+                                         tool_catalog.qualify_live(platform, message))
         tools = dict(tool_catalog.TOOLS.get(platform, {}))
         for k, label in merged.labels.items():
             info = dict(tools.get(k) or {"tip": "", "workbenches": []})

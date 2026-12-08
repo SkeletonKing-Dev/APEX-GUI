@@ -210,12 +210,22 @@ output and, for warnings and errors, to the command line.
 
 ## QCAD
 
-1. Start `uv run cangi run` (or `apex run`).
+1. Start `apex run` (or `apex desktop`).
 2. In QCAD run `plugins/qcad/telemetry.js` (Misc > Development > Run Script), or start QCAD with
-   `qcad -autostart plugins/qcad/telemetry.js`.
+   `qcad -exec plugins/qcad/telemetry.js` (not `-autostart`, which replaces QCAD's own start-up).
 3. The script connects to `CANGI_HOST`/`CANGI_PORT` (default 127.0.0.1:8765), queues events while
    APEX is down and reconnects every second. Its log lines are printed to the terminal QCAD was
    started from and written to `qcad-plugin.log`. Tested with QCAD Community Edition 3.32.6.
+
+On connect the plugin sends QCAD's tool list (`cad_commands`) and the open drawings with their
+entities, layers, active tool and selection (`cad_state`, again after each change). Each transaction
+becomes `entityCreated`, `transactionUpdated` or `entityDeleted` events. The **APEX dock** on the
+right has the guide: an ask box, the conversation (shared with the dashboard and the desktop app),
+the current step with the tool to use, and Back / Next / Stop / Clear.
+
+`uv run python tools/qcad_smoke.py` runs the plugin in a real QCAD (offscreen) against a stand-in
+APEX and checks all of this; the test suite runs it when `qcad` is on PATH.
+`uv run python tools/update_qcad_commands.py` regenerates the guide's QCAD tool list.
 
 ## Plugging in a diagnoser
 

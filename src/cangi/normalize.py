@@ -24,7 +24,9 @@ KIND_MAP = {
         "CommandEnded": "command_end",
     },
     "qcad": {
+        "entityCreated": "object_created",      # in the transaction's status changes and not undone
         "transactionUpdated": "object_modified",
+        "entityDeleted": "object_deleted",      # in the status changes and undone (deleted, or a draw undone)
     },
 }
 

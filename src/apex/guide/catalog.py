@@ -91,6 +91,15 @@ def qcad_label(info: Dict) -> str:
     return label
 
 
+def qualify_live(platform: str, live: Dict) -> Dict:
+    """A cad_commands message with QCAD labels qualified as in the base list ("Center, Radius" from QCAD
+    becomes "Circle: Center, Radius"), so the live labels do not undo the qualification."""
+    if platform != "qcad" or not live.get("labels"):
+        return live
+    labels = {k: qcad_label({"label": str(v), "panel": QCAD_PANELS.get(k, "")}) for k, v in live["labels"].items()}
+    return dict(live, labels=labels)
+
+
 def _load_qcad():
     """({id: label}, {id: panel}, {id: tool info}, core ids)."""
     commands = json.loads(QCAD_DATA.read_text(encoding="utf-8"))["commands"]
