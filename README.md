@@ -53,6 +53,40 @@ Intent chosen in the dock or the dashboard shows in both. With `--guide`, the **
 the dashboard's **Guide** tab show the same conversation, and either can ask or step through it. The dashboard (http://127.0.0.1:8770/) follows the sketch being edited and also has
 a simulated CAD host, so the demo works without FreeCAD.
 
+### Standalone desktop app
+
+On Windows x64, extract the desktop ZIP and open **APEX-GUI.exe**. On Linux x64, open
+**APEX-GUI-Linux**. Home, Settings, and Tutorial open with CAD closed. In **Settings**, choose
+the local Ollama model and CAD connection port. Chat requires Ollama and the selected model.
+The desktop app starts its own APEX service, which the CAD adapter connects to on port 8765 by
+default. Keep the app open for live sketch diagnostics and CAD overlays. If a separate `apex run`
+is already using that port, stop it or configure the desktop app and adapter to use another port.
+Chat history is kept for the current session. Local speech recognition is an optional source install.
+
+To run from a checkout with PySide6 Essentials installed:
+
+```sh
+PYTHONPATH=src:plugins/freecad/Cangi python -m apex.desktop
+```
+
+To build the Linux executable, use the same environment with PyInstaller and the Qt X11 runtime
+libraries (including `libxcb-cursor.so.0`):
+
+```sh
+python -m PyInstaller --onefile --name APEX-GUI-Linux --paths "$PWD/src" \
+  --paths "$PWD/plugins/freecad/Cangi" --exclude-module PySide2 \
+  --add-data "$PWD/src/apex/guide/data:apex/guide/data" \
+  --add-data "$PWD/src/apex/rag/corpus:apex/rag/corpus" \
+  --specpath dist --workpath dist/build tools/desktop/launch.py
+```
+
+The Windows bundle is built using the Python 3.12 x64 embeddable ZIP, MinGW-w64, and the
+`win_amd64` wheels for PySide6 Essentials 6.8.3 and matching shiboken6:
+
+```sh
+python tools/desktop/build_windows.py python-embed.zip windows-wheels dist/APEX-GUI-Windows-x64.zip
+```
+
 ### FreeCAD workspace
 
 Use **Workspace** in the APEX dock to open a larger window for Chat, Guide, Diagnostic brain,
