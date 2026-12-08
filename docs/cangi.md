@@ -221,7 +221,9 @@ On connect the plugin sends QCAD's tool list (`cad_commands`) and the open drawi
 entities, layers, active tool and selection (`cad_state`, again after each change). Each transaction
 becomes `entityCreated`, `transactionUpdated` or `entityDeleted` events. The **APEX dock** on the
 right has the guide: an ask box, the conversation (shared with the dashboard and the desktop app),
-the current step with the tool to use, and Back / Next / Stop / Clear.
+the current step with where to find its tool, and Back / Next / Stop / Clear. The step's tool is
+outlined in amber on the CAD toolbar (with the group button that opens it) and on any visible toolbar,
+and an area the step points at is circled in blue in the drawing, at drawing coordinates.
 
 `uv run python tools/qcad_smoke.py` runs the plugin in a real QCAD (offscreen) against a stand-in
 APEX and checks all of this; the test suite runs it when `qcad` is on PATH.

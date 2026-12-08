@@ -12,6 +12,12 @@ var MAX_PENDING = 1000;
 var STATE_DELAY_MS = 400;     // cad_state is sent this long after the last change
 var POLL_MS = 1000;           // the active drawing, tool and selection are checked this often
 var MAX_ENTITIES = 150;       // entities per drawing sent with their geometry; the rest are counted
+var TOOL_COLOR = "#ffc800";   // toolbar highlight, as the FreeCAD HUD (cangi_freecad/hud_colors.py)
+var GEOMETRY_COLOR = "#2f7fe0";   // markers in the drawing
+var HIGHLIGHT_STYLE = "border: 3px solid " + TOOL_COLOR + "; border-radius: 3px;";
+var OVERLAY_ID = 47110;       // the drawing overlay this plugin owns
+var MARKER_SEGMENTS = 64;     // circle markers are polylines (RPainterPath.addEllipse crashes QCAD 3.32)
+var MIN_MARKER_FRACTION = 0.02;   // a marker is at least this share of the drawing's size
 
 // --- logging: same format as APEX (see cangi/logs.py) ---------------------------------------
 //   2026-12-07 16:42:10.123 | WARN  | qcad/socket      | connection refused, retrying
@@ -349,16 +355,137 @@ function stepText(frame) {
     return { lines: lines, tool: tool };
 }
 
-function toolHint(id) {
+function findAction(id) {
     var actions = RGuiAction.getActions();
-    for (var i = 0; i < actions.length; i++) {
-        if (String(actions[i].getScriptClass()) !== id) continue;
-        var label = cleanLabel(actions[i].text);
-        var commands = [];
-        try { commands = actions[i].getCommands(); } catch (x) {}
-        return "Tool: " + label + (commands.length ? " (type " + commands[commands.length - 1] + ")" : "");
+    for (var i = 0; i < actions.length; i++) if (String(actions[i].getScriptClass()) === id) return actions[i];
+    return null;
+}
+
+function className(widget) { return String(widget.toString()).split("(")[0]; }
+
+// "Draw > Circle" from the action's menu entry.
+function menuPath(action) {
+    var widgets = action.associatedWidgets();
+    for (var i = 0; i < widgets.length; i++) {
+        if (className(widgets[i]) !== "QMenu") continue;
+        var path = [];
+        for (var m = widgets[i]; !isNull(m) && className(m) === "QMenu"; m = m.parentWidget()) {
+            if (m.title) path.unshift(cleanLabel(m.title));
+        }
+        return path.join(" > ");
     }
-    return "Tool: " + id;
+    return "";
+}
+
+// ----- HUD: toolbar highlights and markers in the drawing ------------------------------------------
+
+var hud = { styled: [], view: null };
+
+function restoreStyle(item) { try { item.widget.styleSheet = item.style; } catch (x) { /* widget gone */ } }
+
+function styleWidget(widget) {
+    for (var i = 0; i < hud.styled.length; i++) if (hud.styled[i].widget === widget) return;
+    hud.styled.push({ widget: widget, style: String(widget.styleSheet || "") });
+    widget.styleSheet = HIGHLIGHT_STYLE;
+}
+
+function clearHighlight() {
+    for (var i = 0; i < hud.styled.length; i++) restoreStyle(hud.styled[i]);
+    hud.styled = [];
+}
+
+// Outline every button of the tool, and the CAD toolbar group button (Circle, Modify...) that opens it.
+// Returns where to find it, e.g. "Tool: Circle: Center, Radius. Where: CAD toolbar > Circle group,
+// menu Draw > Circle, or type cr".
+function highlightTool(appWin, id) {
+    clearHighlight();
+    var action = findAction(id);
+    if (!action) return "Tool: " + id;
+    var where = [];
+    var widgets = action.associatedWidgets();
+    for (var i = 0; i < widgets.length; i++) {
+        var w = widgets[i];
+        if (className(w).indexOf("ToolButton") < 0) continue;
+        styleWidget(w);
+        var parent = w.parentWidget();
+        var panel = isNull(parent) ? "" : String(parent.objectName);
+        if (/ToolsPanel$/.test(panel)) {
+            var group = appWin.findChild(panel + "Button");
+            if (!isNull(group)) {
+                styleWidget(group);
+                where.push("CAD toolbar (left) > " + panel.replace(/ToolsPanel$/, "") + " group");
+            }
+        }
+    }
+    var menu = menuPath(action);
+    if (menu) where.push("menu " + menu);
+    var commands = [];
+    try { commands = action.getCommands(); } catch (x) {}
+    if (commands.length) where.push("type " + commands[commands.length - 1]);
+    var text = "Tool: " + cleanLabel(action.text);
+    return where.length ? text + ". Where: " + where.join(", or ") : text;
+}
+
+function clearMarkers() {
+    if (!hud.view) return;
+    try { hud.view.clearOverlay(OVERLAY_ID); hud.view.regenerate(true); } catch (x) { /* view closed */ }
+    hud.view = null;
+}
+
+function markerPath(center, radius) {
+    var path = new RPainterPath();
+    for (var s = 0; s <= MARKER_SEGMENTS; s++) {
+        var a = 2 * Math.PI * s / MARKER_SEGMENTS;
+        var v = new RVector(center.x + radius * Math.cos(a), center.y + radius * Math.sin(a));
+        if (s === 0) path.moveTo(v); else path.lineTo(v);
+    }
+    var pen = new QPen(new QColor(GEOMETRY_COLOR));
+    pen.setCosmetic(true);       // width in pixels at every zoom
+    pen.setWidth(3);
+    path.setPen(pen);
+    return path;
+}
+
+// Circle and label at drawing coordinates: region {center, radius, text}; arrow {world, text}.
+function showMarkers(markers) {
+    clearMarkers();
+    if (!markers.length) return;
+    var di = EAction.getDocumentInterface();
+    var view = isNull(di) ? null : di.getLastKnownViewWithFocus();
+    if (isNull(view)) return;
+    var doc = di.getDocument();
+    var box = doc.getBoundingBox();
+    var size = box.isValid() ? Math.max(box.getWidth(), box.getHeight()) : 0;
+    var n = 1;
+    for (var i = 0; i < markers.length; i++) {
+        var m = markers[i];
+        var center = new RVector(Number(m.center[0]) || 0, Number(m.center[1]) || 0);
+        var radius = Math.max(Number(m.radius) || 0, size * MIN_MARKER_FRACTION, 1);
+        view.addToOverlay(OVERLAY_ID, n++, RGraphicsSceneDrawable.createFromPainterPath(markerPath(center, radius), new RVector(0, 0)));
+        if (m.text) {
+            var height = radius * 0.4;
+            var at = new RVector(center.x + radius * 0.8, center.y + radius * 0.8);
+            var text = new RTextBasedData(at, at, height, 0, RS.VAlignBottom, RS.HAlignLeft, RS.LeftToRight, RS.Exact, 1,
+                                          String(m.text), "Arial", false, false, 0, true);
+            try { view.addToOverlay(OVERLAY_ID, n++, RGraphicsSceneDrawable.createFromText(text)); } catch (x) { /* label only in the dock */ }
+        }
+    }
+    view.regenerate(true);
+    hud.view = view;
+}
+
+// Regions in drawing coordinates; markers asked for in another space (a FreeCAD sketch) are left out.
+function frameMarkers(frame) {
+    var out = [];
+    for (var i = 0; i < frame.steps.length; i++) {
+        var p = frame.steps[i].payload || {};
+        if (frame.steps[i].kind === "region" && p.center && (p.space || "world") === "world") {
+            out.push({ center: p.center, radius: p.radius, text: p.text || "" });
+        } else if (frame.steps[i].kind === "arrow" && p.world) {
+            out.push({ center: p.world, radius: 0, text: p.text || "" });
+        }
+    }
+    return out;
 }
 
 // ----- plugin ------------------------------------------------------------------------------------
@@ -492,9 +619,14 @@ function toolHint(id) {
             status.text = st.text ? String(st.text) : (chatState && chatState.backend ? "Model: " + chatState.backend : "");
             hasPlan = !!(chatState && chatState.active);
             var current = stepText(frame);
+            var hint = "";
+            try { if (current.tool) hint = highlightTool(appWin, current.tool); else clearHighlight(); } catch (e) {
+                apexLog("WARN", "hud", "could not highlight " + current.tool + ": " + e);
+            }
+            try { showMarkers(frameMarkers(frame)); } catch (e) { apexLog("WARN", "hud", "could not mark the drawing: " + e); }
             if (current.lines.length) {
                 step.text = esc(current.lines[0]) + "<br><b>" + esc(current.lines.slice(1).join(" ")) + "</b>" +
-                    (current.tool ? "<br><span style='color:#4d646c'>" + esc(toolHint(current.tool)) + "</span>" : "");
+                    (hint ? "<br><span style='color:#4d646c'>" + esc(hint) + "</span>" : "");
                 step.show();
             } else {
                 step.hide();
@@ -562,6 +694,8 @@ function toolHint(id) {
 
         socket.disconnected.connect(function () {
             connected = false;
+            clearHighlight();               // nothing stale on screen while APEX is away
+            clearMarkers();
             updateControls();
             apexLog("INFO", "socket", "disconnected from APEX; retrying every " + RECONNECT_MS / 1000 + " s");
         });
