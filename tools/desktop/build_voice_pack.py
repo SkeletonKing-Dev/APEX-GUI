@@ -25,7 +25,7 @@ def main() -> int:
         "--collect-all", "faster_whisper", "--collect-all", "ctranslate2", "--collect-all", "tokenizers",
         "--copy-metadata", "faster_whisper",
         "--exclude-module", "PySide6", "--exclude-module", "PySide2", "--exclude-module", "tkinter",
-        "--specpath", str(ROOT / "dist"), "--workpath", str(ROOT / "dist" / "voice-build"),
+        "--specpath", str(ROOT / "dist" / "voice-build"), "--workpath", str(ROOT / "dist" / "voice-build"),
         "--distpath", str(ROOT / "dist"), str(ROOT / "tools" / "desktop" / "voice_pack.py"),
     ], check=True)
     pack = ROOT / "dist" / name
