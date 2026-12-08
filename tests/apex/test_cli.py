@@ -83,6 +83,14 @@ def test_voice_needs_the_guide_and_a_local_hub(argv, message):
     assert message in str(exc.value)
 
 
+def test_version_flag(capsys):
+    from apex import __version__
+    from apex.cli import build_parser
+    with pytest.raises(SystemExit) as exc:
+        build_parser().parse_args(["--version"])
+    assert exc.value.code == 0 and capsys.readouterr().out.strip() == "APEX GUI %s" % __version__
+
+
 def test_no_voice_means_no_transcriber():
     from apex.cli import _transcriber, build_parser
     assert _transcriber(build_parser().parse_args(["run"])) is None

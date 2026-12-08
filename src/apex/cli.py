@@ -305,7 +305,9 @@ def _rag(args) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    from . import __version__
     p = argparse.ArgumentParser(prog="apex", description="APEX GUI: on-device CAD tutor")
+    p.add_argument("--version", action="version", version="APEX GUI %s" % __version__)
     sub = p.add_subparsers(dest="cmd", required=True)
 
     r = sub.add_parser("run", help="run the tutor: telemetry hub, brain and optional features")

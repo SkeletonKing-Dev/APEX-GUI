@@ -2,7 +2,8 @@
 
 The desktop packages do not include faster-whisper (it would add a few hundred MB for everyone). Voice
 users download the voice pack once instead: a standalone program, no Python needed, published with each
-release next to a .sha256 file. The app finds it in the user's data folder or next to the app, or
+release next to a .sha256 file. The app downloads the pack of its own release, so it always gets the
+Whisper worker it was built with. The app finds it in the user's data folder or next to the app, or
 downloads it from Settings; the download is checked against the published SHA-256 before it is used.
 """
 import hashlib
@@ -14,7 +15,9 @@ import urllib.request
 from pathlib import Path
 from typing import Callable, Optional
 
-RELEASES = "https://github.com/SkeletonKing-Dev/APEX-GUI/releases/latest/download/"
+from . import __version__
+
+RELEASES = "https://github.com/SkeletonKing-Dev/APEX-GUI/releases/download/v%s/" % __version__
 CHUNK = 1 << 16
 DOWNLOAD_TIMEOUT_S = 60
 
@@ -108,7 +111,8 @@ def _open(url: str):
     try:
         return urllib.request.urlopen(url, timeout=DOWNLOAD_TIMEOUT_S)
     except OSError as exc:
-        raise VoicePackError("could not download %s: %s" % (url.rsplit("/", 1)[-1], exc)) from exc
+        raise VoicePackError("could not download %s for APEX-GUI %s: %s"
+                             % (url.rsplit("/", 1)[-1], __version__, exc)) from exc
 
 
 def _read(url: str) -> bytes:
