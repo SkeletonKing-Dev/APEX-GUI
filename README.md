@@ -55,10 +55,13 @@ a simulated CAD host, so the demo works without FreeCAD.
 
 ### Standalone desktop app
 
+See the [desktop user guide](docs/desktop-user-guide.md) for first launch, lessons, chat, voice and troubleshooting.
+
 Tagged [GitHub releases](https://github.com/SkeletonKing-Dev/APEX-GUI/releases) include the desktop builds.
 On Windows x64, extract the desktop ZIP and open **APEX-GUI.exe**. On Linux x64, make the downloaded
-**APEX-GUI-Linux** executable (`chmod +x APEX-GUI-Linux`) and open it. Home, Settings, and Tutorial open with CAD closed. In **Settings**, choose
-the local Ollama model and CAD connection port. Chat requires Ollama and the selected model.
+**APEX-GUI-Linux** executable (`chmod +x APEX-GUI-Linux`) and open it. Home, Settings, and Tutorial
+open with CAD closed. In **Settings**, choose the local Ollama model and CAD connection port.
+Chat requires Ollama and the selected model.
 The desktop app starts its own APEX service, which the CAD adapter connects to on port 8765 by
 default. Keep the app open for live sketch diagnostics and CAD overlays. If a separate `apex run`
 is already using that port, stop it or configure the desktop app and adapter to use another port.
