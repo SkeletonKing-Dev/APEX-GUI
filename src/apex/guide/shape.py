@@ -143,3 +143,97 @@ def describe(shape: Sequence[Dict]) -> List[str]:
     if construction:
         out.append("%d construction element%s (not part of the shape)" % (construction, "" if construction == 1 else "s"))
     return out
+
+
+# ----- constraints ------------------------------------------------------------------------------
+# The plugin sends each constraint as {"i", "type", "refs": [[element, role]], "value", "name",
+# "expression", "reference", "inactive"} (see cangi_freecad.cadstate). The lines below name each one as
+# FreeCAD's Constraints list does (its name, else Constraint<i+1>), so the guide can say which one to
+# double-click and edit instead of adding a constraint the sketch has no room for.
+
+MAX_CONSTRAINT_LINES = 60
+TYPE_WORDS = {
+    "Coincident": "Coincident", "PointOnObject": "Point on object", "Horizontal": "Horizontal",
+    "Vertical": "Vertical", "Parallel": "Parallel", "Perpendicular": "Perpendicular", "Tangent": "Tangent",
+    "Equal": "Equal", "Symmetric": "Symmetric", "Block": "Block", "Distance": "Distance",
+    "DistanceX": "Horizontal distance", "DistanceY": "Vertical distance", "Radius": "Radius",
+    "Diameter": "Diameter", "Angle": "Angle", "InternalAlignment": "Internal alignment",
+}
+UNITS = {"Distance": "mm", "DistanceX": "mm", "DistanceY": "mm", "Radius": "mm", "Diameter": "mm",
+         "Angle": "deg"}
+
+
+def constraint_label(c: Dict) -> str:
+    """The name FreeCAD shows in the sketch's Constraints list."""
+    return c.get("name") or "Constraint%d" % (int(c.get("i", 0)) + 1)
+
+
+def _ref_text(ref: Sequence, shape: Sequence[Dict]) -> str:
+    element, role = (list(ref) + ["", ""])[:2]
+    if element == "origin":
+        return "the origin (0, 0)"
+    if element == "axis_h":
+        return "the horizontal axis"
+    if element == "axis_v":
+        return "the vertical axis"
+    if str(element).startswith("ext"):
+        return "external geometry %s" % element[3:]
+    try:
+        e = shape[int(str(element)[1:])]
+    except (ValueError, IndexError):
+        return "element %s" % element
+    kind = e.get("kind", "element")
+    extra = " (construction)" if e.get("construction") else ""
+    if kind == "line":
+        if role == "start":
+            return "point %s%s" % (_p(tuple(e["start"])), extra)
+        if role == "end":
+            return "point %s%s" % (_p(tuple(e["end"])), extra)
+        return "line %s-%s%s" % (_p(tuple(e["start"])), _p(tuple(e["end"])), extra)
+    if kind in ("circle", "arc") and "center" in e:
+        if role == "center":
+            return "%s centre %s%s" % (kind, _p(tuple(e["center"])), extra)
+        return "%s at %s r %s%s" % (kind, _p(tuple(e["center"])), _f(e["radius"]), extra)
+    if kind == "point" and "at" in e:
+        return "point %s%s" % (_p(tuple(e["at"])), extra)
+    return "%s %s%s" % (kind, role, extra) if role and role != "edge" else kind + extra
+
+
+def _constraint_text(c: Dict, shape: Sequence[Dict], conflicting, redundant) -> str:
+    kind = c.get("type", "")
+    refs = [_ref_text(r, shape) for r in c.get("refs") or []]
+    if kind == "Coincident" and len(refs) == 2 and refs[0] == refs[1]:
+        what = "at " + refs[0]
+    elif kind == "Symmetric" and len(refs) == 3:
+        what = "%s and %s about %s" % tuple(refs)
+    elif kind in UNITS and len(refs) == 2:
+        what = "from %s to %s" % tuple(refs)
+    elif kind in UNITS and len(refs) == 1:
+        what = "of %s" % refs[0]
+    else:
+        what = ", ".join(refs)
+    text = "%s: %s%s" % (constraint_label(c), TYPE_WORDS.get(kind, kind), " " + what if what else "")
+    if "value" in c:
+        text += " = %s %s" % (_f(c["value"]), UNITS.get(kind, ""))
+    if c.get("expression"):
+        text += ", set by formula =%s" % c["expression"].lstrip("=")
+    flags = [w for w, on in (("reference only, does not drive", c.get("reference")),
+                             ("turned off", c.get("inactive")),
+                             ("CONFLICTING", c.get("i") in conflicting),
+                             ("REDUNDANT", c.get("i") in redundant)) if on]
+    return text.rstrip() + (" (%s)" % ", ".join(flags) if flags else "")
+
+
+def describe_constraints(props: Dict) -> List[str]:
+    """Lines about one sketch's constraints (empty when the plugin sent none)."""
+    constraints = props.get("constraint_list") or []
+    if not constraints:
+        return []
+    shape = props.get("shape") or []
+    conflicting, redundant = set(props.get("conflicting") or []), set(props.get("redundant") or [])
+    out = ["constraints (as named in the Constraints list):"]
+    out += ["  " + _constraint_text(c, shape, conflicting, redundant) for c in constraints[:MAX_CONSTRAINT_LINES]]
+    more = int(props.get("constraints") or len(constraints)) - min(len(constraints), MAX_CONSTRAINT_LINES)
+    if more > 0:
+        out.append("  ... %d more not listed" % more)
+    return out

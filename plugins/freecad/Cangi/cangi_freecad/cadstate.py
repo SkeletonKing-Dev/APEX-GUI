@@ -21,6 +21,7 @@ log = logging.getLogger("cangi.cadstate")
 
 MAX_OBJECTS = 150
 MAX_SHAPE = 40           # sketch elements sent per sketch
+MAX_CONSTRAINTS = 60     # sketch constraints sent per sketch
 MAX_SELECTION = 20
 # Helper objects every Body or Part carries; listing them only adds noise.
 ORIGIN_TYPES = ("App::Origin", "App::Line", "App::Plane", "App::Point")
@@ -29,6 +30,8 @@ DIMENSIONS = ("Length", "Width", "Height", "Radius", "Radius1", "Radius2", "Angl
               "Depth", "Diameter", "Offset", "Occurrences")
 FLAGS = ("Type", "Midplane", "Reversed", "MapMode")
 LINKS = ("Profile", "BaseFeature", "Base", "Tool")
+# Constraint types that carry a value: lengths in mm, angles sent in degrees.
+LENGTHS = ("Distance", "DistanceX", "DistanceY", "Radius", "Diameter")
 
 
 def _quantity(v):
@@ -99,6 +102,50 @@ def _shape(obj):
     return out
 
 
+def _constraints(obj):
+    """Each constraint as the guide needs it to edit rather than add: its index (FreeCAD shows it as
+    Constraint<i+1> unless named), type, the elements it holds, value, name and formula.
+    refs are [element, role]: element g<i> (sketch geometry i), origin, axis_h, axis_v or ext<k>;
+    role start, end, center, edge or point."""
+    import math
+    from .snapshot import GEO_UNDEF, _expressions, geo_key
+    items = list(getattr(obj, "Constraints", []) or [])
+    exprs, _ = _expressions(obj, {c.Name: i for i, c in enumerate(items) if getattr(c, "Name", "")})
+    out = []
+    for i, c in enumerate(items[:MAX_CONSTRAINTS]):
+        kind = getattr(c, "Type", "") or "Unknown"
+        item = {"i": i, "type": kind, "refs": []}
+        for first, pos in (("First", "FirstPos"), ("Second", "SecondPos"), ("Third", "ThirdPos")):
+            geo = getattr(c, first, GEO_UNDEF)
+            if isinstance(geo, int) and geo != GEO_UNDEF:
+                item["refs"].append(list(geo_key(geo, int(getattr(c, pos, 0) or 0))))
+        value = getattr(c, "Value", None)
+        if isinstance(value, (int, float)) and kind in LENGTHS:
+            item["value"] = round(float(value), 4)
+        elif isinstance(value, (int, float)) and kind == "Angle":
+            item["value"] = round(math.degrees(float(value)), 4)
+        if getattr(c, "Name", ""):
+            item["name"] = c.Name
+        if exprs.get("c%d" % i):
+            item["expression"] = exprs["c%d" % i]
+        if not getattr(c, "Driving", True):
+            item["reference"] = True
+        if not getattr(c, "IsActive", True):
+            item["inactive"] = True
+        out.append(item)
+    return out
+
+
+def _solver_flags(obj):
+    """{"conflicting": [i], "redundant": [i]} with 0-based constraint indices, only when non-empty."""
+    out = {}
+    for key, attr in (("conflicting", "ConflictingConstraints"), ("redundant", "RedundantConstraints")):
+        values = getattr(obj, attr, None) or []
+        if isinstance(values, (list, tuple)) and values:
+            out[key] = [int(n) - 1 for n in values]
+    return out
+
+
 def _sketch_props(obj):
     out = {"geometry": len(getattr(obj, "Geometry", []) or []),
            "constraints": len(getattr(obj, "Constraints", []) or [])}
@@ -124,6 +171,14 @@ def _sketch_props(obj):
         shape = []
     if shape:
         out["shape"] = shape
+    try:
+        constraints = _constraints(obj)
+    except Exception:
+        log.debug("could not read the constraints of %s", getattr(obj, "Name", "?"), exc_info=True)
+        constraints = []
+    if constraints:
+        out["constraint_list"] = constraints
+    out.update(_solver_flags(obj))
     return out
 
 

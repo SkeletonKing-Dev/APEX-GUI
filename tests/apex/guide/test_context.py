@@ -189,3 +189,20 @@ def test_open_task_panel_fields_are_in_the_context():
     c = ContextTracker()
     c.set_state("freecad", state(task_panel={"title": "", "fields": ["Length", "Reversed", "OK", "Cancel"]}))
     assert "Open task panel, fields and buttons: Length, Reversed, OK, Cancel." in c.summary("freecad")
+
+
+def test_sketch_constraints_are_listed_and_over_constraint_is_reported():
+    c = ContextTracker()
+    s = state()
+    obj(s, "Sketch")["props"].update(shape=[{"kind": "line", "start": [0, 0], "end": [80, 0]}], constraint_list=[
+        {"i": 0, "type": "DistanceX", "refs": [["g0", "start"], ["g0", "end"]], "value": 80.0, "name": "Width"}])
+    c.set_state("freecad", s, "connect")
+    text = c.summary("freecad")
+    assert "4 degrees of freedom left, on XY_Plane" in text and "named Width" not in text
+    assert "      constraints (as named in the Constraints list):\n" \
+           "        Width: Horizontal distance from point (0, 0) to point (80, 0) = 80 mm" in text
+    s = copy.deepcopy(s)
+    obj(s, "Sketch")["props"].update(conflicting=[0], constraint_list=[])
+    c.set_state("freecad", s)
+    assert c.history("freecad") == ["Sketch: now over-constrained"]
+    assert "OVER-CONSTRAINED (1 conflicting)" in c.summary("freecad")
