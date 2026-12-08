@@ -8,6 +8,8 @@ dependencies = []
 
 [project.optional-dependencies]
 voice = ["faster-whisper>=1.1,<2"]
+# The standalone desktop app (apex desktop). Same version the release builds bundle.
+desktop = ["PySide6-Essentials==6.8.3"]
 
 [project.scripts]
 apex = "apex.cli:main"
@@ -19,6 +21,8 @@ dev = [
     "pytest-cov>=5",
     "ruff>=0.6",
 ]
+# Packaging the desktop app: uv run --extra desktop --group build tools/desktop/build_linux.sh
+build = ["pyinstaller==6.22.3"]
 
 [build-system]
 requires = ["hatchling"]

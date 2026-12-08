@@ -147,6 +147,24 @@ def load_inferrer(args):
     return inferrer
 
 
+PLUGIN_DIR = Path(__file__).resolve().parents[2] / "plugins" / "freecad" / "Cangi"
+
+
+def _desktop(args) -> int:
+    """The standalone desktop app. It shares widgets with the FreeCAD adapter (cangi_freecad), which a
+    checkout keeps under plugins/; the packaged app bundles it."""
+    import importlib.util
+    if importlib.util.find_spec("PySide6") is None:
+        sys.exit("error: the desktop app needs PySide6: uv sync --extra desktop")
+    if importlib.util.find_spec("cangi_freecad") is None:
+        if not PLUGIN_DIR.is_dir():
+            sys.exit("error: cangi_freecad not found; run from a checkout or use the packaged app")
+        sys.path.insert(0, str(PLUGIN_DIR))
+    from .desktop import main as desktop_main
+    argv = (["--port", str(args.port)] if args.port is not None else []) + (["--smoke-test"] if args.smoke_test else [])
+    return desktop_main(argv)
+
+
 def _replay(args) -> int:
     from .brain.replay import read, replay
     result = replay(read(args.recording))
@@ -394,6 +412,11 @@ def build_parser() -> argparse.ArgumentParser:
     rp = sub.add_parser("replay", help="replay a recording and check its decisions reproduce")
     rp.add_argument("recording")
     rp.set_defaults(func=_replay)
+
+    d = sub.add_parser("desktop", help="open the standalone desktop app (needs uv sync --extra desktop)")
+    d.add_argument("--port", type=int, help="local CAD connection port (default: the one in Settings)")
+    d.add_argument("--smoke-test", action="store_true", help="open, check the local CAD service, and exit")
+    d.set_defaults(func=_desktop)
     return p
 
 
