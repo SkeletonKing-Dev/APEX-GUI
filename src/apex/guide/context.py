@@ -1,12 +1,12 @@
 """What the guide knows about the learner's CAD session: the open model and how it got there.
 
 Two sources:
-  - cad_state messages from a plugin (FreeCAD and QCAD, see cangi_freecad.cadstate and
-    plugins/qcad/telemetry.js): the full state of
+  - cad_state messages from a plugin (FreeCAD, QCAD and AutoCAD, see cangi_freecad.cadstate,
+    plugins/qcad/telemetry.js and plugins/autocad/CadState.cs): the full state of
     the application, sent when the plugin connects and again after changes. The first one tells the
     guide about a model that was open before APEX started; each later one is compared with the
     previous to record what the user changed.
-  - telemetry events, for applications that do not send a state (AutoCAD, QCAD): object names and
+  - telemetry events, for applications that do not send a state (older plugins): object names and
     the current mode only.
 
 summary(platform) is the text for the model prompt. It ends with a starting point that tells the
@@ -234,6 +234,8 @@ class ContextTracker:
             attached = self._attached.get(platform, "")
         if platform == "qcad":
             return describe_qcad(state, history, attached)
+        if platform == "autocad":
+            return describe_autocad(state, history, attached)
         return describe(state, history, attached)
 
 
@@ -426,3 +428,83 @@ def qcad_starting_point(doc: Optional[Dict]) -> str:
                 "coordinates." % (doc.get("label") or doc["name"]))
     return ("the drawing %s has %s; build on them and use their coordinates. Start a new drawing only if the "
             "user asks for one." % (doc.get("label") or doc["name"], _count(count, "entity").replace("entitys", "entities")))
+
+
+# ----- AutoCAD ---------------------------------------------------------------------------------------
+# The AutoCAD plugin (plugins/autocad/CadState.cs) sends the QCAD shape, so diff() and the history work
+# unchanged, plus the running command and the drafting modes that change how points are picked:
+#   {"application": "AutoCAD 2025", "active_document": name, "command": "LINE" or "", "space": "Model",
+#    "selection": [labels], "modes": {"ortho": bool, "polar": bool, "osnap": bool, "osnap_modes": [...],
+#                                     "dynamic_input": bool, "grid": bool, "snap": bool},
+#    "documents": [{"name", "label", "file", "units", "current_layer", "layers", "extent", "truncated",
+#                   "objects": [{"name": handle, "label": "Line 2A1", "type", "layer", "props": {...}}]}]}
+
+def _on_off(value) -> str:
+    return "on" if value else "off"
+
+
+def _modes_text(modes: Dict) -> str:
+    if not modes:
+        return ""
+    snaps = ", ".join(modes.get("osnap_modes") or [])
+    osnap = _on_off(modes.get("osnap")) + (" (%s)" % snaps if modes.get("osnap") and snaps else "")
+    return "Drafting modes: Object Snap %s, Ortho %s, Polar %s, Dynamic Input %s, Grid %s, Snap %s." % (
+        osnap, _on_off(modes.get("ortho")), _on_off(modes.get("polar")), _on_off(modes.get("dynamic_input")),
+        _on_off(modes.get("grid")), _on_off(modes.get("snap")))
+
+
+def describe_autocad(state: Dict, history: List[str], attached: str = "") -> str:
+    lines = []
+    docs = state.get("documents") or []
+    active = state.get("active_document")
+    doc = next((d for d in docs if d["name"] == active), docs[0] if docs else None)
+    if doc is None:
+        lines.append("No drawing is open.")
+    else:
+        layers = doc.get("layers") or []
+        current = doc.get("current_layer")
+        layer_text = ", ".join("%s (current)" % n if n == current else n for n in layers) or "0"
+        head = "Drawing: %s (units %s%s). Layers: %s." % (
+            doc.get("label") or doc["name"], doc.get("units") or "unitless",
+            "" if doc.get("file") else ", never saved", layer_text)
+        if doc.get("extent"):
+            head += " Extent: %s." % doc["extent"]
+        if state.get("space") and state["space"] != "Model":
+            head += " The user is in a layout (%s), not in model space." % state["space"]
+        lines.append(head)
+        objects = doc.get("objects") or []
+        truncated = int(doc.get("truncated") or 0)
+        if objects:
+            shown = objects[:MAX_TREE]
+            more = len(objects) - len(shown) + truncated
+            lines.append("Objects (%d):\n%s%s" % (len(objects) + truncated, "\n".join(_entity_text(o) for o in shown),
+                                                   "\n- ... %d more" % more if more > 0 else ""))
+        else:
+            lines.append("Objects: none (empty drawing).")
+        others = [d.get("label") or d["name"] for d in docs if d is not doc]
+        if others:
+            lines.append("Other open drawings: " + ", ".join(others) + ".")
+    lines.append("Running command: %s." % state["command"] if state.get("command") else "No command is running.")
+    modes = _modes_text(state.get("modes") or {})
+    if modes:
+        lines.append(modes)
+    if state.get("selection"):
+        lines.append("Selected: " + ", ".join(state["selection"]) + ".")
+    if attached:
+        lines.append(attached)
+    if history:
+        lines.append("Recent changes by the user (oldest first):\n" + "\n".join("- " + h for h in history))
+    lines.append("Starting point: " + autocad_starting_point(doc))
+    return "\n".join(lines)
+
+
+def autocad_starting_point(doc: Optional[Dict]) -> str:
+    if doc is None:
+        return "no drawing is open; start with New (QNEW)."
+    name = doc.get("label") or doc["name"]
+    count = len(doc.get("objects") or []) + int(doc.get("truncated") or 0)
+    if not count:
+        return ("the drawing %s is empty; draw in it, starting at the origin (0,0) unless the user gives other "
+                "coordinates." % name)
+    return ("the drawing %s has %s; build on them and use their coordinates. Start a new drawing only if the "
+            "user asks for one." % (name, _count(count, "object")))
