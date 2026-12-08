@@ -1,0 +1,467 @@
+"""Standalone Qt workspace and its loopback-only APEX service."""
+import argparse
+import importlib.util
+import logging
+import os
+import sqlite3
+import subprocess
+import sys
+from pathlib import Path
+from dataclasses import replace
+
+from PySide6 import QtGui
+
+from cangi_freecad.plan import plan
+from cangi_freecad.qt import QtCore, QtWidgets
+from cangi_freecad.voice_shortcut import MODIFIERS, SHORTCUT_LABEL, SHORTCUT_SETTING, PushToTalkShortcut, chord, read_shortcut
+from cangi_freecad.workspace import WorkspaceWindow, button, label
+from cangi_freecad.workspace_visuals import brand_pixmap
+
+from .app import ApexApp
+from .brain.api import BrainAPI
+from .desktop_learning import ChatHistoryPanel, SkillsPage
+from .history import ChatHistory
+from .lessons import lesson_plan
+from .guide.api import GuideAPI
+from .guide.chat import MAX_TURNS
+from .guide import voice
+from .guide.llm import LLMConfig, LOCAL_BASE_URL, OpenAICompatClient
+from .rag.index import KnowledgeBase
+
+
+class DesktopSession:
+    def __init__(self, settings, port=None):
+        self.settings = settings
+        self.default_model = LLMConfig.local().model
+        self.core = None
+        self.guide = None
+        self.brain = None
+        self.frame = {}
+        self.last_display = None
+        self.error = ""
+        self.history = self.init_history()
+        self.conversation_id = settings.value("history/current", 0, type=int) or None
+        self.history_turns = []
+        self.history_panel = ChatHistoryPanel(self.history, self.open_conversation, self.delete_conversation)
+        self.skills_page = SkillsPage(settings, self.ask_about_skill, self.start_learning)
+
+        self.has_local_voice = importlib.util.find_spec("faster_whisper") is not None
+        preferences = self.settings_panel(port)
+        self.transcriber = self.voice_transcriber()
+        pages = (("skills", "Skill tree", "Build from your first sketch to an intermediate mounting plate.",
+                  self.skills_page),)
+        self.window = WorkspaceWindow(None, self.send_guide, self.send_diagnostic, self.send_audio, preferences,
+                                      desktop_pages=pages, on_new_conversation=self.new_conversation,
+                                      chat_history=self.history_panel)
+        self.shortcut = None
+        if self.window._voice is not None:
+            self.shortcut = PushToTalkShortcut(
+                self.window, self.window, self.window._voice,
+                reveal=lambda: self.window.show_page("voice"),
+                ready=lambda: self.core is not None and self.window._voice.available and self.transcriber is not None,
+            )
+        self.update_appearance()
+        self.window.show_page(self.start_page.currentData())
+        if settings.value("appearance/startPage", "home", type=str) == "history":
+            self.window.set_history_visible(True)
+        self.timer = QtCore.QTimer(self.window)
+        self.timer.timeout.connect(self.refresh)
+        self.timer.start(200)
+        self.start_core()
+
+    def init_history(self):
+        if self.settings.format() == QtCore.QSettings.IniFormat:
+            directory = Path(self.settings.fileName()).parent
+            filename = Path(self.settings.fileName()).stem + "-chat.sqlite3"
+        else:
+            directory = Path(QtCore.QStandardPaths.writableLocation(QtCore.QStandardPaths.AppLocalDataLocation))
+            filename = "chat-history.sqlite3"
+        try:
+            return ChatHistory(directory / filename)
+        except (sqlite3.Error, OSError):
+            logging.exception("Could not open local chat history")
+            return None
+
+    def set_conversation(self, key, turns):
+        self.conversation_id, self.history_turns = key, turns
+        self.settings.setValue("history/current", key or 0)
+        self.settings.sync()
+        self.history_panel.active = key
+
+    def save_conversation(self, turns):
+        if not self.history or turns == self.history_turns:
+            return
+        try:
+            if turns:
+                key = self.history.save(self.conversation_id, turns)
+            elif self.conversation_id is not None:
+                self.history.delete(self.conversation_id)
+                key = None
+            else:
+                return
+        except sqlite3.Error:
+            self.history_panel.message.setText("Could not save the current chat.")
+            return
+        self.set_conversation(key, turns)
+        self.history_panel.reload()
+
+    def switch_conversation(self, key, turns):
+        previous = self.core.guide.restore_conversation(turns)
+        self.save_conversation(previous)
+        self.set_conversation(key, turns[-MAX_TURNS:])
+        self.history_panel.reload()
+        self.refresh()
+
+    def new_conversation(self):
+        if self.guide:
+            self.switch_conversation(None, [])
+        self.window.show_question("")
+
+    def open_conversation(self, key):
+        if not self.guide:
+            self.history_panel.message.setText("Start the local APEX service to continue this chat.")
+            return
+        if key != self.conversation_id:
+            try:
+                turns = self.history.turns(key)
+            except sqlite3.Error:
+                self.history_panel.message.setText("Could not open this chat.")
+                return
+            if not turns:
+                self.history_panel.reload()
+                return
+            self.switch_conversation(key, turns)
+        self.window.show_question("")
+
+    def delete_conversation(self, key):
+        if not self.history:
+            return
+        try:
+            self.history.delete(key)
+        except sqlite3.Error:
+            self.history_panel.message.setText("Could not delete this chat.")
+            return
+        if key == self.conversation_id:
+            self.set_conversation(None, [])
+            if self.guide:
+                self.core.guide.restore_conversation([])
+                self.refresh()
+        self.history_panel.reload()
+
+    def start_learning(self, skill_id):
+        if self.skills_page.progress.status(skill_id) == "Locked":
+            return
+        if (self.core is None or not self.core.pipeline.hub.client_count()
+                or self.core.guide.context.state("freecad") is None):
+            self.skills_page.lesson_message.setText("Open FreeCAD with the APEX adapter connected, then try again.")
+            return
+        active = self.guide.state().get("active") or {}
+        if active.get("lesson") != skill_id:
+            self.switch_conversation(None, [])
+            self.core.guide.start_lesson(lesson_plan(skill_id), "freecad", skill_id)
+        self.refresh()
+        self.window.show_page("guide")
+
+    def finish_lessons(self):
+        for skill_id in self.core.guide.take_finished_lessons():
+            self.skills_page.lesson_finished(skill_id)
+
+    def ask_about_skill(self, question):
+        self.window.show_question(question)
+
+    def settings_panel(self, port):
+        panel = QtWidgets.QWidget()
+        layout = QtWidgets.QVBoxLayout(panel)
+        layout.setContentsMargins(0, 0, 0, 0)
+        tabs = QtWidgets.QTabWidget()
+        layout.addWidget(tabs)
+
+        def tab(title):
+            page = QtWidgets.QWidget()
+            form = QtWidgets.QFormLayout(page)
+            form.setContentsMargins(12, 12, 12, 12)
+            form.setSpacing(9)
+            tabs.addTab(page, title)
+            return form
+
+        connection = tab("Model && connection")
+        self.model = QtWidgets.QLineEdit(self.settings.value("model", self.default_model, type=str))
+        self.port = QtWidgets.QSpinBox()
+        self.port.setRange(1, 65535)
+        self.port.setValue(port if port is not None else self.settings.value("port", 8765, type=int))
+        self.rag = QtWidgets.QCheckBox("Include CAD reference passages in answers")
+        self.rag.setChecked(self.settings.value("useReferences", True, type=bool))
+        connection.addRow("Ollama model", self.model)
+        connection.addRow("CAD connection port", self.port)
+        connection.addRow(self.rag)
+        connection.addRow(label("Run the selected model in Ollama on this computer. Use the same port in the CAD adapter.",
+                                "WorkspaceMuted"))
+        self.connection_detail = label(role="WorkspaceMuted")
+        connection.addRow(self.connection_detail)
+
+        voice = tab("Voice && shortcuts")
+        self.voice_enabled = QtWidgets.QCheckBox("Enable push-to-talk shortcut")
+        self.voice_key = QtWidgets.QKeySequenceEdit()
+        self.voice_key.setAccessibleName("Push-to-talk shortcut")
+        if hasattr(self.voice_key, "setMaximumSequenceLength"):
+            self.voice_key.setMaximumSequenceLength(1)
+        self._set_voice_key(read_shortcut(self.settings))
+        self.voice_enabled.toggled.connect(self.voice_key.setEnabled)
+        self.voice_key.setEnabled(self.voice_enabled.isChecked())
+        voice.addRow(self.voice_enabled)
+        voice.addRow("Hold to ask", self.voice_key)
+        voice.addRow(button("Restore Alt+Space", lambda: self._set_voice_key(SHORTCUT_LABEL)))
+        voice.addRow(label("Record one key combination. Hold it while the APEX window is focused and release to ask. "
+                           "The updated CAD dock also reads this preference.", "WorkspaceMuted"))
+        voice.addRow(label("Page search uses Ctrl+K. Voice capture requires a compatible microphone recorder.",
+                           "WorkspaceMuted"))
+        self.voice_runtime = QtWidgets.QLineEdit(self.settings.value("voice/python", "", type=str))
+        self.voice_runtime.setPlaceholderText("Python with faster-whisper installed")
+        runtime_row = QtWidgets.QHBoxLayout()
+        runtime_row.addWidget(self.voice_runtime, 1)
+        runtime_row.addWidget(button("Browse…", self.select_voice_runtime))
+        self.voice_model = QtWidgets.QLineEdit(self.settings.value("voice/model", "base", type=str))
+        voice.addRow("External Python", runtime_row)
+        voice.addRow("Whisper model", self.voice_model)
+        voice.addRow(label("Portable builds can use an external Python environment. Enter a local model folder "
+                           "or a Faster Whisper model name.", "WorkspaceMuted"))
+
+        appearance = tab("Appearance")
+        self.accent = QtWidgets.QComboBox()
+        for name, key in (("Poster blue", "Blue"), ("Drafting teal", "Mint"), ("Amber", "Amber")):
+            self.accent.addItem(name, key)
+        accent = self.accent.findData(self.settings.value("appearance/accent", "Blue", type=str))
+        self.accent.setCurrentIndex(max(0, accent))
+        self.start_page = QtWidgets.QComboBox()
+        for name, route in (("Home", "home"), ("Chat", "chat"), ("Guide", "guide"), ("Diagnostic brain", "diagnostics")):
+            self.start_page.addItem(name, route)
+        self.start_page.addItem("Skill tree", "skills")
+        route = self.settings.value("appearance/startPage", "home", type=str)
+        index = self.start_page.findData("chat" if route == "history" else route)
+        self.start_page.setCurrentIndex(max(0, index))
+        self.show_activity = QtWidgets.QCheckBox("Show recent activity on Home")
+        self.show_activity.setChecked(self.settings.value("appearance/showActivity", True, type=bool))
+        appearance.addRow("Accent", self.accent)
+        appearance.addRow("Open APEX on", self.start_page)
+        appearance.addRow(self.show_activity)
+
+        footer = QtWidgets.QHBoxLayout()
+        footer.addWidget(button("Save and apply", self.apply_settings, True))
+        self.settings_status = label(role="WorkspaceMuted")
+        footer.addWidget(self.settings_status, 1)
+        layout.addLayout(footer)
+        return panel
+
+    def select_voice_runtime(self):
+        path, _ = QtWidgets.QFileDialog.getOpenFileName(self.window, "Select the Python executable")
+        if path:
+            self.voice_runtime.setText(path)
+
+    def voice_transcriber(self):
+        model = self.voice_model.text().strip() or "base"
+        executable = self.voice_runtime.text().strip()
+        if not executable:
+            return voice.WhisperTranscriber(model) if self.has_local_voice else None
+
+        worker = Path(voice.__file__).with_suffix(".py")
+        env = dict(os.environ)
+        original_path = env.pop("LD_LIBRARY_PATH_ORIG", "")
+        if original_path:
+            env["LD_LIBRARY_PATH"] = original_path
+        else:
+            env.pop("LD_LIBRARY_PATH", None)
+        env.pop("PYTHONPATH", None)
+
+        def transcribe(pcm):
+            result = subprocess.run([executable, str(worker), model], input=pcm,
+                                    capture_output=True, env=env, timeout=180, check=True,
+                                    creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0)
+            return result.stdout.decode("utf-8").strip()
+
+        return transcribe
+
+    def _set_voice_key(self, shortcut):
+        self.voice_enabled.setChecked(bool(shortcut))
+        self.voice_key.setKeySequence(QtGui.QKeySequence.fromString(shortcut or SHORTCUT_LABEL,
+                                                                   QtGui.QKeySequence.PortableText))
+
+    def update_appearance(self):
+        shortcut = read_shortcut(self.settings)
+        self.window.set_appearance(self.accent.currentData(), self.show_activity.isChecked())
+        self.window.set_voice_shortcut(shortcut)
+        self.window.set_voice_runtime_ready(self.transcriber is not None)
+        if self.shortcut is not None:
+            self.shortcut.set_shortcut(shortcut)
+
+    def voice_preference(self):
+        if not self.voice_enabled.isChecked():
+            return ""
+        sequence = self.voice_key.keySequence()
+        text = sequence.toString(QtGui.QKeySequence.PortableText)
+        modifier_mask = 0
+        for modifier in MODIFIERS:
+            if modifier != QtCore.Qt.ShiftModifier:
+                modifier_mask |= getattr(modifier, "value", modifier)
+        if not chord(sequence) & modifier_mask or text in {"Ctrl+K", "Alt+F4"}:
+            raise ValueError("Choose one shortcut with Ctrl, Alt, or Meta. Ctrl+K and Alt+F4 are reserved.")
+        return text
+
+    def model_config(self):
+        return replace(LLMConfig.local(), base_url=LOCAL_BASE_URL, model=self.model.text().strip() or self.default_model)
+
+    def start_core(self):
+        config = self.model_config()
+        try:
+            core = ApexApp(port=self.port.value(), chat=OpenAICompatClient(config),
+                           guide_backend=f"Ollama · {config.model}",
+                           guide_level=self.settings.value("guideLevel", "basic", type=str),
+                           knowledge=KnowledgeBase.load() if self.rag.isChecked() else None,
+                           transcribe=self.transcriber)
+        except OSError as exc:
+            self.error = f"Could not start APEX on port {self.port.value()}. {exc}"
+        else:
+            core.pipeline.presenter.sinks.append(self)
+            self.core = core
+            self.guide = GuideAPI(core.guide)
+            self.brain = BrainAPI(core.brain)
+            if self.history and self.conversation_id is not None:
+                try:
+                    turns = self.history.turns(self.conversation_id)
+                    core.guide.restore_conversation(turns)
+                    self.set_conversation(self.conversation_id if turns else None, turns[-MAX_TURNS:])
+                except sqlite3.Error:
+                    self.history_panel.message.setText("Could not restore the last open chat.")
+            core.start()
+            self.error = ""
+        self.refresh()
+
+    def apply_settings(self):
+        try:
+            shortcut = self.voice_preference()
+        except ValueError as exc:
+            self.settings_status.setText(str(exc))
+            return
+        runtime = self.voice_runtime.text().strip()
+        if runtime and (not Path(runtime).is_file() or not Path(runtime).is_absolute()):
+            self.settings_status.setText("Choose the full path to a Python executable.")
+            return
+        config = self.model_config()
+        self.model.setText(config.model)
+        self.settings.setValue("model", config.model)
+        self.settings.setValue("port", self.port.value())
+        self.settings.setValue(SHORTCUT_SETTING, shortcut)
+        self.settings.setValue("voice/python", runtime)
+        self.settings.setValue("voice/model", self.voice_model.text().strip() or "base")
+        self.settings.setValue("useReferences", self.rag.isChecked())
+        self.settings.setValue("appearance/accent", self.accent.currentData())
+        self.settings.setValue("appearance/startPage", self.start_page.currentData())
+        self.settings.setValue("appearance/showActivity", self.show_activity.isChecked())
+        self.settings.sync()
+        self.transcriber = self.voice_transcriber()
+        self.update_appearance()
+        self.settings_status.setText("Preferences saved.")
+        if self.core is None:
+            self.start_core()
+        else:
+            if self.rag.isChecked() and self.core.guide.knowledge is None:
+                self.core.guide.knowledge = KnowledgeBase.load()
+            elif not self.rag.isChecked():
+                self.core.guide.knowledge = None
+            self.core.guide.set_transcriber(self.transcriber)
+            self.core.guide.client = OpenAICompatClient(config)
+            self.core.guide.backend = f"Ollama · {config.model}"
+            if self.core.hub_address[1] != self.port.value():
+                self.error = "The new CAD port will be used after you reopen APEX-GUI."
+            else:
+                self.error = ""
+            self.refresh()
+
+    def send(self, frame):
+        # Published by the core's worker threads. Only the Qt timer touches widgets.
+        self.frame = frame
+
+    def active_snapshot(self):
+        if self.core is None or not self.core.pipeline.hub.client_count():
+            return None
+        state = self.core.brain.state
+        focus = state.focus
+        return state.latest(focus) if focus else None
+
+    def send_guide(self, message):
+        if self.guide is None:
+            return False
+        snapshot = self.active_snapshot()
+        if snapshot:
+            message = dict(message, platform=snapshot.platform)
+        sent = self.guide.send(dict(message, origin="desktop"))
+        if sent and message.get("action") == "level":
+            self.settings.setValue("guideLevel", self.guide.state()["level"])
+        return sent
+
+    def send_audio(self, audio):
+        return self.send_guide({"action": "ask_audio", "audio": audio})
+
+    def send_diagnostic(self, message):
+        snapshot = self.active_snapshot()
+        if snapshot:
+            self.brain.send(dict(message, op="diagnostic", scope=snapshot.scope.to_dict()))
+
+    def refresh(self):
+        count = self.core.pipeline.hub.client_count() if self.core else 0
+        snapshot = self.active_snapshot()
+        scope = dict(snapshot.scope.to_dict(), revision=snapshot.revision) if snapshot else None
+        frame = self.frame
+        chat = self.guide.state() if self.guide else {}
+        if self.guide:
+            self.finish_lessons()
+            self.skills_page.set_active_lesson((chat.get("active") or {}).get("lesson"))
+            self.save_conversation(chat["turns"])
+        display = (count, scope, frame, chat, self.error)
+        if display == self.last_display:
+            return
+        self.last_display = display
+        view = plan(frame.get("steps", []), scope)
+        view["chat"] = chat
+        if self.core is None:
+            status = self.error
+        elif count:
+            status = "Your CAD adapter is connected."
+        else:
+            status = "APEX is ready. Open your CAD application to connect a model, or ask a general question in Chat."
+        self.window.set_desktop_status(self.core is not None, count, status)
+        address = ":%d" % self.core.hub_address[1] if self.core else ""
+        detail = f"Local CAD connection · 127.0.0.1{address}" if address else "Local CAD connection unavailable"
+        self.connection_detail.setText(f"{detail}\n{self.error}" if self.error else detail)
+        self.window.update_session(view, frame.get("status", {}), scope, "")
+
+    def close(self):
+        self.timer.stop()
+        if self.shortcut is not None:
+            self.shortcut.close()
+        if self.core is not None:
+            self.finish_lessons()
+            self.save_conversation(self.guide.state()["turns"])
+            self.core.stop()
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Open the standalone APEX-GUI desktop workspace.")
+    parser.add_argument("--port", type=int, help="override the local CAD connection port")
+    args = parser.parse_args(argv)
+    if args.port is not None and not 1 <= args.port <= 65535:
+        parser.error("--port must be between 1 and 65535")
+
+    logging.basicConfig(level=logging.WARNING)
+    app = QtWidgets.QApplication([])
+    app.setApplicationName("APEX-GUI")
+    app.setOrganizationName("APEX")
+    app.setWindowIcon(QtGui.QIcon(brand_pixmap(64, tile=True)))
+    session = DesktopSession(QtCore.QSettings(), args.port)
+    app.aboutToQuit.connect(session.close)
+    session.window.setWindowTitle("APEX-GUI")
+    session.window.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -7,7 +7,6 @@ from .intent import FIXED, LEVELS, RELATIONS, Echo, describe, intent_message, me
 from .plan import status_text
 from .qt import QtCore, QtWidgets
 from .style import repolish
-from .voice_shortcut import SHORTCUT_LABEL
 
 
 class _blocked:
@@ -265,8 +264,8 @@ class ChatPanel(Card):
             from .recorder import MISSING
             self._mic = Microphone(self, on_voice, self._voice_status)
             speak = QtWidgets.QPushButton("Hold to Ask")
-            speak.setToolTip("Hold this button or %s while you speak, then release to ask. Transcribed on this "
-                             "computer." % SHORTCUT_LABEL if self._mic.available
+            speak.setToolTip("Hold this button or your voice shortcut while you speak, then release to ask. Transcribed on this "
+                             "computer." if self._mic.available
                              else MISSING)
             speak.setEnabled(self._mic.available)
             speak.pressed.connect(self._mic.press)
@@ -343,6 +342,9 @@ class ChatPanel(Card):
         active = bool(state and state.get("active"))
         self._back.setEnabled(active and state["active"]["index"] > 0)
         self._next.setEnabled(active)
+        current = (state or {}).get("active") or {}
+        is_finish = current.get("lesson") and current["index"] == current["total"] - 1
+        self._next.setText("Finish" if is_finish else "Next")
         self._stop.setEnabled(active)
         self._clear.setEnabled(bool(state and state.get("turns")))
         text = status_text(status or {})

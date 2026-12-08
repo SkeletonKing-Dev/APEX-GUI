@@ -80,11 +80,44 @@ class GuideService:
         self._lock = threading.RLock()
         self._session: Optional[GuideSession] = None
         self._session_turn: Optional[int] = None
+        self._finished_lessons: set[str] = set()
         self._status = IDLE
         self._token = 0
         self._listeners: List[Listener] = []
 
     # ----- observers ---------------------------------------------------------------------------
+
+    def set_transcriber(self, transcribe):
+        with self._lock:
+            self._transcribe = transcribe
+
+    def restore_conversation(self, turns):
+        """Restore messages while invalidating in-flight answers and live CAD cues."""
+        with self._lock:
+            previous = list(self.chat.turns)
+            self._token += 1
+            self._end_locked()
+            self.chat.restore(turns)
+            self._status = IDLE
+            self._publish_locked()
+            return previous
+
+    def start_lesson(self, plan: GuidePlan, platform: str, lesson_id: str) -> None:
+        """Publish an authored practice plan to the CAD dock without asking an LLM."""
+        with self._lock:
+            self._token += 1
+            self.chat.note(f"Started: {plan.title}")
+            turn = self.chat.plan(plan)
+            self._session = GuideSession(plan, platform, lesson_id=lesson_id)
+            self._session_turn = turn["id"]
+            self._status = IDLE
+            self._publish_locked()
+
+    def take_finished_lessons(self):
+        with self._lock:
+            finished = self._finished_lessons
+            self._finished_lessons = set()
+            return finished
 
     def subscribe(self, listener: Listener) -> None:
         self._listeners.append(listener)
@@ -166,7 +199,8 @@ class GuideService:
 
     def _ask_audio(self, platform: str, encoded: object, origin: str) -> None:
         """Push-to-talk: transcribe locally, then ask with the transcript like a typed question."""
-        if self._transcribe is None:
+        transcribe = self._transcribe
+        if transcribe is None:
             self._set_status(_status("error", "Voice is off. Start apex run with --guide --voice."))
             return
         try:
@@ -180,11 +214,11 @@ class GuideService:
             self._end_locked()
             self._status = _status("transcribing", "Transcribing your question...")
             self._publish_locked()
-        self._executor(lambda: self._run_audio(token, platform, pcm, origin))
+        self._executor(lambda: self._run_audio(token, platform, pcm, origin, transcribe))
 
-    def _run_audio(self, token: int, platform: str, pcm: bytes, origin: str) -> None:
+    def _run_audio(self, token: int, platform: str, pcm: bytes, origin: str, transcribe) -> None:
         try:
-            text = (self._transcribe(pcm) or "").strip()
+            text = (transcribe(pcm) or "").strip()
         except Exception:
             log.exception("local speech transcription failed")
             text, error = "", "Could not transcribe the recording. Check the voice install and model files."
@@ -356,6 +390,8 @@ class GuideService:
         if session.advance():
             return
         title = session.plan.title
+        if session.lesson_id is not None:
+            self._finished_lessons.add(session.lesson_id)
         self._end_locked()
         self.chat.note("Finished: " + title)
         self._status = _status("done", "Finished: " + title)

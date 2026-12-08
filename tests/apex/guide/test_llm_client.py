@@ -30,6 +30,26 @@ def test_retries_without_optional_params_on_400():
     assert "reasoning_effort" not in fake.requests[1]["body"]
 
 
+def test_local_plan_schema_survives_reasoning_option_fallback():
+    with FakeLLM([(400, {"error": "unknown reasoning option"}), completion('{}')]) as fake:
+        cfg = LLMConfig.local()
+        cfg.base_url = fake.base_url
+        assert OpenAICompatClient(cfg).complete(MESSAGES) == '{}'
+    first, retry = (request["body"] for request in fake.requests)
+    schema = first["response_format"]["json_schema"]["schema"]
+    assert schema["required"] == ["title", "steps"]
+    assert schema["properties"]["steps"]["items"]["required"] == ["instruction"]
+    assert retry["response_format"] == first["response_format"]
+    assert "reasoning_effort" not in retry
+
+
+def test_local_plan_schema_can_fall_back_for_older_servers():
+    with FakeLLM([(400, {"error": "unknown format"}), completion('{}')]) as fake:
+        assert client(fake, structured_plan=True, reasoning_effort=None).complete(MESSAGES) == '{}'
+    assert "response_format" in fake.requests[0]["body"]
+    assert "response_format" not in fake.requests[1]["body"]
+
+
 def test_400_without_optional_params_is_an_error():
     with FakeLLM([(400, {"error": "bad"})]) as fake:
         with pytest.raises(LLMError) as e:

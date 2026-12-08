@@ -1,4 +1,4 @@
-"""Push-to-talk recording with parec or arecord (Linux; see recorder.py).
+"""Push-to-talk recording with a platform-specific PCM recorder.
 
 Records only while the button or shortcut is held, for at most MAX_SECONDS. The recording is sent to
 the APEX core on this machine for local transcription and is not stored.
@@ -32,6 +32,7 @@ class Microphone(QtCore.QObject):
         self._timeout.timeout.connect(self.release)
         self._pcm = bytearray()
         self._submit = False
+        self._cancelled = False
 
     @property
     def available(self):
@@ -42,6 +43,7 @@ class Microphone(QtCore.QObject):
             return False
         self._pcm.clear()
         self._submit = False
+        self._cancelled = False
         self._show_status("Listening… release to ask.")
         self._timeout.start(MAX_SECONDS * 1000)
         program, args = self._recorder
@@ -58,9 +60,11 @@ class Microphone(QtCore.QObject):
     def cancel(self):
         self._timeout.stop()
         self._submit = False
+        self._cancelled = True
         self._pcm.clear()
         if self._process.state() != QtCore.QProcess.NotRunning:
             self._process.kill()
+            self._show_status("Recording cancelled.")
 
     def _read(self):
         chunk = bytes(self._process.readAllStandardOutput())
@@ -76,9 +80,13 @@ class Microphone(QtCore.QObject):
         self._read()
         pcm = bytes(self._pcm[:len(self._pcm) - len(self._pcm) % 2])
         self._pcm.clear()
+        diagnostic = bytes(self._process.readAllStandardError()).decode("utf-8", "replace").strip()
+        if self._cancelled:
+            return
         if not self._submit:
             if self.parent().isVisible():
-                self._show_status("Microphone recording ended. Check the input device and permissions.")
+                message = diagnostic.splitlines()[-1] if diagnostic else "Check the input device and permissions."
+                self._show_status(f"Microphone recording ended. {message}")
             return
         self._submit = False
         if len(pcm) < MIN_BYTES:

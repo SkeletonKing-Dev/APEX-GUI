@@ -46,6 +46,10 @@ class ChatLog:
     def clear(self) -> None:
         self.turns = []
 
+    def restore(self, turns) -> None:
+        self.turns = [dict(turn) for turn in turns[-MAX_TURNS:]]
+        self._next_id = max((turn["id"] for turn in self.turns), default=0)
+
     def recent_requests(self, n: int = 3) -> List[str]:
         """The learner's last few prompts, oldest first (context for a follow-up request)."""
         return [t["text"] for t in self.turns if t["role"] == "user"][-n:]
@@ -56,5 +60,7 @@ class ChatLog:
         if session is not None:
             active = {"turn": session_turn, "index": session.index, "total": len(session.plan.steps),
                       "title": session.plan.title, "platform": session.platform}
+            if session.lesson_id is not None:
+                active.update(lesson=session.lesson_id, furthest=session.furthest)
         return {"enabled": enabled, "backend": backend, "level": level, "status": dict(status),
                 "turns": [dict(t) for t in self.turns], "active": active}

@@ -84,3 +84,14 @@ class WhisperTranscriber:
         log.debug("transcribed %.1f s of audio in %.1f s", len(pcm) / (2 * SAMPLE_RATE),
                   time.monotonic() - started)
         return text
+
+
+if __name__ == "__main__":
+    # Portable desktop builds can use a separately installed local Faster Whisper runtime.
+    import sys
+
+    pcm = sys.stdin.buffer.read(MAX_AUDIO_BYTES + 1)
+    if not MIN_AUDIO_BYTES <= len(pcm) <= MAX_AUDIO_BYTES or len(pcm) % 2:
+        sys.exit("Invalid PCM recording length.")
+    sys.stdout.reconfigure(encoding="utf-8")
+    print(WhisperTranscriber(sys.argv[1])(pcm))
