@@ -650,18 +650,27 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
             connection.addWidget(desktop_settings)
         layout.addStretch(1)
 
+    def _watch_tutorial(self, title, path):
+        from .tutorial_video import TutorialVideoDialog
+        dialog = TutorialVideoDialog(title, path, self)
+        dialog.exec_()
+
     def _help(self):
         layout = self._page("help", "How to use APEX-GUI")
         connect = ("Open your CAD application with its APEX adapter enabled. Configure the local model in Settings."
                    if self._host is None else "Start the APEX core with apex run. Add --guide local for a configured "
                    "local guide or --guide for a configured hosted model.")
-        for title, body in (
-            ("Connect", connect),
-            ("Ask and follow", "Open Chat and describe your goal. Select a guide step to update the CAD cue."),
-            ("Check your model", "Open a supported sketch in edit mode, state the relationship you want to keep and "
-             "select Check now in Diagnostic brain."),
-        ):
-            card(layout, title).addWidget(label(body))
+        from .tutorial_video import TUTORIALS, VIDEO_DIR
+        layout.addWidget(label(connect))
+        for key, title, description in TUTORIALS:
+            if self._host is not None and key in {"history", "skills", "profile"}:
+                continue
+            clip = VIDEO_DIR / f"{key}.gif"
+            section = card(layout, title)
+            section.addWidget(label(description))
+            if clip.is_file():
+                section.addWidget(button("Watch recording", lambda title=title, clip=clip:
+                                         self._watch_tutorial(title, clip)), 0, QtCore.Qt.AlignLeft)
         layout.addWidget(button("Open tutorial", lambda: self.show_page("tutorial"), True), 0, QtCore.Qt.AlignLeft)
         layout.addStretch(1)
 
