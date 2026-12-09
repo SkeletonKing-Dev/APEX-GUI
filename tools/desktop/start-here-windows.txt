@@ -1,0 +1,11 @@
+APEX GUI for Windows x64
+
+Open APEX-GUI.exe. Keep this whole folder together: the app needs the files next to it.
+If Windows says it protected your PC, choose More info > Run anyway (the app is not signed yet).
+
+Home, Settings and Tutorial work without a CAD program open.
+Chat: run Ollama and install the model named in Settings > Model & connection, or choose Cloud there.
+CAD guidance (dock, highlights, live diagnostics): download the plugin ZIP for your CAD program
+  (FreeCAD, QCAD or AutoCAD) from the same release page; each ZIP has an INSTALL.txt.
+Voice: Settings > Voice & shortcuts > Download voice pack (one download, no Python needed).
+  Then hold Alt+Space to ask.

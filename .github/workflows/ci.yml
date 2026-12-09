@@ -224,8 +224,6 @@ jobs:
           uv venv -q wheel-env
           uv pip install -q --python wheel-env "$GITHUB_WORKSPACE"/dist/*.whl
           wheel-env/bin/apex fixtures
-      - name: FreeCAD plugin archive
-        run: cd plugins/freecad && zip -qr "$GITHUB_WORKSPACE/dist/apex-freecad-plugin.zip" Cangi -x '*__pycache__*'
       - name: Job summary
         run: |
           { echo '### Build'; echo '```'; ls -l dist; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

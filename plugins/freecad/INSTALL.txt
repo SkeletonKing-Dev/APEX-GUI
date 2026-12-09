@@ -1,0 +1,14 @@
+APEX GUI plugin for FreeCAD (FreeCAD 1.1; Windows, Linux and macOS)
+
+1. Extract this ZIP. It contains a folder named Cangi.
+2. Copy the Cangi folder into FreeCAD's Mod folder. Create the Mod folder if it does not exist.
+     Windows:  %APPDATA%\FreeCAD\v1-1\Mod
+     Linux:    ~/.local/share/FreeCAD/v1-1/Mod
+     macOS:    ~/Library/Application Support/FreeCAD/v1-1/Mod
+   Not sure? In FreeCAD open View > Panels > Python console and type:
+     App.getUserAppDataDir()
+   The Mod folder goes inside the folder it prints.
+3. Start APEX GUI, then restart FreeCAD.
+4. The APEX dock appears in FreeCAD, and Home in APEX GUI shows the CAD connection.
+
+To remove the plugin, delete the Cangi folder from the Mod folder.

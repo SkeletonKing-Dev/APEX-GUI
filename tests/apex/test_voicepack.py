@@ -59,6 +59,11 @@ def test_missing_release_is_explained(tmp_path, linux):
         voicepack.download((tmp_path / "nothing").as_uri() + "/", tmp_path / "dest")
 
 
+def test_downloads_come_from_this_versions_release():
+    from apex import __version__
+    assert voicepack.RELEASES.endswith("/releases/download/v%s/" % __version__)
+
+
 def test_find_prefers_the_data_folder(tmp_path, linux, monkeypatch):
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
     assert voicepack.find() is None

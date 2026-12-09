@@ -1,6 +1,6 @@
 [project]
 name = "apex-gui"
-version = "0.3.0"
+version = "0.1.0"
 description = "APEX GUI: on-device CAD tutor (cangi telemetry, neuro-symbolic brain, dashboard)"
 readme = "README.md"
 requires-python = ">=3.10"

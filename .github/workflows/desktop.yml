@@ -8,7 +8,7 @@ on:
       - '.github/workflows/desktop.yml'
       - '.github/workflows/release.yml'
       - 'src/**'
-      - 'plugins/freecad/**'
+      - 'plugins/**'
       - 'tools/desktop/**'
 
 permissions:
@@ -42,6 +42,38 @@ jobs:
         with:
           name: desktop-linux-x64
           path: dist/APEX-GUI-Linux
+          if-no-files-found: error
+
+  plugins:
+    name: Package CAD plugins
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: FreeCAD and QCAD plugins
+        run: |
+          mkdir -p dist
+          (cd plugins/freecad && zip -qr "$GITHUB_WORKSPACE/dist/apex-freecad-plugin.zip" Cangi INSTALL.txt -x '*__pycache__*')
+          (cd plugins/qcad && zip -q "$GITHUB_WORKSPACE/dist/apex-qcad-plugin.zip" telemetry.js INSTALL.txt)
+      - name: AutoCAD plugin (built against Autodesk's AutoCAD.NET reference package)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-mingw-w64-x86-64-posix
+          dotnet build plugins/autocad/Cangi.AutoCad.csproj -c Release -o build/autocad
+          # Push-to-talk in AutoCAD records with apex-record.exe next to the DLL (as in the Windows desktop app)
+          x86_64-w64-mingw32-gcc-posix -mconsole -Os -s tools/desktop/windows_recorder.c \
+            -o build/autocad/apex-record.exe -lwinmm
+          (cd build/autocad && zip -q "$GITHUB_WORKSPACE/dist/apex-autocad-plugin.zip" Cangi.AutoCad.dll apex-record.exe)
+          zip -qj dist/apex-autocad-plugin.zip plugins/autocad/INSTALL.txt
+      - name: Check the archives
+        run: for z in dist/apex-*-plugin.zip; do unzip -l "$z"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugins
+          path: dist/apex-*-plugin.zip
           if-no-files-found: error
 
   windows-build:

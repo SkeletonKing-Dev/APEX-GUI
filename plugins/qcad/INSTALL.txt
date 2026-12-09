@@ -1,0 +1,13 @@
+APEX GUI plugin for QCAD (QCAD Community Edition 3.32 or later; Windows, Linux and macOS)
+
+1. Extract this ZIP and keep telemetry.js somewhere permanent, e.g. in your Documents folder.
+2. Start APEX GUI.
+3. In QCAD choose Misc > Development > Run Script and select telemetry.js.
+   The APEX dock appears in QCAD, and Home in APEX GUI shows the CAD connection.
+
+The script runs until QCAD closes, so repeat step 3 each time you start QCAD. To start QCAD
+with the plugin already running, start QCAD with -exec and the path of the script:
+  Windows:  "C:\Program Files\QCAD\qcad.exe" -exec "C:\path\to\telemetry.js"
+  Linux:    qcad -exec /path/to/telemetry.js
+  macOS:    /Applications/QCAD.app/Contents/MacOS/qcad -exec /path/to/telemetry.js
+Use -exec, not -autostart: -autostart replaces QCAD's own start-up.

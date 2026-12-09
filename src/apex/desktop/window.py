@@ -5,6 +5,7 @@ from pathlib import Path
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from .. import __version__
 from . import chatview
 from .diagnostics import DiagnosticPanel, HintCard
 from .frames import status_text
@@ -188,6 +189,7 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
         brand.addWidget(mark)
         brand.addWidget(label("APEX-GUI", "WorkspaceBrand"), 1)
         nav.addLayout(brand)
+        nav.addWidget(label(f"Version {__version__}", "WorkspaceNavGroup"))
         nav.addSpacing(15)
         self._nav = {}
         group = QtWidgets.QButtonGroup(self)
@@ -638,7 +640,10 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
     def _support(self):
         contact = self._page("contact", "Contact us", "Send feedback or report an issue to the APEX-GUI project team.")
         issue = card(contact, "Project support")
-        issue.addWidget(label("Include your APEX version, operating system, CAD version, and the steps that led to the issue. Remove private model details before sharing."))
+        issue.addWidget(label(f"You are using APEX-GUI {__version__}.", "WorkspaceSection"))
+        issue.addWidget(label("Include your APEX version, operating system, CAD version, and the steps that led to the "
+                              "issue. Copy support details fills in the first two. Remove private model details "
+                              "before sharing."))
         issue.addWidget(button("Open GitHub Issues", lambda: self._open_url(REPO + "/issues"), True), 0, QtCore.Qt.AlignLeft)
         issue.addWidget(button("Copy support details", self._copy_support), 0, QtCore.Qt.AlignLeft)
         self._support_feedback = label(role="WorkspaceMuted")
@@ -660,7 +665,7 @@ class WorkspaceWindow(QtWidgets.QMainWindow):
 
     def _copy_support(self):
         QtWidgets.QApplication.clipboard().setText(
-            f"APEX-GUI preview\nOS: {platform.platform()}\n{self._host_status.text()}\n"
+            f"APEX-GUI {__version__}\nOS: {platform.platform()}\n{self._host_status.text()}\n"
             "CAD version: \nSteps to reproduce: ")
         self._support_feedback.setText("Support details copied.")
 

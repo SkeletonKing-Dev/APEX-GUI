@@ -1,0 +1,10 @@
+APEX GUI for Linux x64
+
+Run ./APEX-GUI from this folder (or double-click it in your file manager).
+
+Home, Settings and Tutorial work without a CAD program open.
+Chat: run Ollama and install the model named in Settings > Model & connection, or choose Cloud there.
+CAD guidance (dock, highlights, live diagnostics): download the plugin archive for your CAD program
+  (FreeCAD, QCAD or AutoCAD) from the same release page; each has an INSTALL.txt.
+Voice: Settings > Voice & shortcuts > Download voice pack (one download, no Python needed).
+  Then hold Alt+Space to ask. Recording needs parec (pulseaudio-utils) or arecord (alsa-utils).

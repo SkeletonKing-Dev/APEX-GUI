@@ -1,5 +1,6 @@
-# CD: pushing a tag such as v0.3.0 runs the full CI (FreeCAD included), then publishes a GitHub
-# Release with Python packages, desktop executables, the FreeCAD adapter and verification evidence.
+# CD: pushing a tag such as v0.1.0 checks it matches the version in the code, runs the full CI
+# (FreeCAD included), then creates a draft GitHub Release with the desktop apps, the voice pack,
+# the Python packages, the FreeCAD, QCAD and AutoCAD plugins and SHA256SUMS. Publish it on GitHub.
 name: Release
 
 on:
@@ -13,7 +14,24 @@ concurrency:
   group: release-${{ github.ref }}
 
 jobs:
+  version:
+    name: Tag matches the version in the code
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Compare the tag with apex.__version__ and pyproject.toml
+        run: |
+          code=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/apex/__init__.py)
+          project=$(sed -n 's/^version = "\(.*\)"$/\1/p' pyproject.toml)
+          echo "tag $GITHUB_REF_NAME, apex.__version__ $code, pyproject.toml $project"
+          if [ "$GITHUB_REF_NAME" != "v$code" ] || [ "$code" != "$project" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $code / $project in the code; set the version and tag again."
+            exit 1
+          fi
+
   ci:
+    needs: version
     uses: ./.github/workflows/ci.yml
     permissions:
       contents: read
@@ -21,10 +39,11 @@ jobs:
       id-token: write
 
   desktop:
+    needs: version
     uses: ./.github/workflows/desktop.yml
 
   publish:
-    name: Publish GitHub Release
+    name: Create the draft GitHub Release
     needs: [ci, desktop]
     runs-on: ubuntu-latest
     permissions:
@@ -34,19 +53,31 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: out
-      - name: Collect release files
+      - name: Collect release files under their release names
         run: |
-          mkdir release
-          cp out/dist/* out/desktop-linux-x64/APEX-GUI-Linux out/desktop-windows-x64/APEX-GUI-Windows-x64.zip release/
+          v="${GITHUB_REF_NAME#v}"
+          mkdir release linux
+          # Linux: a tarball keeps the executable bit, which a plain download loses
+          mkdir linux/APEX-GUI
+          cp out/desktop-linux-x64/APEX-GUI-Linux linux/APEX-GUI/APEX-GUI
+          chmod +x linux/APEX-GUI/APEX-GUI
+          cp tools/desktop/start-here-linux.txt "linux/APEX-GUI/START HERE.txt"
+          tar -C linux -czf "release/APEX-GUI-$v-Linux-x64.tar.gz" APEX-GUI
+          cp out/desktop-windows-x64/APEX-GUI-Windows-x64.zip "release/APEX-GUI-$v-Windows-x64.zip"
+          cp out/plugins/apex-freecad-plugin.zip "release/APEX-GUI-$v-FreeCAD-plugin.zip"
+          cp out/plugins/apex-qcad-plugin.zip "release/APEX-GUI-$v-QCAD-plugin.zip"
+          cp out/plugins/apex-autocad-plugin.zip "release/APEX-GUI-$v-AutoCAD-plugin.zip"
+          # The app downloads the voice pack by these fixed names (apex/voicepack.py)
           cp out/voice-pack-linux-x64/apex-voice-* out/voice-pack-windows-x64/apex-voice-* release/
-          for f in out/gates/fixtures.txt out/gates/intent.txt out/freecad/verify.txt out/freecad/smoke.txt; do
-            [ -f "$f" ] && cp "$f" "release/evidence-$(basename "$f")"
-          done
+          cp out/dist/* release/
+          (cd release && sha256sum -- * > ../SHA256SUMS) && mv SHA256SUMS release/
+          sed "s/{version}/$v/g" .github/release-notes.md > notes.md
           ls -l release
-      - name: Create release
+      - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" release/* \
-            --title "APEX GUI $GITHUB_REF_NAME" --generate-notes \
+          # A draft: check the files and notes on GitHub, add What's new, then choose Publish release.
+          gh release create "$GITHUB_REF_NAME" release/* --draft \
+            --title "APEX GUI $GITHUB_REF_NAME" --notes-file notes.md --generate-notes \
             $([[ "$GITHUB_REF_NAME" == *-* ]] && echo --prerelease)

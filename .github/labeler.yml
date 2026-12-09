@@ -1,0 +1,7 @@
+# Pull request labels from the branch name, so the release changelog (.github/release.yml) groups them.
+enhancement:
+  - head-branch: ['^feature/']
+bug:
+  - head-branch: ['^fix/']
+documentation:
+  - head-branch: ['^docs/']
