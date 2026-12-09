@@ -1,0 +1,1233 @@
+{
+ "autocad": "2025",
+ "generator": "curated (tools/update_autocad_commands.py refreshes it from AutoCAD)",
+ "commands": {
+  "AI_SELALL": {
+   "label": "Select All",
+   "tip": "Select every object",
+   "tab": "Home",
+   "panel": "Utilities",
+   "ribbon": "Home > Utilities",
+   "commands": [
+    "ai_selall"
+   ],
+   "shortcut": "Ctrl+A"
+  },
+  "ALIGN": {
+   "label": "Align",
+   "tip": "Move and rotate objects to line up with other objects",
+   "tab": "Home",
+   "panel": "Modify",
+   "ribbon": "Home > Modify",
+   "commands": [
+    "align",
+    "al"
+   ],
+   "shortcut": ""
+  },
+  "ARC": {
+   "label": "Arc",
+   "tip": "Draw an arc: 3-point, start center end, center start angle",
+   "tab": "Home",
+   "panel": "Draw",
+   "ribbon": "Home > Draw",
+   "commands": [
+    "arc",
+    "a"
+   ],
+   "shortcut": ""
+  },
+  "AREA": {
+   "label": "Area",
+   "tip": "Measure the area and perimeter",
+   "tab": "Home",
+   "panel": "Utilities",
+   "ribbon": "Home > Utilities",
+   "commands": [
+    "area",
+    "aa"
+   ],
+   "shortcut": ""
+  },
+  "ARRAYPATH": {
+   "label": "Path Array",
+   "tip": "Copy objects along a path",
+   "tab": "Home",
+   "panel": "Modify",
+   "ribbon": "Home > Modify",
+   "commands": [
+    "arraypath"
+   ],
+   "shortcut": ""
+  },
+  "ARRAYPOLAR": {
+   "label": "Polar Array",
+   "tip": "Copy objects around a center point, circular pattern",
+   "tab": "Home",
+   "panel": "Modify",
+   "ribbon": "Home > Modify",
+   "commands": [
+    "arraypolar"
+   ],
+   "shortcut": ""
+  },
+  "ARRAYRECT": {
+   "label": "Rectangular Array",
+   "tip": "Copy objects in rows and columns, repeat pattern grid",
+   "tab": "Home",
+   "panel": "Modify",
+   "ribbon": "Home > Modify",
+   "commands": [
+    "arrayrect",
+    "ar",
+    "array"
+   ],
+   "shortcut": ""
+  },
+  "BEDIT": {
+   "label": "Edit",
+   "tip": "Edit a block definition",
+   "tab": "Home",
+   "panel": "Block",
+   "ribbon": "Home > Block",
+   "commands": [
+    "bedit",
+    "be"
+   ],
+   "shortcut": ""
+  },
+  "BLEND": {
+   "label": "Blend Curves",
+   "tip": "Join two open curves with a smooth spline",
+   "tab": "Home",
+   "panel": "Modify",
+   "ribbon": "Home > Modify",
+   "commands": [
+    "blend"
+   ],
+   "shortcut": ""
+  },
+  "BLOCK": {
+   "label": "Create",
+   "tip": "Create a block from objects",
+   "tab": "Home",
+   "panel": "Block",
+   "ribbon": "Home > Block",
+   "commands": [
+    "block",
+    "b"
+   ],
+   "shortcut": ""
+  },
+  "BOUNDARY": {
+   "label": "Boundary",
+   "tip": "Create a closed polyline or region from an enclosed area",
+   "tab": "Home",
+   "panel": "Draw",
+   "ribbon": "Home > Draw",
+   "commands": [
+    "boundary",
+    "bo"
+   ],
+   "shortcut": ""
+  },
+  "BREAK": {
+   "label": "Break",
+   "tip": "Break an object between two points",
+   "tab": "Home",
+   "panel": "Modify",
+   "ribbon": "Home > Modify",
+   "commands": [
+    "break",
+    "br"
+   ],
+   "shortcut": ""
+  },
+  "BREAKATPOINT": {
+   "label": "Break at Point",
+   "tip": "Split an object into two at a point",
+   "tab": "Home",
+   "panel": "Modify",
+   "ribbon": "Home > Modify",
+   "commands": [
+    "breakatpoint"
+   ],
+   "shortcut": ""
+  },
+  "CENTERLINE": {
+   "label": "Centerline",
+   "tip": "Draw a centerline between two lines",
+   "tab": "Annotate",
+   "panel": "Centerlines",
+   "ribbon": "Annotate > Centerlines",
+   "commands": [
+    "centerline"
+   ],
+   "shortcut": ""
+  },
+  "CENTERMARK": {
+   "label": "Center Mark",
+   "tip": "Mark the center of a circle or arc",
+   "tab": "Annotate",
+   "panel": "Centerlines",
+   "ribbon": "Annotate > Centerlines",
+   "commands": [
+    "centermark",
+    "cm"
+   ],
+   "shortcut": ""
+  },
+  "CHAMFER": {
+   "label": "Chamfer",
+   "tip": "Bevel a corner with a straight cut at set distances",
+   "tab": "Home",
+   "panel": "Modify",
+   "ribbon": "Home > Modify",
+   "commands": [
+    "chamfer",
+    "cha"
+   ],
+   "shortcut": ""
+  },
+  "CIRCLE": {
+   "label": "Circle",
+   "tip": "Draw a circle: center and radius, center and diameter, 2-point, 3-point, tan tan radius",
+   "tab": "Home",
+   "panel": "Draw",
+   "ribbon": "Home > Draw",
+   "commands": [
+    "circle",
+    "c"
+   ],
+   "shortcut": ""
+  },
+  "COLOR": {
+   "label": "Object Color",
+   "tip": "Set the colour for new objects",
+   "tab": "Home",
+   "panel": "Properties",
+   "ribbon": "Home > Properties",
+   "commands": [
+    "color",
+    "col"
+   ],
+   "shortcut": ""
+  },
+  "COPY": {
+   "label": "Copy",
+   "tip": "Copy objects to another place, duplicate",
+   "tab": "Home",
+   "panel": "Modify",
+   "ribbon": "Home > Modify",
+   "commands": [
+    "copy",
+    "co",
+    "cp"
+   ],
+   "shortcut": ""
+  },
+  "COPYCLIP": {
+   "label": "Copy Clip",
+   "tip": "Copy to the clipboard",
+   "tab": "Home",
+   "panel": "Clipboard",
+   "ribbon": "Home > Clipboard",
+   "commands": [
+    "copyclip"
+   ],
+   "shortcut": "Ctrl+C"
+  },
+  "CUTCLIP": {
+   "label": "Cut",
+   "tip": "Cut to the clipboard",
+   "tab": "Home",
+   "panel": "Clipboard",
+   "ribbon": "Home > Clipboard",
+   "commands": [
+    "cutclip"
+   ],
+   "shortcut": "Ctrl+X"
+  },
+  "DIM": {
+   "label": "Dimension",
+   "tip": "Smart dimension: measure and label length, radius or angle of what you pick",
+   "tab": "Home",
+   "panel": "Annotation",
+   "ribbon": "Home > Annotation",
+   "commands": [
+    "dim"
+   ],
+   "shortcut": ""
+  },
+  "DIMALIGNED": {
+   "label": "Aligned",
+   "tip": "Dimension parallel to a slanted line",
+   "tab": "Home",
+   "panel": "Annotation",
+   "ribbon": "Home > Annotation",
+   "commands": [
+    "dimaligned",
+    "dal"
+   ],
+   "shortcut": ""
+  },
+  "DIMANGULAR": {
+   "label": "Angular",
+   "tip": "Dimension the angle between two lines",
+   "tab": "Home",
+   "panel": "Annotation",
+   "ribbon": "Home > Annotation",
+   "commands": [
+    "dimangular",
+    "dan"
+   ],
+   "shortcut": ""
+  },
+  "DIMARC": {
+   "label": "Arc Length",
+   "tip": "Dimension the length of an arc",
+   "tab": "Home",
+   "panel": "Annotation",
+   "ribbon": "Home > Annotation",
+   "commands": [
+    "dimarc",
+    "dar"
+   ],
+   "shortcut": ""
+  },
+  "DIMDIAMETER": {
+   "label": "Diameter",
+   "tip": "Dimension the diameter of a circle",
+   "tab": "Home",
+   "panel": "Annotation",
+   "ribbon": "Home > Annotation",
+   "commands": [
+    "dimdiameter",
+    "ddi"
+   ],
+   "shortcut": ""
+  },
+  "DIMLINEAR": {
+   "label": "Linear",
+   "tip": "Horizontal or vertical dimension, show width or height measurement",
+   "tab": "Home",
+   "panel": "Annotation",
+   "ribbon": "Home > Annotation",
+   "commands": [
+    "dimlinear",
+    "dli"
+   ],
+   "shortcut": ""
+  },
+  "DIMORDINATE": {
+   "label": "Ordinate",
+   "tip": "Ordinate dimension from the origin",
+   "tab": "Home",
+   "panel": "Annotation",
+   "ribbon": "Home > Annotation",
+   "commands": [
+    "dimordinate",
+    "dor"
+   ],
+   "shortcut": ""
+  },
+  "DIMRADIUS": {
+   "label": "Radius",
+   "tip": "Dimension the radius of a circle or arc",
+   "tab": "Home",
+   "panel": "Annotation",
+   "ribbon": "Home > Annotation",
+   "commands": [
+    "dimradius",
+    "dra"
+   ],
+   "shortcut": ""
+  },
+  "DIMSTYLE": {
+   "label": "Dimension Style",
+   "tip": "Change dimension text height, arrows and units",
+   "tab": "Annotate",
+   "panel": "Dimensions",
+   "ribbon": "Annotate > Dimensions",
+   "commands": [
+    "dimstyle",
+    "d",
+    "dst"
+   ],
+   "shortcut": ""
+  },
+  "DIST": {
+   "label": "Distance",
+   "tip": "Measure the distance between two points",
+   "tab": "Home",
+   "panel": "Utilities",
+   "ribbon": "Home > Utilities",
+   "commands": [
+    "dist",
+    "di"
+   ],
+   "shortcut": ""
+  },
+  "DIVIDE": {
+   "label": "Divide",
+   "tip": "Place points that divide an object into equal parts",
+   "tab": "Home",
+   "panel": "Draw",
+   "ribbon": "Home > Draw",
+   "commands": [
+    "divide",
+    "div"
+   ],
+   "shortcut": ""
+  },
+  "DONUT": {
+   "label": "Donut",
+   "tip": "Draw a filled ring or solid filled circle",
+   "tab": "Home",
+   "panel": "Draw",
+   "ribbon": "Home > Draw",
+   "commands": [
+    "donut",
+    "do"
+   ],
+   "shortcut": ""
+  },
+  "DSETTINGS": {
+   "label": "Drafting Settings",
+   "tip": "Grid, snap, polar tracking and object snap settings",
+   "tab": "Status bar",
+   "panel": "Status bar",
+   "ribbon": "Status bar",
+   "commands": [
+    "dsettings",
+    "ds",
+    "se"
+   ],
+   "shortcut": ""
+  },
+  "DYNMODE": {
+   "label": "Dynamic Input",
+   "tip": "Show coordinates and prompts next to the cursor",
+   "tab": "Status bar",
+   "panel": "Status bar",
+   "ribbon": "Status bar",
+   "commands": [
+    "dynmode"
+   ],
+   "shortcut": "F12"
+  },
+  "ELLIPSE": {
+   "label": "Ellipse",
+   "tip": "Draw an ellipse or elliptical arc",
+   "tab": "Home",
+   "panel": "Draw",
+   "ribbon": "Home > Draw",
+   "commands": [
+    "ellipse",
+    "el"
+   ],
+   "shortcut": ""
+  },
+  "ERASE": {
+   "label": "Erase",
+   "tip": "Delete, remove objects from the drawing",
+   "tab": "Home",
+   "panel": "Modify",
+   "ribbon": "Home > Modify",
+   "commands": [
+    "erase",
+    "e"
+   ],
+   "shortcut": "Delete"
+  },
+  "EXPLODE": {
+   "label": "Explode",
+   "tip": "Break a polyline, block or dimension into its parts",
+   "tab": "Home",
+   "panel": "Modify",
+   "ribbon": "Home > Modify",
+   "commands": [
+    "explode",
+    "x"
+   ],
+   "shortcut": ""
+  },
+  "EXTEND": {
+   "label": "Extend",
+   "tip": "Extend an object until it meets another object",
+   "tab": "Home",
+   "panel": "Modify",
+   "ribbon": "Home > Modify",
+   "commands": [
+    "extend",
+    "ex"
+   ],
+   "shortcut": ""
+  },
+  "FILLET": {
+   "label": "Fillet",
+   "tip": "Round a corner with an arc of a set radius",
+   "tab": "Home",
+   "panel": "Modify",
+   "ribbon": "Home > Modify",
+   "commands": [
+    "fillet",
+    "f"
+   ],
+   "shortcut": ""
+  },
+  "GRADIENT": {
+   "label": "Gradient",
+   "tip": "Fill a closed area with a gradient fill",
+   "tab": "Home",
+   "panel": "Draw",
+   "ribbon": "Home > Draw",
+   "commands": [
+    "gradient"
+   ],
+   "shortcut": ""
+  },
+  "GRID": {
+   "label": "Grid",
+   "tip": "Show or hide the grid",
+   "tab": "Status bar",
+   "panel": "Status bar",
+   "ribbon": "Status bar",
+   "commands": [
+    "grid"
+   ],
+   "shortcut": "F7"
+  },
+  "GROUP": {
+   "label": "Group",
+   "tip": "Group objects so they select together",
+   "tab": "Home",
+   "panel": "Groups",
+   "ribbon": "Home > Groups",
+   "commands": [
+    "group",
+    "g"
+   ],
+   "shortcut": ""
+  },
+  "HATCH": {
+   "label": "Hatch",
+   "tip": "Fill a closed area with a hatch pattern or solid fill",
+   "tab": "Home",
+   "panel": "Draw",
+   "ribbon": "Home > Draw",
+   "commands": [
+    "hatch",
+    "h"
+   ],
+   "shortcut": ""
+  },
+  "ID": {
+   "label": "ID Point",
+   "tip": "Show the coordinates of a point",
+   "tab": "Home",
+   "panel": "Utilities",
+   "ribbon": "Home > Utilities",
+   "commands": [
+    "id"
+   ],
+   "shortcut": ""
+  },
+  "INSERT": {
+   "label": "Insert",
+   "tip": "Insert a block into the drawing",
+   "tab": "Home",
+   "panel": "Block",
+   "ribbon": "Home > Block",
+   "commands": [
+    "insert",
+    "i"
+   ],
+   "shortcut": ""
+  },
+  "JOIN": {
+   "label": "Join",
+   "tip": "Join lines, arcs and polylines end to end into one object",
+   "tab": "Home",
+   "panel": "Modify",
+   "ribbon": "Home > Modify",
+   "commands": [
+    "join",
+    "j"
+   ],
+   "shortcut": ""
+  },
+  "LAYER": {
+   "label": "Layer Properties",
+   "tip": "Create layers, set the current layer, colour, linetype; layer manager",
+   "tab": "Home",
+   "panel": "Layers",
+   "ribbon": "Home > Layers",
+   "commands": [
+    "layer",
+    "la"
+   ],
+   "shortcut": ""
+  },
+  "LAYFRZ": {
+   "label": "Freeze",
+   "tip": "Freeze the layer of a picked object",
+   "tab": "Home",
+   "panel": "Layers",
+   "ribbon": "Home > Layers",
+   "commands": [
+    "layfrz"
+   ],
+   "shortcut": ""
+  },
+  "LAYISO": {
+   "label": "Isolate",
+   "tip": "Hide every layer except those of the picked objects",
+   "tab": "Home",
+   "panel": "Layers",
+   "ribbon": "Home > Layers",
+   "commands": [
+    "layiso"
+   ],
+   "shortcut": ""
+  },
+  "LAYLCK": {
+   "label": "Lock",
+   "tip": "Lock the layer of a picked object",
+   "tab": "Home",
+   "panel": "Layers",
+   "ribbon": "Home > Layers",
+   "commands": [
+    "laylck"
+   ],
+   "shortcut": ""
+  },
+  "LAYMCH": {
+   "label": "Match Layer",
+   "tip": "Move objects to the layer of another object",
+   "tab": "Home",
+   "panel": "Layers",
+   "ribbon": "Home > Layers",
+   "commands": [
+    "laymch"
+   ],
+   "shortcut": ""
+  },
+  "LAYMCUR": {
+   "label": "Make Current",
+   "tip": "Make the layer of a picked object the current layer",
+   "tab": "Home",
+   "panel": "Layers",
+   "ribbon": "Home > Layers",
+   "commands": [
+    "laymcur"
+   ],
+   "shortcut": ""
+  },
+  "LAYOFF": {
+   "label": "Off",
+   "tip": "Turn off the layer of a picked object",
+   "tab": "Home",
+   "panel": "Layers",
+   "ribbon": "Home > Layers",
+   "commands": [
+    "layoff"
+   ],
+   "shortcut": ""
+  },
+  "LAYON": {
+   "label": "Turn All Layers On",
+   "tip": "Turn on every layer",
+   "tab": "Home",
+   "panel": "Layers",
+   "ribbon": "Home > Layers",
+   "commands": [
+    "layon"
+   ],
+   "shortcut": ""
+  },
+  "LAYUNISO": {
+   "label": "Unisolate",
+   "tip": "Show the layers hidden by Isolate again",
+   "tab": "Home",
+   "panel": "Layers",
+   "ribbon": "Home > Layers",
+   "commands": [
+    "layuniso"
+   ],
+   "shortcut": ""
+  },
+  "LENGTHEN": {
+   "label": "Lengthen",
+   "tip": "Change the length of a line or arc",
+   "tab": "Home",
+   "panel": "Modify",
+   "ribbon": "Home > Modify",
+   "commands": [
+    "lengthen",
+    "len"
+   ],
+   "shortcut": ""
+  },
+  "LINE": {
+   "label": "Line",
+   "tip": "Draw straight line segments from point to point",
+   "tab": "Home",
+   "panel": "Draw",
+   "ribbon": "Home > Draw",
+   "commands": [
+    "line",
+    "l"
+   ],
+   "shortcut": ""
+  },
+  "LINETYPE": {
+   "label": "Linetype",
+   "tip": "Load and set linetypes such as dashed or center",
+   "tab": "Home",
+   "panel": "Properties",
+   "ribbon": "Home > Properties",
+   "commands": [
+    "linetype",
+    "lt"
+   ],
+   "shortcut": ""
+  },
+  "LWEIGHT": {
+   "label": "Lineweight",
+   "tip": "Set the line thickness",
+   "tab": "Home",
+   "panel": "Properties",
+   "ribbon": "Home > Properties",
+   "commands": [
+    "lweight",
+    "lw"
+   ],
+   "shortcut": ""
+  },
+  "MATCHPROP": {
+   "label": "Match Properties",
+   "tip": "Copy colour, layer and linetype from one object to others",
+   "tab": "Home",
+   "panel": "Properties",
+   "ribbon": "Home > Properties",
+   "commands": [
+    "matchprop",
+    "ma"
+   ],
+   "shortcut": ""
+  },
+  "MEASURE": {
+   "label": "Measure",
+   "tip": "Place points at a set distance along an object",
+   "tab": "Home",
+   "panel": "Draw",
+   "ribbon": "Home > Draw",
+   "commands": [
+    "measure",
+    "me"
+   ],
+   "shortcut": ""
+  },
+  "MEASUREGEOM": {
+   "label": "Measure",
+   "tip": "Measure distance, radius, angle or area",
+   "tab": "Home",
+   "panel": "Utilities",
+   "ribbon": "Home > Utilities",
+   "commands": [
+    "measuregeom",
+    "mea"
+   ],
+   "shortcut": ""
+  },
+  "MIRROR": {
+   "label": "Mirror",
+   "tip": "Make a mirrored copy of objects across a mirror line, symmetric",
+   "tab": "Home",
+   "panel": "Modify",
+   "ribbon": "Home > Modify",
+   "commands": [
+    "mirror",
+    "mi"
+   ],
+   "shortcut": ""
+  },
+  "MLEADER": {
+   "label": "Leader",
+   "tip": "Draw a leader arrow with a note",
+   "tab": "Home",
+   "panel": "Annotation",
+   "ribbon": "Home > Annotation",
+   "commands": [
+    "mleader",
+    "mld"
+   ],
+   "shortcut": ""
+  },
+  "MOVE": {
+   "label": "Move",
+   "tip": "Move objects by a base point and a second point or displacement",
+   "tab": "Home",
+   "panel": "Modify",
+   "ribbon": "Home > Modify",
+   "commands": [
+    "move",
+    "m"
+   ],
+   "shortcut": ""
+  },
+  "MREDO": {
+   "label": "Redo",
+   "tip": "Redo what was undone",
+   "tab": "Quick Access",
+   "panel": "Quick Access",
+   "ribbon": "Quick Access",
+   "commands": [
+    "mredo",
+    "redo"
+   ],
+   "shortcut": "Ctrl+Y"
+  },
+  "MTEXT": {
+   "label": "Multiline Text",
+   "tip": "Write a paragraph of text, label, note",
+   "tab": "Home",
+   "panel": "Annotation",
+   "ribbon": "Home > Annotation",
+   "commands": [
+    "mtext",
+    "t",
+    "mt"
+   ],
+   "shortcut": ""
+  },
+  "OFFSET": {
+   "label": "Offset",
+   "tip": "Make a parallel copy of a line, circle or polyline at a distance, inside or outside",
+   "tab": "Home",
+   "panel": "Modify",
+   "ribbon": "Home > Modify",
+   "commands": [
+    "offset",
+    "o"
+   ],
+   "shortcut": ""
+  },
+  "OPEN": {
+   "label": "Open",
+   "tip": "Open a drawing file",
+   "tab": "Quick Access",
+   "panel": "Quick Access",
+   "ribbon": "Quick Access",
+   "commands": [
+    "open"
+   ],
+   "shortcut": "Ctrl+O"
+  },
+  "ORTHO": {
+   "label": "Ortho Mode",
+   "tip": "Restrict the cursor to horizontal and vertical",
+   "tab": "Status bar",
+   "panel": "Status bar",
+   "ribbon": "Status bar",
+   "commands": [
+    "ortho"
+   ],
+   "shortcut": "F8"
+  },
+  "OSNAP": {
+   "label": "Object Snap",
+   "tip": "Object snap settings: snap to endpoint, midpoint, center, intersection",
+   "tab": "Status bar",
+   "panel": "Status bar",
+   "ribbon": "Status bar",
+   "commands": [
+    "osnap",
+    "os"
+   ],
+   "shortcut": "F3"
+  },
+  "PAN": {
+   "label": "Pan",
+   "tip": "Move the view without moving objects",
+   "tab": "View",
+   "panel": "Navigate",
+   "ribbon": "View > Navigate",
+   "commands": [
+    "pan",
+    "p"
+   ],
+   "shortcut": ""
+  },
+  "PASTECLIP": {
+   "label": "Paste",
+   "tip": "Paste from the clipboard",
+   "tab": "Home",
+   "panel": "Clipboard",
+   "ribbon": "Home > Clipboard",
+   "commands": [
+    "pasteclip"
+   ],
+   "shortcut": "Ctrl+V"
+  },
+  "PEDIT": {
+   "label": "Edit Polyline",
+   "tip": "Edit a polyline: close, join, width",
+   "tab": "Home",
+   "panel": "Modify",
+   "ribbon": "Home > Modify",
+   "commands": [
+    "pedit",
+    "pe"
+   ],
+   "shortcut": ""
+  },
+  "PLINE": {
+   "label": "Polyline",
+   "tip": "Draw a polyline: connected line and arc segments as one object",
+   "tab": "Home",
+   "panel": "Draw",
+   "ribbon": "Home > Draw",
+   "commands": [
+    "pline",
+    "pl"
+   ],
+   "shortcut": ""
+  },
+  "PLOT": {
+   "label": "Plot",
+   "tip": "Print or plot the drawing to a printer or PDF",
+   "tab": "Quick Access",
+   "panel": "Quick Access",
+   "ribbon": "Quick Access",
+   "commands": [
+    "plot",
+    "print"
+   ],
+   "shortcut": "Ctrl+P"
+  },
+  "POINT": {
+   "label": "Multiple Points",
+   "tip": "Place point objects",
+   "tab": "Home",
+   "panel": "Draw",
+   "ribbon": "Home > Draw",
+   "commands": [
+    "point",
+    "po"
+   ],
+   "shortcut": ""
+  },
+  "POLYGON": {
+   "label": "Polygon",
+   "tip": "Draw a regular polygon with equal sides: triangle, square, hexagon",
+   "tab": "Home",
+   "panel": "Draw",
+   "ribbon": "Home > Draw",
+   "commands": [
+    "polygon",
+    "pol"
+   ],
+   "shortcut": ""
+  },
+  "PROPERTIES": {
+   "label": "Properties",
+   "tip": "Show and change the properties of the selected objects",
+   "tab": "Home",
+   "panel": "Properties",
+   "ribbon": "Home > Properties",
+   "commands": [
+    "properties",
+    "pr",
+    "ch",
+    "mo"
+   ],
+   "shortcut": "Ctrl+1"
+  },
+  "QNEW": {
+   "label": "New",
+   "tip": "Start a new drawing",
+   "tab": "Quick Access",
+   "panel": "Quick Access",
+   "ribbon": "Quick Access",
+   "commands": [
+    "qnew",
+    "new"
+   ],
+   "shortcut": "Ctrl+N"
+  },
+  "QSAVE": {
+   "label": "Save",
+   "tip": "Save the drawing",
+   "tab": "Quick Access",
+   "panel": "Quick Access",
+   "ribbon": "Quick Access",
+   "commands": [
+    "qsave",
+    "save"
+   ],
+   "shortcut": "Ctrl+S"
+  },
+  "QSELECT": {
+   "label": "Quick Select",
+   "tip": "Select objects by type or property",
+   "tab": "Home",
+   "panel": "Utilities",
+   "ribbon": "Home > Utilities",
+   "commands": [
+    "qselect"
+   ],
+   "shortcut": ""
+  },
+  "RAY": {
+   "label": "Ray",
+   "tip": "Draw a line that starts at a point and goes on forever",
+   "tab": "Home",
+   "panel": "Draw",
+   "ribbon": "Home > Draw",
+   "commands": [
+    "ray"
+   ],
+   "shortcut": ""
+  },
+  "RECTANG": {
+   "label": "Rectangle",
+   "tip": "Draw a rectangle box from two corners or width and height dimensions",
+   "tab": "Home",
+   "panel": "Draw",
+   "ribbon": "Home > Draw",
+   "commands": [
+    "rectang",
+    "rec",
+    "rectangle"
+   ],
+   "shortcut": ""
+  },
+  "REGEN": {
+   "label": "Regen",
+   "tip": "Redraw the drawing",
+   "tab": "View",
+   "panel": "Navigate",
+   "ribbon": "View > Navigate",
+   "commands": [
+    "regen",
+    "re"
+   ],
+   "shortcut": ""
+  },
+  "REGION": {
+   "label": "Region",
+   "tip": "Convert closed objects to a region",
+   "tab": "Home",
+   "panel": "Draw",
+   "ribbon": "Home > Draw",
+   "commands": [
+    "region",
+    "reg"
+   ],
+   "shortcut": ""
+  },
+  "REVCLOUD": {
+   "label": "Revision Cloud",
+   "tip": "Draw a revision cloud around an area",
+   "tab": "Home",
+   "panel": "Draw",
+   "ribbon": "Home > Draw",
+   "commands": [
+    "revcloud",
+    "rc"
+   ],
+   "shortcut": ""
+  },
+  "ROTATE": {
+   "label": "Rotate",
+   "tip": "Rotate objects around a base point by an angle",
+   "tab": "Home",
+   "panel": "Modify",
+   "ribbon": "Home > Modify",
+   "commands": [
+    "rotate",
+    "ro"
+   ],
+   "shortcut": ""
+  },
+  "SAVEAS": {
+   "label": "Save As",
+   "tip": "Save the drawing under another name",
+   "tab": "Quick Access",
+   "panel": "Quick Access",
+   "ribbon": "Quick Access",
+   "commands": [
+    "saveas"
+   ],
+   "shortcut": "Ctrl+Shift+S"
+  },
+  "SCALE": {
+   "label": "Scale",
+   "tip": "Make objects bigger or smaller by a scale factor",
+   "tab": "Home",
+   "panel": "Modify",
+   "ribbon": "Home > Modify",
+   "commands": [
+    "scale",
+    "sc"
+   ],
+   "shortcut": ""
+  },
+  "SNAP": {
+   "label": "Snap Mode",
+   "tip": "Make the cursor jump to grid steps",
+   "tab": "Status bar",
+   "panel": "Status bar",
+   "ribbon": "Status bar",
+   "commands": [
+    "snap",
+    "sn"
+   ],
+   "shortcut": "F9"
+  },
+  "SPLINE": {
+   "label": "Spline Fit",
+   "tip": "Draw a smooth curve through fit points",
+   "tab": "Home",
+   "panel": "Draw",
+   "ribbon": "Home > Draw",
+   "commands": [
+    "spline",
+    "spl"
+   ],
+   "shortcut": ""
+  },
+  "STRETCH": {
+   "label": "Stretch",
+   "tip": "Stretch objects crossed by a crossing window",
+   "tab": "Home",
+   "panel": "Modify",
+   "ribbon": "Home > Modify",
+   "commands": [
+    "stretch",
+    "s"
+   ],
+   "shortcut": ""
+  },
+  "STYLE": {
+   "label": "Text Style",
+   "tip": "Change the font and height of text",
+   "tab": "Annotate",
+   "panel": "Text",
+   "ribbon": "Annotate > Text",
+   "commands": [
+    "style",
+    "st"
+   ],
+   "shortcut": ""
+  },
+  "TABLE": {
+   "label": "Table",
+   "tip": "Insert a table",
+   "tab": "Home",
+   "panel": "Annotation",
+   "ribbon": "Home > Annotation",
+   "commands": [
+    "table",
+    "tb"
+   ],
+   "shortcut": ""
+  },
+  "TEXT": {
+   "label": "Single Line",
+   "tip": "Write single lines of text",
+   "tab": "Home",
+   "panel": "Annotation",
+   "ribbon": "Home > Annotation",
+   "commands": [
+    "text",
+    "dt"
+   ],
+   "shortcut": ""
+  },
+  "TRIM": {
+   "label": "Trim",
+   "tip": "Cut off the part of an object that sticks out past another object",
+   "tab": "Home",
+   "panel": "Modify",
+   "ribbon": "Home > Modify",
+   "commands": [
+    "trim",
+    "tr"
+   ],
+   "shortcut": ""
+  },
+  "U": {
+   "label": "Undo",
+   "tip": "Undo the last action",
+   "tab": "Quick Access",
+   "panel": "Quick Access",
+   "ribbon": "Quick Access",
+   "commands": [
+    "u",
+    "undo"
+   ],
+   "shortcut": "Ctrl+Z"
+  },
+  "UNGROUP": {
+   "label": "Ungroup",
+   "tip": "Ungroup a group",
+   "tab": "Home",
+   "panel": "Groups",
+   "ribbon": "Home > Groups",
+   "commands": [
+    "ungroup"
+   ],
+   "shortcut": ""
+  },
+  "UNITS": {
+   "label": "Units",
+   "tip": "Set drawing units: millimetres, inches, precision",
+   "tab": "Application menu",
+   "panel": "Drawing Utilities",
+   "ribbon": "Application menu > Drawing Utilities",
+   "commands": [
+    "units",
+    "un"
+   ],
+   "shortcut": ""
+  },
+  "WIPEOUT": {
+   "label": "Wipeout",
+   "tip": "Cover an area so objects behind it are hidden",
+   "tab": "Home",
+   "panel": "Draw",
+   "ribbon": "Home > Draw",
+   "commands": [
+    "wipeout"
+   ],
+   "shortcut": ""
+  },
+  "XLINE": {
+   "label": "Construction Line",
+   "tip": "Draw an infinite construction line",
+   "tab": "Home",
+   "panel": "Draw",
+   "ribbon": "Home > Draw",
+   "commands": [
+    "xline",
+    "xl"
+   ],
+   "shortcut": ""
+  },
+  "ZOOM": {
+   "label": "Zoom",
+   "tip": "Zoom in or out; Extents fits the whole drawing on screen",
+   "tab": "View",
+   "panel": "Navigate",
+   "ribbon": "View > Navigate",
+   "commands": [
+    "zoom",
+    "z"
+   ],
+   "shortcut": ""
+  }
+ }
+}

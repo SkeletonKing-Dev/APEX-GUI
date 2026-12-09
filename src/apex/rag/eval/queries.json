@@ -50,5 +50,17 @@
   {"q": "make a copy of the outline 5 mm inside", "relevant": ["qcad/modify"], "platform": "qcad"},
   {"q": "show how wide the part is with a measurement", "relevant": ["qcad/dimensions"], "platform": "qcad"},
   {"q": "put the holes on their own colour", "relevant": ["qcad/layers"], "platform": "qcad"},
-  {"q": "see the whole drawing on screen", "relevant": ["qcad/interface"], "platform": "qcad"}
+  {"q": "see the whole drawing on screen", "relevant": ["qcad/interface"], "platform": "qcad"},
+  {"q": "where do I type the size of things", "relevant": ["autocad/command-line", "autocad/interface"], "platform": "autocad"},
+  {"q": "draw the next point 80 to the right of the last one", "relevant": ["autocad/command-line", "autocad/line"], "platform": "autocad"},
+  {"q": "make a hole 10 wide in the middle of the plate", "relevant": ["autocad/circle-arc"], "platform": "autocad"},
+  {"q": "draw an 80 by 50 box", "relevant": ["autocad/rectangle-polygon", "autocad/line"], "platform": "autocad"},
+  {"q": "click exactly on the corner of a line", "relevant": ["autocad/osnap"], "platform": "autocad"},
+  {"q": "cut off the bit of line sticking out past the edge", "relevant": ["autocad/modify"], "platform": "autocad"},
+  {"q": "make a copy of the outline 5 mm inside", "relevant": ["autocad/modify"], "platform": "autocad"},
+  {"q": "show how wide the part is with a measurement", "relevant": ["autocad/dimensions"], "platform": "autocad"},
+  {"q": "put the holes on their own colour", "relevant": ["autocad/layers"], "platform": "autocad"},
+  {"q": "see the whole drawing on screen", "relevant": ["autocad/interface"], "platform": "autocad"},
+  {"q": "fill the inside of the shape with section lines", "relevant": ["autocad/hatch-text"], "platform": "autocad"},
+  {"q": "round the corners of the plate", "relevant": ["autocad/modify", "autocad/rectangle-polygon"], "platform": "autocad"}
  ]}
