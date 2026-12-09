@@ -60,8 +60,13 @@ jobs:
           (cd plugins/qcad && zip -q "$GITHUB_WORKSPACE/dist/apex-qcad-plugin.zip" telemetry.js INSTALL.txt)
       - name: AutoCAD plugin (built against Autodesk's AutoCAD.NET reference package)
         run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-mingw-w64-x86-64-posix
           dotnet build plugins/autocad/Cangi.AutoCad.csproj -c Release -o build/autocad
-          (cd build/autocad && zip -q "$GITHUB_WORKSPACE/dist/apex-autocad-plugin.zip" Cangi.AutoCad.dll)
+          # Push-to-talk in AutoCAD records with apex-record.exe next to the DLL (as in the Windows desktop app)
+          x86_64-w64-mingw32-gcc-posix -mconsole -Os -s tools/desktop/windows_recorder.c \
+            -o build/autocad/apex-record.exe -lwinmm
+          (cd build/autocad && zip -q "$GITHUB_WORKSPACE/dist/apex-autocad-plugin.zip" Cangi.AutoCad.dll apex-record.exe)
           zip -qj dist/apex-autocad-plugin.zip plugins/autocad/INSTALL.txt
       - name: Check the archives
         run: for z in dist/apex-*-plugin.zip; do unzip -l "$z"; done

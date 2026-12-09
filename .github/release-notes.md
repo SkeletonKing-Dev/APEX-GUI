@@ -24,7 +24,7 @@
 
 - **Windows may warn that it protected your PC**, because the app is not signed yet. Choose **More info → Run anyway**.
 - **No packaged macOS app** yet; use the source code as described above.
-- **The AutoCAD plugin is Windows only** and sends drawing changes and shows guide text; it has no dock, highlights or voice yet.
+- **The AutoCAD plugin download is for Windows.** A native AutoCAD for Mac plugin is in the source code (`plugins/autocad-mac`) and is built with Xcode and the ObjectARX SDK.
 - **Voice** works on Windows x64 and Linux x64.
 - **Sketch diagnostics** (Diagnostic brain) work with FreeCAD only, for hole placement in a rectangular plate.
 

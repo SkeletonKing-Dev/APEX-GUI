@@ -1,10 +1,19 @@
-APEX GUI plugin for AutoCAD (AutoCAD 2025 or later on Windows; not available for AutoCAD for Mac)
+APEX GUI plugin for AutoCAD (AutoCAD 2025 or later on Windows)
 
-1. Extract this ZIP and keep Cangi.AutoCad.dll somewhere permanent, e.g. in your Documents folder.
+1. Extract this ZIP and keep its files together somewhere permanent, e.g. in your Documents folder:
+   Cangi.AutoCad.dll is the plugin, apex-record.exe records push-to-talk questions.
 2. Start APEX GUI.
 3. In AutoCAD type NETLOAD, press Enter and select Cangi.AutoCad.dll. If AutoCAD warns that the
    file is not from a trusted location, choose Load.
    The plugin connects to APEX GUI at once, and Home in APEX GUI shows the CAD connection.
+4. Type APEX to open the APEX palette: ask a question, follow the steps (the step's ribbon button is
+   highlighted), and hold Hold to Ask or Alt+Space to ask by voice.
 
-NETLOAD lasts until AutoCAD closes, so repeat step 3 each time you start AutoCAD. To avoid the
-warning, add the DLL's folder to Options > Files > Trusted Locations.
+NETLOAD lasts until AutoCAD closes. To load the plugin at every start, add Cangi.AutoCad.dll to the
+Startup Suite (type APPLOAD > Contents). To avoid the warning, add the folder to Options > Files >
+Trusted Locations.
+
+Commands: APEX opens the palette, APEXASK asks from the command line, APEXGUIDE is Next / Back / Stop /
+Clear, APEXVOICE is Hold to Ask from the command line.
+
+AutoCAD for Mac is not included in this download; see plugins/autocad-mac in the source code.
