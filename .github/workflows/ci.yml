@@ -2,7 +2,7 @@
 #
 #   lint ──┐
 #          ├─ test (3 OS x 2 Python) ─┐
-#          ├─ gates (fixtures, intent)├─ build (wheel, sdist, plugin zip) ─┬─ pages (main only: deploy report)
+#          ├─ gates (fixtures, intent)├─ build (wheel, sdist) ─────────────┬─ pages (main only: deploy report)
 #          └─ freecad (main, PRs) ────┘                                    └─ CI result (single required check)
 #
 # Runs on every branch push, on pull requests, by hand, and from release.yml.

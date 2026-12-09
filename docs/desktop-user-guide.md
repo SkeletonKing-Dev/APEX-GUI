@@ -2,9 +2,9 @@
 
 ## First launch
 
-1. On Linux x64, extract `APEX-GUI-<version>-Linux-x64.tar.gz` and run `APEX-GUI` in the extracted folder. On Windows x64, extract the entire `APEX-GUI-<version>-Windows-x64.zip` and open `APEX-GUI.exe`. If Windows says it protected your PC, choose **More info → Run anyway** (the app is not signed yet).
+1. On Linux x64, extract `APEX-GUI-<version>-App-Linux-x64.tar.gz` and run `APEX-GUI` in the extracted folder. On Windows x64, extract the entire `APEX-GUI-<version>-App-Windows-x64.zip` and open `APEX-GUI.exe`. If Windows says it protected your PC, choose **More info → Run anyway** (the app is not signed yet).
 2. Open **Settings** to check the CAD connection port. The default is `8765`. If a separate `apex run` process is already listening there, quit it or use the same alternative port in both the desktop app and the adapter.
-3. To see live highlights or sketch diagnostics, install the plugin for your CAD program: download `APEX-GUI-<version>-FreeCAD-plugin.zip` (FreeCAD 1.1), `APEX-GUI-<version>-QCAD-plugin.zip` (QCAD 3.32+) or `APEX-GUI-<version>-AutoCAD-plugin.zip` (AutoCAD 2025+, Windows) from the release page and follow the `INSTALL.txt` inside. The **CAD connection** indicator on Home shows whether a plugin has connected.
+3. To see live highlights or sketch diagnostics, install the plugin for your CAD program: download `APEX-GUI-<version>-Plugin-FreeCAD.zip` (FreeCAD 1.1), `APEX-GUI-<version>-Plugin-QCAD.zip` (QCAD 3.32+) or `APEX-GUI-<version>-Plugin-AutoCAD.zip` (AutoCAD 2025+, Windows) from the release page and follow the `INSTALL.txt` inside. The **CAD connection** indicator on Home shows whether a plugin has connected.
 4. For Chat, start Ollama or a compatible local server, install the selected model and check the model name in **Settings → Model & connection**. The default endpoint is `http://127.0.0.1:11434/v1`.
 5. To use the cloud model instead, choose **Cloud** as the model provider. Put `CANGI_LLM_API_KEY`, `CANGI_LLM_BASE_URL` (your Cloudflare Workers AI `/ai/v1` address) and `CANGI_LLM_MODEL` in a `.env` file, either `~/.config/apex-gui/.env` or one chosen in Settings. Settings shows which model and file are used, never the token.
 
