@@ -21,7 +21,9 @@ def main() -> int:
     stem = name[:-4] if name.endswith(".exe") else name
     subprocess.run([
         sys.executable, "-m", "PyInstaller", "--noconfirm", "--onefile", "--console", "--name", stem,
-        "--paths", str(ROOT / "src"),
+        # voice.py alone, as a top-level module: importing apex.guide.voice would run apex/guide/__init__
+        # and drag in the LLM client, planner and command catalog, none of which transcription needs
+        "--paths", str(ROOT / "src" / "apex" / "guide"),
         "--collect-all", "faster_whisper", "--collect-all", "ctranslate2", "--collect-all", "tokenizers",
         "--copy-metadata", "faster_whisper",
         "--exclude-module", "PySide6", "--exclude-module", "PySide2", "--exclude-module", "tkinter",

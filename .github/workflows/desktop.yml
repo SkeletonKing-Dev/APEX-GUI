@@ -131,6 +131,20 @@ jobs:
           pack=$(ls dist/apex-voice-* | grep -v '\.sha256$')
           "$pack" --check
           cd dist && sha256sum -c apex-voice-*.sha256
+      - name: Run the packaged worker on one recording
+        shell: bash
+        run: |
+          # the way the desktop uses it: start the worker, wait for ready, send 1 s of silence, read the reply
+          pack=$(ls dist/apex-voice-* | grep -v '\.sha256$')
+          python - "$pack" <<'EOF'
+          import json, subprocess, sys
+          pcm = bytes(16000 * 2)
+          out = subprocess.run([sys.argv[1], "tiny"], input=len(pcm).to_bytes(4, "little") + pcm,
+                               capture_output=True, timeout=600)
+          replies = [json.loads(line) for line in out.stdout.splitlines()]
+          print(replies, out.stderr.decode(errors="replace")[-2000:])
+          assert replies[:1] == [{"ready": True}] and "text" in replies[1], replies
+          EOF
       - uses: actions/upload-artifact@v4
         with:
           name: voice-pack-${{ runner.os == 'Windows' && 'windows' || 'linux' }}-x64
