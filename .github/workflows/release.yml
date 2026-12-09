@@ -62,14 +62,15 @@ jobs:
           cp out/desktop-linux-x64/APEX-GUI-Linux linux/APEX-GUI/APEX-GUI
           chmod +x linux/APEX-GUI/APEX-GUI
           cp tools/desktop/start-here-linux.txt "linux/APEX-GUI/START HERE.txt"
-          tar -C linux -czf "release/APEX-GUI-$v-Linux-x64.tar.gz" APEX-GUI
-          cp out/desktop-windows-x64/APEX-GUI-Windows-x64.zip "release/APEX-GUI-$v-Windows-x64.zip"
-          cp out/plugins/apex-freecad-plugin.zip "release/APEX-GUI-$v-FreeCAD-plugin.zip"
-          cp out/plugins/apex-qcad-plugin.zip "release/APEX-GUI-$v-QCAD-plugin.zip"
-          cp out/plugins/apex-autocad-plugin.zip "release/APEX-GUI-$v-AutoCAD-plugin.zip"
+          tar -C linux -czf "release/APEX-GUI-$v-App-Linux-x64.tar.gz" APEX-GUI
+          cp out/desktop-windows-x64/APEX-GUI-Windows-x64.zip "release/APEX-GUI-$v-App-Windows-x64.zip"
+          cp out/plugins/apex-freecad-plugin.zip "release/APEX-GUI-$v-Plugin-FreeCAD.zip"
+          cp out/plugins/apex-qcad-plugin.zip "release/APEX-GUI-$v-Plugin-QCAD.zip"
+          cp out/plugins/apex-autocad-plugin.zip "release/APEX-GUI-$v-Plugin-AutoCAD.zip"
           # The app downloads the voice pack by these fixed names (apex/voicepack.py)
           cp out/voice-pack-linux-x64/apex-voice-* out/voice-pack-windows-x64/apex-voice-* release/
-          cp out/dist/* release/
+          # The wheel only: the full source is in GitHub's Source code downloads
+          cp out/dist/*.whl release/
           (cd release && sha256sum -- * > ../SHA256SUMS) && mv SHA256SUMS release/
           sed "s/{version}/$v/g" .github/release-notes.md > notes.md
           ls -l release
