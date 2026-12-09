@@ -5,6 +5,7 @@
   <PropertyGroup>
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
+    <UseWPF>true</UseWPF>
     <Nullable>disable</Nullable>
     <AssemblyName>Cangi.AutoCad</AssemblyName>
     <RootNamespace>Cangi</RootNamespace>
@@ -15,6 +16,11 @@
     <Reference Include="AcMgd"><HintPath>$(AutoCadDir)\AcMgd.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="AcDbMgd"><HintPath>$(AutoCadDir)\AcDbMgd.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="AcCoreMgd"><HintPath>$(AutoCadDir)\AcCoreMgd.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="AdWindows"><HintPath>$(AutoCadDir)\AdWindows.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="AcWindows"><HintPath>$(AutoCadDir)\AcWindows.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Remove="tests/**" />
   </ItemGroup>
   <ItemGroup Condition="!Exists('$(AutoCadDir)\AcMgd.dll')">
     <PackageReference Include="AutoCAD.NET" Version="25.0.1" ExcludeAssets="runtime" />

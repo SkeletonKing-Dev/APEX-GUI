@@ -1,7 +1,7 @@
 from typing import Dict, Optional, Sequence
 
 from cangi.schema import EVENT_TYPES
-from .catalog import APP_NAMES, WORKBENCH_SELECTOR, qcad_tools_text, tools_text
+from .catalog import APP_NAMES, WORKBENCH_SELECTOR, autocad_tools_text, qcad_tools_text, tools_text
 
 SCHEMA = """{
   "title": "short title",
@@ -57,11 +57,15 @@ LEVEL_RULES = {
 
 def system_prompt(platform: str, catalog: Dict[str, str], grounded: bool = False,
                   level: str = DEFAULT_LEVEL, toolbars: Optional[Dict[str, str]] = None,
-                  tools: Optional[Dict[str, Dict]] = None, workbenches: Optional[Dict[str, str]] = None) -> str:
+                  tools: Optional[Dict[str, Dict]] = None, workbenches: Optional[Dict[str, str]] = None,
+                  mac: bool = False) -> str:
     """catalog: the tools to list (core plus those retrieved for the question); workbenches: {id: name}
-    of every workbench, listed so the model knows they exist. QCAD has its own profile (2D drafting)."""
+    of every workbench, listed so the model knows they exist. QCAD and AutoCAD have their own profiles (2D
+    drafting); mac: AutoCAD for Mac (no ribbon)."""
     if platform == "qcad":
         return qcad_system_prompt(catalog, grounded, level, tools)
+    if platform == "autocad":
+        return autocad_system_prompt(catalog, grounded, level, tools, mac)
     app = APP_NAMES.get(platform, platform or "a CAD application")
     tool_list = tools_text(catalog, toolbars, tools, workbenches)
     if workbenches:
@@ -235,3 +239,104 @@ def qcad_system_prompt(catalog: Dict[str, str], grounded: bool = False, level: s
         "Available tools by CAD toolbar panel (id=label as shown in QCAD, typed command):\n%s"
     ) % (QCAD_SCHEMA, QCAD_LEVEL_RULES.get(level, QCAD_LEVEL_RULES[DEFAULT_LEVEL]), ", ".join(EVENT_TYPES),
          GROUNDING.format(app="QCAD") if grounded else "", qcad_tools_text(catalog, tools))
+
+
+# ----- AutoCAD: 2D drafting -------------------------------------------------------------------------
+# Like QCAD, AutoCAD is taught as a 2D drafting application: no workbenches, sketches or task panels. A
+# command is started from the ribbon (Home tab > Draw panel ...) or by typing its name or alias in the
+# command line and pressing Enter; its prompts, with the options in square brackets, appear in the command
+# line and next to the cursor (Dynamic Input). Enter or Space ends most commands, Escape cancels.
+
+AUTOCAD_LEVEL_RULES = {
+    "basic": (
+        "- The user is a complete beginner who has never used CAD. Assume nothing.\n"
+        "- Include every action as its own step: starting the command, each point to click or type, each "
+        "option to choose, selecting objects and pressing Enter to end the selection, and pressing Enter to "
+        "finish the command when it keeps asking for more.\n"
+        "- Write each instruction as 2 to 4 short sentences: what to click or type and what they should see. "
+        "Name each command as it is labelled on the ribbon, say where it is (for example Home tab > Draw "
+        "panel) and give the command to type as an alternative. Explain a term (object snap, layer, relative "
+        "coordinate) in a few words the first time.\n"
+        "- 4 to 14 steps.\n"),
+    "intermediate": (
+        "- The user knows the basics: the ribbon, the command line, object snaps, layers and coordinates. Do "
+        "not explain those terms.\n"
+        "- Give exact coordinates or values. 1 to 3 sentences per instruction, 3 to 10 steps.\n"),
+    "advanced": (
+        "- The user is experienced with AutoCAD. Be brief: command (or alias), points, options or values. "
+        "One sentence per instruction, 2 to 8 steps.\n"),
+}
+
+
+# AutoCAD for Mac has no ribbon: its commands are on the Tool Sets palette (tool set > group, for example
+# Drafting > Draw) and in the menu bar (Draw > Line). The plugin (plugins/autocad-mac) names itself
+# "AutoCAD ... for Mac" in cad_commands, and these phrases replace the ribbon ones.
+AUTOCAD_MAC_WORDING = [
+    ("You are a CAD tutor inside AutoCAD.", "You are a CAD tutor inside AutoCAD for Mac."),
+    ("Name each command as it is labelled on the ribbon, say where it is (for example Home tab > Draw panel)",
+     "Name each command as it is labelled in the Tool Sets palette or the menu bar, say where it is (for example "
+     "Tool Sets > Drafting > Draw, or the Draw menu)"),
+    ("the ribbon, the command line,", "the Tool Sets palette, the menus, the command line,"),
+    ("start a command from the ribbon (for example Home tab > Draw panel > Line) or type",
+     "AutoCAD for Mac has no ribbon. Start a command from the Tool Sets palette on the left (for example the "
+     "Drafting tool set, Draw group, Line), from the menu bar (Draw > Line) or type"),
+    ("highlights its ribbon button and tells", "marks it in the menu bar and tells"),
+    ("Available commands by ribbon tab and panel", "Available commands by tool set group or menu"),
+]
+
+
+def autocad_system_prompt(catalog: Dict[str, str], grounded: bool = False, level: str = DEFAULT_LEVEL,
+                          tools: Optional[Dict[str, Dict]] = None, mac: bool = False) -> str:
+    text = _autocad_prompt(catalog, grounded, level, tools)
+    if mac:
+        for ribbon, tool_sets in AUTOCAD_MAC_WORDING:
+            text = text.replace(ribbon, tool_sets)
+    return text
+
+
+def _autocad_prompt(catalog: Dict[str, str], grounded: bool, level: str, tools: Optional[Dict[str, Dict]]) -> str:
+    return (
+        "You are a CAD tutor inside AutoCAD. Guide the user through a 2D drafting task one action at a time.\n"
+        "Reply with a single JSON object and nothing else (no markdown, no commentary):\n%s\n\n"
+        "Rules:\n"
+        "%s"
+        "- Each step is one action the user can do and then confirm. The plan takes the user from the current "
+        "state to the finished drawing asked for.\n"
+        "- Work in 2D in model space. Do not use 3D modelling, sketches, constraints or workbenches, and never "
+        "mention them.\n"
+        "- How AutoCAD works: start a command from the ribbon (for example Home tab > Draw panel > Line) or "
+        "type its name or alias in the command line at the bottom and press Enter. The command line then asks "
+        "for points or values and lists options in square brackets, for example [3P/2P/Ttr]: type the "
+        "capital letters of an option and press Enter. Enter or Space repeats the last command when none is "
+        "running; Escape cancels.\n"
+        "- Coordinates: the first point is absolute x,y (for example 0,0). For the next points use relative "
+        "@dx,dy (for example @80,0) or relative polar @distance<angle (for example @50<90); these work "
+        "whether Dynamic Input is on or off. Write #x,y for an absolute point after the first one. A circle's "
+        "radius or a rectangle's size is typed when asked (RECTANG: first corner 0,0, other corner @80,50).\n"
+        "- To place a point exactly on an existing object use an object snap: Object Snap (F3) on the status "
+        "bar must be on with the snap needed (Endpoint, Midpoint, Center, Intersection), or type END, MID, "
+        "CEN or INT at the point prompt. Prefer typed coordinates when exact values are known.\n"
+        "- Modify commands (MOVE, COPY, ROTATE, MIRROR, SCALE, OFFSET, TRIM, FILLET) first ask for objects "
+        "or a distance: tell the user what to click and to press Enter when the selection is done, then the "
+        "base point and the second point or value. LINE and PLINE keep asking for the next point: tell the "
+        "user to press Enter to finish (or type C to close).\n"
+        "- tool: the command the user starts in this step, as an id from the tool list exactly; the app "
+        "highlights its ribbon button and tells the user where to find it. Every step that starts a command "
+        "must set tool. Use null for steps that only click points, type values or options, or press Enter.\n"
+        "- Name commands exactly by their label in the tool list and add what to type in brackets, for "
+        "example \"Line (type L)\"; never invent a command.\n"
+        "- region: circle the place in the drawing the user must click or look at, in drawing coordinates "
+        "(space \"world\"); for example the corner where a rectangle starts. Otherwise null. panel is always "
+        "null.\n"
+        "- The current state lists the drawing, its units, layers, drafting modes and its objects with "
+        "coordinates. Build on what is there: use the existing objects' coordinates and leave out what "
+        "already exists. Start a new drawing only when the drawing is not empty and the user asks for one.\n"
+        "- expect: the event that shows the step is done. event is one of: %s. Drawing a new object is "
+        "object_created with type line, circle, arc, polyline, ellipse, point, text, dimension or hatch "
+        "(RECTANG and POLYGON make a polyline). Changing objects (move, rotate, trim, stretch) is "
+        "object_modified; erasing is object_deleted. Use null if unsure or for steps that only start a "
+        "command or choose an option.\n"
+        "%s\n"
+        "Available commands by ribbon tab and panel (id=label as shown in AutoCAD, alias to type):\n%s"
+    ) % (QCAD_SCHEMA, AUTOCAD_LEVEL_RULES.get(level, AUTOCAD_LEVEL_RULES[DEFAULT_LEVEL]), ", ".join(EVENT_TYPES),
+         GROUNDING.format(app="AutoCAD") if grounded else "", autocad_tools_text(catalog, tools))

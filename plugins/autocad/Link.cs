@@ -7,7 +7,9 @@ using System.Threading;
 
 namespace Cangi
 {
-    // Sends event lines to the hub and passes received frame lines to onFrame (worker thread).
+    // Sends event lines to the hub and passes received frame lines to onFrame (worker thread). Lines sent
+    // while APEX is away are queued and sent on the next connection; SendTransient drops them instead (a
+    // click in the dock means nothing later). OnConnected and OnDisconnected run on the worker thread.
     public class Link : IDisposable
     {
         readonly string host;
@@ -16,7 +18,13 @@ namespace Cangi
         readonly BlockingCollection<string> outbox = new BlockingCollection<string>(10000);
         readonly Thread thread;
         volatile bool stop;
+        volatile bool connected;
         string pending;
+
+        public Action OnConnected;
+        public Action OnDisconnected;
+
+        public bool Connected => connected;
 
         public Link(string host, int port, Action<string> onFrame)
         {
@@ -29,6 +37,11 @@ namespace Cangi
         public void Start() { thread.Start(); }
 
         public void Send(string json) { outbox.TryAdd(json); }
+
+        public void SendTransient(string json)
+        {
+            if (connected) outbox.TryAdd(json);
+        }
 
         public void Dispose()
         {
@@ -56,6 +69,11 @@ namespace Cangi
                 {
                     if (!stop) Log.Warn("link", "connection error", ex);
                 }
+                if (connected)
+                {
+                    connected = false;
+                    try { OnDisconnected?.Invoke(); } catch (System.Exception ex) { Log.Warn("link", "disconnect handler failed", ex); }
+                }
                 if (wasConnected)
                 {
                     wasConnected = false;
@@ -66,12 +84,12 @@ namespace Cangi
             }
         }
 
-        void Session(ref bool connected)
+        void Session(ref bool opened)
         {
             using (var client = new TcpClient(host, port))
             {
-                connected = true;
-                Log.Info("link", "connected to APEX at " + host + ":" + port);
+                opened = true;
+                Log.Info("link", "connected to APEX at " + host + ":" + port + ", sending " + outbox.Count + " queued lines");
                 var stream = client.GetStream();
                 bool readerDone = false;
                 var reader = new Thread(() =>
@@ -91,6 +109,8 @@ namespace Cangi
                     readerDone = true;
                 }) { IsBackground = true, Name = "cangi-link-read" };
                 reader.Start();
+                connected = true;
+                try { OnConnected?.Invoke(); } catch (System.Exception ex) { Log.Warn("link", "connect handler failed", ex); }
 
                 using (var w = new StreamWriter(stream, new UTF8Encoding(false), 4096, true) { AutoFlush = true, NewLine = "\n" })
                 {

@@ -20,6 +20,7 @@ KIND_MAP = {
         "ObjectAppended": "object_created",
         "ObjectModified": "object_modified",
         "ObjectErased": "object_deleted",
+        "ObjectUnerased": "object_created",    # back after an undo of an erase or a redo of a draw
         "CommandWillStart": "command_start",
         "CommandEnded": "command_end",
     },

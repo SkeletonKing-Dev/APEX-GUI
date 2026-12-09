@@ -17,7 +17,7 @@ the CAD application. It knows nothing about diagnosis; APEX features attach thro
 | | events out | overlay in | overlay drawn with |
 |---|---|---|---|
 | FreeCAD | TCP | TCP | Coin3D markers in the 3D view, toolbar button style, dock panel |
-| AutoCAD | TCP | TCP | transient graphics in the drawing, palette panel |
+| AutoCAD | TCP | TCP | ribbon highlight, transient graphics in the drawing, APEX palette |
 | QCAD | TCP | TCP | dock panel |
 
 Wire format: `src/cangi/protocol.py`.
@@ -157,8 +157,10 @@ each state with the previous one; repeated edits of one object, such as a drag, 
 Every question to the model carries the model tree, the recent changes and a *starting point*: nothing
 open (start with a new document), an empty document (build in it), or an existing model (work on its
 objects by name and skip what already exists). The dashboard's **Guide** tab shows this text under
-*What the guide knows*. AutoCAD and QCAD do not send a state yet; for them the guide sees object names
-from telemetry only.
+*What the guide knows*. The QCAD and AutoCAD plugins send the same message with their drawings (entities
+with their geometry, layers, units, the running tool or command, the selection; AutoCAD also the drafting
+modes such as Object Snap and Ortho). A plugin that sends no state leaves the guide with object names from
+telemetry only.
 
 ### Which buttons the guide knows
 
@@ -201,12 +203,96 @@ the dock.
 
 ## AutoCAD
 
+AutoCAD 2025 or later (.NET 8), on Windows. Build with the .NET 8 SDK:
+
     cd plugins/autocad
     dotnet build -p:AutoCadDir="C:\Program Files\Autodesk\AutoCAD 2025"
 
-Start `cangi run`, then in AutoCAD run `NETLOAD` and select `bin/Debug/net8.0-windows/Cangi.AutoCad.dll`.
-`CANGI_HOST` and `CANGI_PORT` are honoured. The plugin logs to `autocad-plugin.log`, to the debugger
-output and, for warnings and errors, to the command line.
+`AutoCadDir` is the AutoCAD to build against (default AutoCAD 2025); when it holds no AutoCAD, the build
+uses Autodesk's `AutoCAD.NET` reference package instead.
+
+1. Start `apex run` (or `apex desktop`).
+2. In AutoCAD run `NETLOAD` and select `bin/Debug/net8.0-windows/Cangi.AutoCad.dll`. To load it at every
+   start, add it to the Startup Suite (`APPLOAD` > Contents).
+3. The plugin connects to `CANGI_HOST`/`CANGI_PORT` (default 127.0.0.1:8765), queues events while APEX is
+   down and reconnects every second. It logs to `autocad-plugin.log`, to the debugger output and, for
+   warnings and errors, to the command line.
+
+On connect the plugin sends the ribbon's commands (`cad_commands`: each button's command, label and
+place, such as `RECTANG`, Rectangle, Home > Draw) and the open drawings with their objects, layers,
+units, running command, drafting modes and selection (`cad_state`, again after each change and when the
+drawing, command, selection or modes change). Drawing objects become `ObjectAppended`, `ObjectModified`,
+`ObjectErased` and `ObjectUnerased` events (an unerase is an undone erase or a redone draw), so plan
+steps can complete on `object_created` and `object_deleted`. The **APEX palette** (command `APEX` opens
+it) has the guide: an ask box, the conversation (shared with the dashboard and the desktop app), the
+current step with where to find its command (*Tool: Rectangle. Where: Home tab > Draw panel, or type
+REC*; aliases from `acad.pgp`), and Back / Next / Stop / Clear. The step's ribbon button and its drop-down
+get AutoCAD's highlight marker, its panel's title bar turns amber (the FreeCAD and QCAD tool colour) and
+its tab is marked when another tab is open (the user's tab is not switched); an area the step points at
+is circled in blue in the drawing, at drawing coordinates, with its label. Highlights and markers are
+removed on Clear, when the step changes and when APEX disconnects.
+
+**Voice** (push-to-talk, as in FreeCAD): hold **Hold to Ask** in the palette, or the voice shortcut
+(Alt+Space, or the one set in the APEX app's Voice settings) anywhere in AutoCAD, while you speak and
+release to ask. At most 20 s; recorded with `apex-record.exe` (built with the APEX desktop app; found
+through `APEX_RECORDER`, next to `Cangi.AutoCad.dll` or on `PATH`), sent only to APEX on this computer
+for transcription, and not stored. APEX needs voice on (`apex run --guide --voice` or the desktop app).
+
+Commands: `APEX` opens the palette, `APEXASK` asks from the command line, `APEXGUIDE` is Next / Back /
+Stop / Clear from the command line, `APEXVOICE` is Hold to Ask from the command line (Start, then Send
+or Cancel), `APEXCOMMANDS` writes the ribbon's commands for
+`tools/update_autocad_commands.py` (which refreshes the guide's AutoCAD command list, see its docstring).
+
+`dotnet test plugins/autocad/tests` runs the plugin's tests that need no AutoCAD (any OS).
+`uv run python tools/autocad_smoke.py` runs the plugin in a real AutoCAD against a stand-in APEX and checks
+the command list, the drawing state, the events, the question from the dock, what the dock shows, the
+ribbon highlight, the circled area and Hold to Ask (with a stand-in recorder); it
+opens an AutoCAD window for about a minute. The test suite runs it on Windows with `APEX_AUTOCAD_SMOKE=1`.
+
+## AutoCAD for Mac
+
+AutoCAD 2027 for Mac (Apple silicon). It cannot load .NET plugins, so `plugins/autocad-mac` is a native
+ObjectARX plugin (Objective-C++) that sends and receives the same messages as the Windows plugin. Build it
+with Xcode and the ObjectARX 2027 for Mac SDK:
+
+    bash plugins/autocad-mac/build.sh
+
+The script finds the SDK in `/Library/Developer/Autodesk/ObjectARX 2027`, AutoCAD in
+`/Applications/Autodesk/AutoCAD 2027`, and Xcode in `/Applications` or `~/Downloads` (`OBJECTARX_SDK`,
+`AUTOCAD_APP` and `DEVELOPER_DIR` override them). It writes `plugins/autocad-mac/build/ApexAutoCAD.bundle`.
+
+1. Start `apex run` (or `apex desktop`).
+2. In AutoCAD run `APPLOAD` and choose `ApexAutoCAD.bundle` (not `NETLOAD`). AutoCAD asks once whether to
+   load a plugin from outside its trusted folders; answer that yourself. To load it at every start, add it
+   to the Startup Suite in `APPLOAD`.
+3. The plugin connects to `CANGI_HOST`/`CANGI_PORT` (default 127.0.0.1:8765) on its own thread, queues
+   events while APEX is down and reconnects every second. It logs to `autocad-plugin.log` in
+   `~/Library/Logs/APEX-GUI` (or `APEX_LOG_DIR`) and, for warnings and errors, to the command line.
+
+AutoCAD for Mac has no ribbon. Its commands are on the **Tool Sets** palette (a tool set and a group, such
+as Drafting > Draw) and in the menu bar, so the plugin reads both from AutoCAD's own CUI files and sends
+them as `cad_commands` with the version *AutoCAD 2027 for Mac*. APEX then words the guide for the Mac: the
+model is told about the Tool Sets palette and the menus instead of the ribbon, and the palette shows where
+to find each step's command: *Tool: Rectangle. Where: Tool Sets > Drafting > Draw (Polygonal drop-down), or
+Draw menu > Rectangle, or type REC*. The step's command is marked in the menu bar (an amber "▶" on its menu
+item, put back on Clear). AutoCAD draws its Tool Sets buttons itself, without separate controls, so the
+plugin outlines a Tool Sets button only when it can find one. The circled area in the drawing, the APEX
+palette (command `APEX`), the events, `cad_state` and the commands `APEXASK`, `APEXGUIDE`, `APEXVOICE`,
+`APEXCOMMANDS` (writes `autocad-mac-commands.json` next to the log) and `APEXDOCKSTATE` work as on
+Windows.
+
+**Voice**: Hold to Ask, or the voice shortcut (Option+Space, or the one set in the APEX app's Voice
+settings: Qt's Ctrl is Command and Meta is Control on a Mac), records with `apex-record` (found through
+`APEX_RECORDER`, next to the bundle, on `PATH` or in the APEX app). macOS asks whether AutoCAD may use the
+microphone the first time; AutoCAD itself declares no microphone use, so macOS may refuse it, and voice
+then does not work in AutoCAD. Typing in the palette's ask box always works.
+
+`bash plugins/autocad-mac/build.sh test` runs the plugin's tests that need no AutoCAD, including the
+Tool Sets and menu layout of the installed AutoCAD. `uv run python tools/autocad_mac_smoke.py` runs the
+plugin in a real AutoCAD 2027 for Mac against a stand-in APEX on port 8765 (stop APEX first): it builds the
+plugin, prints one line to type at AutoCAD's command line (AutoCAD for Mac has no start-up script switch),
+and checks the same things as the Windows smoke test, with the Mac's Tool Sets and Draw menu. The test
+suite runs it on macOS with `APEX_AUTOCAD_SMOKE=1`.
 
 ## QCAD
 
@@ -250,9 +336,9 @@ Step kinds a diagnosis can produce:
 
 | kind | payload | drawn as |
 |---|---|---|
-| highlight | tool (command id), subtle | toolbar button highlight (FreeCAD), panel line elsewhere |
+| highlight | tool (command id), subtle | toolbar button highlight (FreeCAD, QCAD), ribbon highlight (AutoCAD) |
 | arrow | world [x, y, z], text | marker and label at the model position |
-| region | space (sketch or world), center, radius, text | circle with a label (FreeCAD only) |
+| region | space (sketch or world), center, radius, text | circle with a label (FreeCAD; world regions in QCAD and AutoCAD) |
 | field | label | outline on the task panel field or button with that label (FreeCAD only) |
 | panel | lines | text panel |
 
@@ -271,7 +357,9 @@ Step kinds a diagnosis can produce:
       freecad/Cangi/             FreeCAD Mod: client, observers, snapshot adapter, watcher, plan,
                                  scene, toolbar, panel (hint, design intent, guide chat), intent and
                                  chatview (pure logic for the dock), style, hud
-      autocad/                   C# project
+      autocad/                   C# project: link, log, plugin (events, commands), cad state, ribbon
+                                 (command list, where a command is), dock and chat view, hud, voice;
+                                 tests/
       qcad/telemetry.js
     tests/
       cangi/unit/                no sockets or threads beyond the bus
@@ -284,18 +372,18 @@ Step kinds a diagnosis can produce:
     uv run pytest tests/cangi/unit     fast
     uv run pytest -m integration       sockets and files
 
-The full repository layout is in the top-level README. The tests never call a real model. The FreeCAD HUD (Coin3D, Qt) and the AutoCAD and QCAD plugins
-are not covered by automated tests.
-They need the host application. Plugin output is checked against the core normalizer using the
-fixtures.
+The full repository layout is in the top-level README. The tests never call a real model. The FreeCAD HUD
+(Coin3D, Qt) and the AutoCAD and QCAD plugins need the host application: `tools/qcad_smoke.py` and
+`tools/autocad_smoke.py` run them against a stand-in APEX, and the AutoCAD plugin's messages are run
+through the real core by a stand-in in `tests/apex/test_autocad_plugin.py`. Plugin output is checked
+against the core normalizer using the fixtures.
 
 ## Known limits
 
-- The guide's ask box and region circles exist in FreeCAD only. AutoCAD and QCAD show the
-  instruction text but cannot ask yet.
 - Model plans can be wrong, for example a hallucinated coordinate or a skipped step. Back and Next
   always work.
 - QCAD draws no markers in the drawing, only the panel.
-- AutoCAD markers do not update on pan or zoom until the next frame. The tool highlight is shown as
-  panel text.
+- AutoCAD markers are sized when the step is shown and do not follow a later zoom until the next frame.
+  A ribbon button that is hidden (a collapsed panel, a tab turned off) is marked but not visible; the
+  palette still says where to find it and what to type.
 - The frame file tail cannot detect a truncation to the same or a larger size.

@@ -2,7 +2,7 @@
 
     ---
     title: Constrain horizontal distance
-    platform: freecad            (freecad | qcad | apex | any; apex = FreeCAD dock only)
+    platform: freecad            (freecad | qcad | autocad | apex | any; apex = FreeCAD dock only)
     source: curated              (curated | FreeCAD wiki: <page>)
     url: https://...             (optional)
     commands: Sketcher_ConstrainDistanceX, Sketcher_Dimension   (optional)
