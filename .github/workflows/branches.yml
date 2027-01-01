@@ -39,10 +39,10 @@ jobs:
       matrix:
         branch: ${{ fromJSON(needs.list.outputs.branches) }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ matrix.branch }}
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
           python-version: "3.12"
@@ -62,7 +62,7 @@ jobs:
           status=${{ steps.tests.outcome }}
           printf '%s\t%s\t%s\t%s\n' "${{ matrix.branch }}" "$sha" "$status" "${line:-no output}" > result/row.tsv
           echo "name=$(echo '${{ matrix.branch }}' | tr '/' '-')" >> "$GITHUB_ENV"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: branch-${{ env.name }}
@@ -75,7 +75,7 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: branch-*
           path: rows
